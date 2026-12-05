@@ -1,0 +1,73 @@
+import Foundation
+
+public struct SentRecord: Codable, Identifiable, Equatable, Sendable {
+    public enum Status: String, Codable, Sendable { case waiting, delivered }
+    public var id: UUID
+    public var name: String
+    public var inboxName: String
+    public var size: Int64
+    public var sentAt: Date
+    public var status: Status
+    public var savedAs: String?
+    public var deliveredAt: Date?
+}
+
+/// The phone's "Sent" list. It lives in the shared folder (Sent/), so the app and the Share extension see the same list.
+public final class SentStore: @unchecked Sendable {
+    private let transport: HandOverTransport
+    private var dir: URL { transport.root.appendingPathComponent("Sent", isDirectory: true) }
+    private let fm = FileManager.default
+
+    public init(transport: HandOverTransport) { self.transport = transport }
+
+    public func load() -> [SentRecord] {
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        let urls = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        return urls.filter { $0.pathExtension == "json" }
+            .compactMap { try? dec.decode(SentRecord.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.sentAt > $1.sentAt }
+    }
+
+    public func save(_ r: SentRecord) {
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
+        try? enc.encode(r).write(to: dir.appendingPathComponent("\(r.id.uuidString).json"), options: .atomic)
+    }
+
+    public func remove(_ r: SentRecord) {
+        try? fm.removeItem(at: dir.appendingPathComponent("\(r.id.uuidString).json"))
+    }
+
+    /// Looks for receipts: a waiting file with a receipt is delivered; the receipt is then cleared away.
+    @discardableResult
+    public func refresh() -> [SentRecord] {
+        var all = load()
+        for i in all.indices where all[i].status == .waiting {
+            if let r = transport.readReceipt(for: all[i].inboxName) {
+                all[i].status = .delivered
+                all[i].savedAs = r.savedAs
+                all[i].deliveredAt = r.receivedAt
+                save(all[i])
+                transport.removeReceipt(for: all[i].inboxName)
+            }
+        }
+        return all
+    }
+}
+
+public enum Sender {
+    /// Copies one file into the inbox, checks the copy, writes a "Sent" entry, and only then (if asked)
+    /// deletes the phone's own temporary file. On any error nothing is deleted.
+    public static func send(file: URL, name: String? = nil, transport: HandOverTransport, store: SentStore, removeSourceAfter: Bool) throws -> SentRecord {
+        let shown = name ?? file.lastPathComponent
+        let scoped = file.startAccessingSecurityScopedResource()
+        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+        guard FileManager.default.isReadableFile(atPath: file.path) else { throw HandOverError.unreadable(shown) }
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+        let inboxName = try transport.put(from: file, name: shown)
+        let record = SentRecord(id: UUID(), name: shown, inboxName: inboxName, size: size, sentAt: Date(), status: .waiting, savedAs: nil, deliveredAt: nil)
+        store.save(record)
+        if removeSourceAfter { try? FileManager.default.removeItem(at: file) }
+        return record
+    }
+}

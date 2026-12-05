@@ -1,0 +1,160 @@
+name: AMSHandOver
+options:
+  bundleIdPrefix: com.schabbauer
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  createIntermediateGroups: true
+configs:
+  Debug: debug
+  Release: release
+  Local: release
+packages:
+  HandOverCore:
+    path: Core
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: D24ENP83QQ
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+  # Debug and Local: no iCloud entitlement, local-folder transport. Release: the real iCloud container.
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG HANDOVER_LOCAL"
+    Local:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "HANDOVER_LOCAL"
+targets:
+  AMSHandOver:
+    type: application
+    platform: iOS
+    sources:
+      - iOS/Sources
+      - Shared
+      - path: iOS/Resources
+    info:
+      path: iOS/Config/Info.plist
+      properties:
+        CFBundleDisplayName: Hand Over
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        NSUbiquitousContainers:
+          iCloud.com.schabbauer.AMSHandOver:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: AMS Hand Over
+            NSUbiquitousContainerSupportedFolderLevels: Any
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSHandOver
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/Local.entitlements
+        Local:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/Local.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/AMSHandOver.entitlements
+    dependencies:
+      - package: HandOverCore
+      - target: AMSHandOverShare
+        embed: true
+  AMSHandOverShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - Shared/Palette.swift
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Hand Over
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 20
+              NSExtensionActivationSupportsImageWithMaxCount: 20
+              NSExtensionActivationSupportsMovieWithMaxCount: 20
+              NSExtensionActivationSupportsWebURLWithMaxCount: 20
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSHandOver.Share
+        PRODUCT_NAME: Hand Over
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/Local.entitlements
+        Local:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/Local.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: iOS/Config/AMSHandOverShare.entitlements
+    dependencies:
+      - package: HandOverCore
+  AMSHandOverMac:
+    type: application
+    platform: macOS
+    sources:
+      - Mac/Sources
+      - Shared
+      - path: Mac/Resources
+    info:
+      path: Mac/Config/Info.plist
+      properties:
+        CFBundleDisplayName: AMS Hand Over
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        NSUbiquitousContainers:
+          iCloud.com.schabbauer.AMSHandOver:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: AMS Hand Over
+            NSUbiquitousContainerSupportedFolderLevels: Any
+    settings:
+      base:
+        PRODUCT_NAME: AMS Hand Over
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSHandOverMac
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Mac/Config/Local.entitlements
+        Local:
+          CODE_SIGN_ENTITLEMENTS: Mac/Config/Local.entitlements
+          ENABLE_HARDENED_RUNTIME: NO
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Mac/Config/AMSHandOverMac.entitlements
+    dependencies:
+      - package: HandOverCore
+schemes:
+  AMSHandOver:
+    build:
+      targets:
+        AMSHandOver: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  AMSHandOverMac:
+    build:
+      targets:
+        AMSHandOverMac: all
+    run:
+      config: Debug
+    archive:
+      config: Release
