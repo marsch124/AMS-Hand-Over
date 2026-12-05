@@ -24,6 +24,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Hand Over shows your last five screenshots so you can send them with one tap, and sends the pictures you pick.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.com.schabbauer.AMSHandOver</key>

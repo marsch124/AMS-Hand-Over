@@ -1,9 +1,10 @@
 import SwiftUI
 import PhotosUI
+import Photos
 import UniformTypeIdentifiers
 import HandOverCore
 
-/// A photo or video from the picker, copied to a temporary file.
+/// A photo or video from the picker, copied to a temporary file (the original, not a re-saved copy).
 struct PickedFile: Transferable {
     let url: URL
     static var transferRepresentation: some TransferRepresentation {
@@ -17,11 +18,38 @@ struct PickedFile: Transferable {
     }
 }
 
+struct Outgoing: Identifiable {
+    let id = UUID()
+    var url: URL
+    var kind: ItemKind
+    var size: Int64
+    var removeAfter: Bool
+}
+
+/// A file the Mac sent to the phone, now kept in the app.
+struct FromMacItem: Identifiable, Equatable {
+    var id: String { url.lastPathComponent }
+    let url: URL
+    let size: Int64
+    let date: Date
+}
+
 @MainActor
 final class PhoneModel: ObservableObject {
     @Published var records: [SentRecord] = []
     @Published var problems: [String] = []
     @Published var busy = false
+    /// While sending: 0...1 over everything in this round, and what is being sent.
+    @Published var progress: Double?
+    @Published var sendingName = ""
+    @Published var macText = "Mac not seen yet"
+    @Published var macFresh = false
+    @Published var fromMac: [FromMacItem] = []
+    @Published var shots: [ShotThumb] = []
+    @Published var shotsDenied = false
+    @Published var markSource: MarkSource?
+    /// Files over 100 MB wait here for Send or Cancel.
+    @Published var bigPending: [Outgoing]?
     private var transport: FolderTransport?
     private var store: SentStore?
 
@@ -32,6 +60,10 @@ final class PhoneModel: ObservableObject {
         #else
         return nil
         #endif
+    }
+
+    private var fromMacDir: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("From Mac", isDirectory: true)
     }
 
     func ready() async -> Bool {
@@ -46,40 +78,191 @@ final class PhoneModel: ObservableObject {
         }
     }
 
+    // MARK: Refresh
+
     func refresh() async {
-        guard await ready(), let store else { return }
+        guard await ready(), let store, let transport else { return }
         records = await Task.detached { store.refresh() }.value
+        let beat = await Task.detached { transport.readHeartbeat() }.value
+        macText = Heartbeat.text(lastSeen: beat, now: Date())
+        macFresh = Heartbeat.isFresh(lastSeen: beat, now: Date())
+        await importFromMac()
+        await refreshShots()
     }
 
-    func send(_ urls: [URL], removeSourceAfter: Bool) async {
+    func refreshShots() async {
+        if Screenshots.allowed {
+            shotsDenied = false
+            shots = await Screenshots.latest()
+        } else if Screenshots.status == .denied || Screenshots.status == .restricted {
+            shotsDenied = true
+        }
+    }
+
+    func allowShots() async {
+        _ = await Screenshots.requestAccess()
+        await refreshShots()
+    }
+
+    /// Takes what the Mac put in the outbox into the app, then clears it from iCloud. Old items (30 days) are cleared.
+    private func importFromMac() async {
+        guard let transport else { return }
+        let dir = fromMacDir
+        await Task.detached {
+            let fm = FileManager.default
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for e in (try? transport.listOutbox()) ?? [] {
+                switch InboxRules.readiness(e) {
+                case .ignore: continue
+                case .notReady: transport.startDownloadOutbox(e)
+                case .ready:
+                    let name = NameClash.unique(e.name) { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
+                    let dest = dir.appendingPathComponent(name)
+                    var coordErr: NSError?
+                    var ok = false
+                    NSFileCoordinator().coordinate(readingItemAt: e.url, options: [], error: &coordErr) { u in
+                        ok = (try? fm.copyItem(at: u, to: dest)) != nil
+                    }
+                    // Only after the copy is checked does the outbox copy go.
+                    if ok, fm.contentsEqual(atPath: e.url.path, andPath: dest.path) { transport.removeOutbox(e) }
+                    else { try? fm.removeItem(at: dest) }
+                }
+            }
+            for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+                let d = (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+                if History.isExpired(d, now: Date()) { try? fm.removeItem(at: u) }
+            }
+        }.value
+        loadFromMac()
+    }
+
+    func loadFromMac() {
+        let keys: [URLResourceKey] = [.fileSizeKey, .creationDateKey]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: fromMacDir, includingPropertiesForKeys: keys)) ?? []
+        fromMac = urls.filter { !$0.lastPathComponent.hasPrefix(".") }.map { u in
+            let v = try? u.resourceValues(forKeys: Set(keys))
+            return FromMacItem(url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date())
+        }.sorted { $0.date > $1.date }
+    }
+
+    func removeFromMac(_ i: FromMacItem) {
+        try? FileManager.default.removeItem(at: i.url)
+        loadFromMac()
+    }
+
+    // MARK: Sending
+
+    func outgoing(_ url: URL, kind: ItemKind, removeAfter: Bool) -> Outgoing {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+        return Outgoing(url: url, kind: kind, size: size, removeAfter: removeAfter)
+    }
+
+    /// Asks first when something is over 100 MB; otherwise sends at once.
+    func submit(_ items: [Outgoing]) {
+        guard !items.isEmpty else { return }
+        if items.contains(where: { BigFile.needsWarning(size: $0.size) }) { bigPending = items }
+        else { Task { await send(items) } }
+    }
+
+    func confirmBig() { let items = bigPending ?? []; bigPending = nil; Task { await send(items) } }
+    func cancelBig() {
+        for i in bigPending ?? [] where i.removeAfter { try? FileManager.default.removeItem(at: i.url.deletingLastPathComponent()) }
+        bigPending = nil
+    }
+
+    func sendFiles(_ urls: [URL]) {
+        submit(urls.map { u in
+            let scoped = u.startAccessingSecurityScopedResource()
+            defer { if scoped { u.stopAccessingSecurityScopedResource() } }
+            return outgoing(u, kind: ScreenshotGuess.looksLikeScreenshot(u) ? .screenshot : .file, removeAfter: false)
+        })
+    }
+
+    private func send(_ items: [Outgoing]) async {
         guard await ready(), let transport, let store else { return }
         busy = true
+        progress = 0
         problems = []
         var errors: [String] = []
-        for u in urls {
+        let n = Double(items.count)
+        for (i, item) in items.enumerated() {
+            sendingName = item.url.lastPathComponent
+            let base = Double(i)
             do {
-                _ = try await Task.detached { try Sender.send(file: u, transport: transport, store: store, removeSourceAfter: removeSourceAfter) }.value
+                _ = try await Task.detached {
+                    try Sender.sendWithRetry(file: item.url, transport: transport, store: store, kind: item.kind, removeSourceAfter: item.removeAfter) { p in
+                        Task { @MainActor in self.progress = (base + p) / n }
+                    }
+                }.value
             } catch { errors.append(error.localizedDescription) }
+            progress = (base + 1) / n
         }
         problems = errors
         busy = false
+        progress = nil
         await refresh()
     }
 
-    func sendPhotos(_ items: [PhotosPickerItem]) async {
-        var urls: [URL] = []
-        var errors: [String] = []
+    // MARK: Photos
+
+    func sendPicked(_ items: [PhotosPickerItem]) async {
         busy = true
+        sendingName = "Loading from Photos…"
+        var out: [Outgoing] = []
+        var errors: [String] = []
         for item in items {
             if let picked = try? await item.loadTransferable(type: PickedFile.self) {
-                urls.append(picked.url)
+                let shot = Screenshots.isScreenshot(identifier: item.itemIdentifier) ?? ScreenshotGuess.looksLikeScreenshot(picked.url)
+                out.append(outgoing(picked.url, kind: shot ? .screenshot : .file, removeAfter: true))
             } else {
                 errors.append("A picture or video could not be loaded from Photos, so it was not sent. If it is in iCloud Photos, wait for it to download and try again.")
             }
         }
-        if !urls.isEmpty { await send(urls, removeSourceAfter: true) }
-        if !errors.isEmpty { problems += errors }
         busy = false
+        problems = errors
+        // One picture: Mark first. Several, or a video: straight away.
+        if out.count == 1, let o = out.first, UTType(filenameExtension: o.url.pathExtension)?.conforms(to: .image) == true {
+            markSource = MarkSource(url: o.url, name: o.url.lastPathComponent, kind: o.kind)
+        } else {
+            submit(out)
+        }
+    }
+
+    func markShot(_ s: ShotThumb) async {
+        do {
+            let u = try await Screenshots.exportOriginal(s.asset)
+            markSource = MarkSource(url: u, name: u.lastPathComponent, kind: .screenshot)
+        } catch { problems = ["That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again."] }
+    }
+
+    func sendShotNow(_ s: ShotThumb) async {
+        do {
+            let u = try await Screenshots.exportOriginal(s.asset)
+            submit([outgoing(u, kind: .screenshot, removeAfter: true)])
+        } catch { problems = ["That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again."] }
+    }
+
+    /// Done on the Mark screen: send in one go.
+    func finishMark(_ src: MarkSource, _ outcome: MarkOutcome) {
+        markSource = nil
+        switch outcome {
+        case .original:
+            submit([outgoing(src.url, kind: src.kind, removeAfter: true)])
+        case .marked(let data):
+            let stem = (src.name as NSString).deletingPathExtension
+            let dir = src.url.deletingLastPathComponent()
+            let dest = dir.appendingPathComponent("\(stem) marked.png")
+            do {
+                try data.write(to: dest)
+                try? FileManager.default.removeItem(at: src.url)
+                submit([outgoing(dest, kind: src.kind, removeAfter: true)])
+            } catch { problems = ["The marked picture could not be saved on the phone, so it was not sent."] }
+        }
+    }
+
+    func cancelMark(_ src: MarkSource) {
+        markSource = nil
+        try? FileManager.default.removeItem(at: src.url.deletingLastPathComponent())
     }
 
     func remove(_ r: SentRecord) {

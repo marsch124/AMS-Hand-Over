@@ -82,6 +82,7 @@ struct SettingsView: View {
             }
             Divider()
             Toggle("Open at login", isOn: $draft.openAtLogin).accessibilityIdentifier("settings.login")
+            Toggle("Quiet sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
             Divider()
             HStack(spacing: 6) {
                 Image(systemName: model.problem == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")

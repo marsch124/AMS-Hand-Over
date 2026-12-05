@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the AMS Hand Over app icon: flat blue square, white hand-drawn arrow going down into a tray.
+"""Draws the AMS Hand Over app icon: flat deep-green square, white hand-drawn arrow going down into a tray.
 24-point grid, one stroke weight, round line ends, no fill. 1024 RGB, fully opaque (no alpha).
 Writes the asset catalogs of both apps."""
 import math, os, json, random
@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SS = 4
 S = 1024 * SS
-BLUE = (round(0.0 * 255), round(0.42 * 255), round(0.95 * 255))
+BLUE = (round(0.04 * 255), round(0.45 * 255), round(0.24 * 255))  # deep green
 WHITE = (255, 255, 255)
 
 def render(stroke):

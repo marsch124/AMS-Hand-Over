@@ -11,12 +11,16 @@
 		0A2120EC2CD5D1CBA1EDE263 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDC023890E41BD3111A98AD3 /* SettingsView.swift */; };
 		0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8285BA7F7E607FE421AD2741 /* GuideData.swift */; };
 		117E274E82A4D43C596633A2 /* AMSHandOverShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D8B69D3D3EFA8F36F0598D50 /* AMSHandOverShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1ED1D1BF31F95AE5F4DC2718 /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		2638E728F732963C71AADF10 /* Watcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFC8CA03AA06BF5AB3898D2 /* Watcher.swift */; };
 		26E1C80B5D27849CB11A4F3B /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E274124C33582BA5FC3B055 /* Guide.swift */; };
 		27934CAAF82CD6B6BC97215B /* HandOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3CA688B40AFEEF7BD34A6919 /* HandOverCore */; };
 		2AD871AB6B2E180A311DCFBD /* GuideData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF8080719D1EC6EBA1A0C599 /* GuideData.swift */; };
 		3A6A1D958C5C6B34A36EBFD8 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F610E6A079F77FD13231805 /* Palette.swift */; };
+		3B241DD4F59E4003A606546C /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		4AF28FAC92C4D05AB99D5797 /* HandOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4E93DFE3EA9DB1631877EE1D /* HandOverCore */; };
+		4B805B0B3B631E6C4A7CF50C /* Screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE967F7504765B0D99D2EE7 /* Screenshots.swift */; };
+		694E745EEAFF19302248A02C /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		73E2A6759620914088FFEA59 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */; };
 		7B845A4546547A7D306B398F /* MacModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB882A9879D19240AB2D15B /* MacModel.swift */; };
 		9D462FDBA4E8048DB3D5F4F6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62115872E1F519B93F1ABD96 /* AppDelegate.swift */; };
@@ -25,8 +29,10 @@
 		BEFB788B49D979D0B7C35048 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 959AEBB7A28CE85B673DCB62 /* Assets.xcassets */; };
 		C6AB81B3744937E262E1C953 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */; };
 		D6FBB2BF6807DBB922762847 /* HandOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 50DD0B110CACDC984084E2B9 /* HandOverCore */; };
+		DA515CEFA297C96F3D84F98C /* MarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */; };
 		E43D000B8E7326BCE6AD07D9 /* PhoneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1875F35981620D3E3032CF9F /* PhoneModel.swift */; };
 		EEF83D2631A22D502F7B67B6 /* AMSHandOverApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */; };
+		FD82A7D31CBDC79FA2A2535E /* MarkModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3684B85119221407BE45B7 /* MarkModel.swift */; };
 		FFE70539415B39D859DE6F61 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E274124C33582BA5FC3B055 /* Guide.swift */; };
 /* End PBXBuildFile section */
 
@@ -64,16 +70,20 @@
 		8285BA7F7E607FE421AD2741 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
 		88177AB1980CE59FCB6526D2 /* AMSHandOverMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSHandOverMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AB882A9879D19240AB2D15B /* MacModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacModel.swift; sourceTree = "<group>"; };
+		8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkView.swift; sourceTree = "<group>"; };
 		8E274124C33582BA5FC3B055 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
 		959AEBB7A28CE85B673DCB62 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		BB3684B85119221407BE45B7 /* MarkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkModel.swift; sourceTree = "<group>"; };
 		BF8080719D1EC6EBA1A0C599 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
 		CDC023890E41BD3111A98AD3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CE2E74EF36CEFC7DBD23815B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AMSHandOverApp.swift; sourceTree = "<group>"; };
 		D8B69D3D3EFA8F36F0598D50 /* AMSHandOverShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AMSHandOverShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DCFC8CA03AA06BF5AB3898D2 /* Watcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watcher.swift; sourceTree = "<group>"; };
+		DFE967F7504765B0D99D2EE7 /* Screenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screenshots.swift; sourceTree = "<group>"; };
 		E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotGuess.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -179,7 +189,10 @@
 				D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */,
 				A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */,
 				BF8080719D1EC6EBA1A0C599 /* GuideData.swift */,
+				BB3684B85119221407BE45B7 /* MarkModel.swift */,
+				8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */,
 				1875F35981620D3E3032CF9F /* PhoneModel.swift */,
+				DFE967F7504765B0D99D2EE7 /* Screenshots.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -197,6 +210,7 @@
 			children = (
 				8E274124C33582BA5FC3B055 /* Guide.swift */,
 				6F610E6A079F77FD13231805 /* Palette.swift */,
+				F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -348,8 +362,12 @@
 				73E2A6759620914088FFEA59 /* ContentView.swift in Sources */,
 				26E1C80B5D27849CB11A4F3B /* Guide.swift in Sources */,
 				2AD871AB6B2E180A311DCFBD /* GuideData.swift in Sources */,
+				FD82A7D31CBDC79FA2A2535E /* MarkModel.swift in Sources */,
+				DA515CEFA297C96F3D84F98C /* MarkView.swift in Sources */,
 				01B9816E42DC4FBD3EB555E4 /* Palette.swift in Sources */,
 				E43D000B8E7326BCE6AD07D9 /* PhoneModel.swift in Sources */,
+				694E745EEAFF19302248A02C /* ScreenshotGuess.swift in Sources */,
+				4B805B0B3B631E6C4A7CF50C /* Screenshots.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,6 +376,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3A6A1D958C5C6B34A36EBFD8 /* Palette.swift in Sources */,
+				1ED1D1BF31F95AE5F4DC2718 /* ScreenshotGuess.swift in Sources */,
 				C6AB81B3744937E262E1C953 /* ShareViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -371,6 +390,7 @@
 				0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */,
 				7B845A4546547A7D306B398F /* MacModel.swift in Sources */,
 				B9AE2B8FEF790AE2669CDFD5 /* Palette.swift in Sources */,
+				3B241DD4F59E4003A606546C /* ScreenshotGuess.swift in Sources */,
 				0A2120EC2CD5D1CBA1EDE263 /* SettingsView.swift in Sources */,
 				2638E728F732963C71AADF10 /* Watcher.swift in Sources */,
 			);
@@ -422,7 +442,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -443,7 +463,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -547,7 +567,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -562,7 +582,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -700,7 +720,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -715,7 +735,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

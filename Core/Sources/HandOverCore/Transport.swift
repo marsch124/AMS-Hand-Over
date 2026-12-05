@@ -21,7 +21,7 @@ public enum InboxRules {
     /// The rule for half-uploaded files: only a finished, downloaded file is taken.
     /// Receipts and hidden or partial files are not files to take; placeholders and downloads under way wait.
     public static func readiness(_ e: InboxEntry) -> Readiness {
-        if e.name.hasPrefix(".") || e.name.hasSuffix(Receipt.suffix) { return .ignore }
+        if e.name.hasPrefix(".") || e.name.hasSuffix(Receipt.suffix) || e.name.hasSuffix(ItemMeta.suffix) { return .ignore }
         if e.isPlaceholder || !e.isDownloaded { return .notReady }
         return .ready
     }
@@ -36,7 +36,18 @@ public protocol HandOverTransport: Sendable {
     func list() throws -> [InboxEntry]
     func startDownload(_ entry: InboxEntry)
     /// Copies a file into the inbox, checks the copy, and returns the name it has there.
-    func put(from source: URL, name: String) throws -> String
+    func put(from source: URL, name: String, kind: ItemKind, progress: (@Sendable (Double) -> Void)?) throws -> String
+    func readMeta(for inboxName: String) -> ItemMeta?
+    func removeMeta(for inboxName: String)
+    /// The Mac's heartbeat (written every minute) and the phone's reading of it.
+    func writeHeartbeat(_ date: Date)
+    func readHeartbeat() -> Date?
+    /// Mac to iPhone: the outbox.
+    var outbox: URL { get }
+    func putOutbox(from source: URL, name: String, progress: (@Sendable (Double) -> Void)?) throws -> String
+    func listOutbox() throws -> [InboxEntry]
+    func startDownloadOutbox(_ entry: InboxEntry)
+    func removeOutbox(_ entry: InboxEntry)
     func readReceipt(for inboxName: String) -> Receipt?
     func writeReceipt(_ receipt: Receipt, for inboxName: String) throws
     func removeReceipt(for inboxName: String)
@@ -56,14 +67,16 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
         try fm.createDirectory(at: inbox, withIntermediateDirectories: true)
     }
 
-    public func list() throws -> [InboxEntry] {
+    public func list() throws -> [InboxEntry] { try entries(in: inbox) }
+
+    private func entries(in dir: URL) throws -> [InboxEntry] {
         let keys: [URLResourceKey] = [.ubiquitousItemDownloadingStatusKey]
-        let urls = try fm.contentsOfDirectory(at: inbox, includingPropertiesForKeys: keys, options: [])
+        let urls = try fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [])
         return urls.map { u in
             let n = u.lastPathComponent
             if n.hasPrefix("."), n.hasSuffix(".icloud"), n.count > 8 {
                 let real = String(n.dropFirst().dropLast(7))
-                return InboxEntry(name: real, url: inbox.appendingPathComponent(real), isPlaceholder: true, isDownloaded: false)
+                return InboxEntry(name: real, url: dir.appendingPathComponent(real), isPlaceholder: true, isDownloaded: false)
             }
             var done = true
             if isICloud, let st = try? u.resourceValues(forKeys: Set(keys)).ubiquitousItemDownloadingStatus {
@@ -78,11 +91,19 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
         try? fm.startDownloadingUbiquitousItem(at: inbox.appendingPathComponent(entry.name))
     }
 
-    public func put(from source: URL, name: String) throws -> String {
-        try prepare()
-        let tmp = inbox.appendingPathComponent(".partial-\(UUID().uuidString)")
+    public func put(from source: URL, name: String, kind: ItemKind, progress: (@Sendable (Double) -> Void)? = nil) throws -> String {
+        try put(from: source, name: name, into: inbox, isInbox: true, kind: kind, progress: progress)
+    }
+
+    public func putOutbox(from source: URL, name: String, progress: (@Sendable (Double) -> Void)? = nil) throws -> String {
+        try put(from: source, name: name, into: outbox, isInbox: false, kind: .file, progress: progress)
+    }
+
+    private func put(from source: URL, name: String, into dir: URL, isInbox: Bool, kind: ItemKind, progress: (@Sendable (Double) -> Void)?) throws -> String {
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tmp = dir.appendingPathComponent(".partial-\(UUID().uuidString)")
         do {
-            try fm.copyItem(at: source, to: tmp)
+            try copyChunked(source, to: tmp, progress: progress)
         } catch {
             try? fm.removeItem(at: tmp)
             throw HandOverError.copyFailed(name)
@@ -94,16 +115,83 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
         // Rename into place. The name must be free (no file, no receipt of an earlier file of that name).
         for _ in 0..<50 {
             let final = NameClash.unique(name) { n in
-                fm.fileExists(atPath: inbox.appendingPathComponent(n).path)
-                    || fm.fileExists(atPath: inbox.appendingPathComponent(Receipt.fileName(for: n)).path)
+                fm.fileExists(atPath: dir.appendingPathComponent(n).path)
+                    || (isInbox && fm.fileExists(atPath: dir.appendingPathComponent(Receipt.fileName(for: n)).path))
+            }
+            // The flag goes in first, so the Mac never sees the file without it.
+            if isInbox {
+                let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
+                try? enc.encode(ItemMeta(kind: kind, createdAt: Date())).write(to: metaURL(final), options: .atomic)
             }
             do {
-                try fm.moveItem(at: tmp, to: inbox.appendingPathComponent(final))
+                try fm.moveItem(at: tmp, to: dir.appendingPathComponent(final))
+                progress?(1)
                 return final
-            } catch { continue }
+            } catch { if isInbox { try? fm.removeItem(at: metaURL(final)) }; continue }
         }
         try? fm.removeItem(at: tmp)
         throw HandOverError.copyFailed(name)
+    }
+
+    private func copyChunked(_ src: URL, to dst: URL, progress: (@Sendable (Double) -> Void)?) throws {
+        let total = Double((try? src.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        guard fm.createFile(atPath: dst.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+        let input = try FileHandle(forReadingFrom: src)
+        let output = try FileHandle(forWritingTo: dst)
+        defer { try? input.close(); try? output.close() }
+        var done = 0.0
+        while true {
+            let finished: Bool = try autoreleasepool {
+                guard let d = try input.read(upToCount: 4 << 20), !d.isEmpty else { return true }
+                try output.write(contentsOf: d)
+                done += Double(d.count)
+                if total > 0 { progress?(min(0.99, done / total)) }
+                return false
+            }
+            if finished { break }
+        }
+    }
+
+    private func metaURL(_ n: String) -> URL { inbox.appendingPathComponent(ItemMeta.fileName(for: n)) }
+
+    public func readMeta(for inboxName: String) -> ItemMeta? {
+        guard let d = try? Data(contentsOf: metaURL(inboxName)) else { return nil }
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        return try? dec.decode(ItemMeta.self, from: d)
+    }
+
+    public func removeMeta(for inboxName: String) { try? fm.removeItem(at: metaURL(inboxName)) }
+
+    // Heartbeat
+    private var heartbeatURL: URL { root.appendingPathComponent("heartbeat.json") }
+
+    public func writeHeartbeat(_ date: Date) {
+        try? fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970]).write(to: heartbeatURL, options: .atomic)
+    }
+
+    public func readHeartbeat() -> Date? {
+        guard let d = try? Data(contentsOf: heartbeatURL),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Double], let t = o["lastSeen"] else { return nil }
+        return Date(timeIntervalSince1970: t)
+    }
+
+    // Outbox (Mac to iPhone)
+    public var outbox: URL { root.appendingPathComponent("Outbox", isDirectory: true) }
+
+    public func listOutbox() throws -> [InboxEntry] {
+        guard fm.fileExists(atPath: outbox.path) else { return [] }
+        return try entries(in: outbox).filter { !$0.name.hasPrefix(".") }
+    }
+
+    public func startDownloadOutbox(_ entry: InboxEntry) {
+        guard isICloud else { return }
+        try? fm.startDownloadingUbiquitousItem(at: outbox.appendingPathComponent(entry.name))
+    }
+
+    public func removeOutbox(_ entry: InboxEntry) {
+        try? fm.removeItem(at: outbox.appendingPathComponent(entry.name))
+        try? fm.removeItem(at: outbox.appendingPathComponent(".\(entry.name).icloud"))
     }
 
     private func receiptURL(_ n: String) -> URL { inbox.appendingPathComponent(Receipt.fileName(for: n)) }

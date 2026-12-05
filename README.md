@@ -10,4 +10,4 @@ Sends files from the iPhone to the Mac through iCloud Drive, reliably (for when 
 **Mac install:** `Tools/install.sh Local` (or `Release` once the container exists).
 **Demo without iCloud:** start the Mac app with `-handoverLocalRoot /some/folder -handoverDestination /other/folder` and drop files into `/some/folder/Inbox/`.
 
-Specification: `Docs/SPEC.md`. Version 0.1 (1), 5 December 2026.
+Specification: `Docs/SPEC.md`. Version 0.2 (1), 5 December 2026.

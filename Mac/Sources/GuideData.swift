@@ -4,29 +4,56 @@ enum GuideData {
     static let parts: [GuidePart] = [
         GuidePart(title: "Receiving", symbol: "tray.and.arrow.down", colour: Palette.send, lines: [
             GuideLine("The app sits in the menu bar and watches the iCloud Drive inbox."),
-            GuideLine("A file is taken only when it has fully arrived; half-uploaded files wait."),
-            GuideLine("Each file moves to your folder, and a receipt tells the phone it is delivered."),
+            GuideLine("A file is taken only when it has fully arrived; the inbox copy is removed at once."),
+            GuideLine("A quiet sound and a notice tell you it arrived; nothing ever opens by itself."),
         ]),
-        GuidePart(title: "The folder", symbol: "folder", colour: Palette.folder, lines: [
-            GuideLine("Files go to Downloads/Hand Over unless you choose another folder in Settings."),
-            GuideLine("A file never overwrites another: a second \"Report.pdf\" becomes \"Report 2.pdf\"."),
-            GuideLine("Open folder in the menu shows it in Finder."),
+        GuidePart(title: "Day folders", symbol: "folder", colour: Palette.folder, lines: [
+            GuideLine("Files go into Downloads/Hand Over/2026-12-05, one folder per day."),
+            GuideLine("Screenshots are renamed \"Screenshot 2026-12-05 20.15.30.png\"; other files keep their name."),
+            GuideLine("Same name twice? \" 2\", \" 3\" is added. Nothing is overwritten."),
         ]),
-        GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.waiting, lines: [
-            GuideLine("The menu shows the last five files received; click one to find it in Finder."),
-            GuideLine("A notice \"Received n files\" appears with Show in Finder."),
+        GuidePart(title: "Text and links", symbol: "doc.on.clipboard", colour: Palette.news, lines: [
+            GuideLine("Text or a link sent from the iPhone goes straight onto the Mac clipboard."),
+            GuideLine("A notice says \"Copied to the clipboard\"; paste it anywhere."),
+            GuideLine("The menu keeps the last five; click a text to copy it again."),
+        ]),
+        GuidePart(title: "Send to iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.waiting, lines: [
+            GuideLine("Drop files on the menu bar icon, or choose Send to iPhone in the menu."),
+            GuideLine("Files opened with the app (for example from AMS Quick Mark) go the same way."),
+            GuideLine("They wait in iCloud; the iPhone app lists them to open or share."),
+        ]),
+        GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
+            GuideLine("The menu shows the last five items; click one to find it in Finder."),
+            GuideLine("Every minute the Mac tells the phone it is there (\"Mac reachable?\")."),
             GuideLine("Settings and Quit AMS Hand Over are at the end of the menu."),
         ]),
     ]
 
     static let signs: [GuideSign] = [
         GuideSign(sample: .symbol("tray.and.arrow.down", Palette.send), meaning: "The menu bar sign: AMS Hand Over is watching the inbox."),
+        GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
+        GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
-        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: the inbox or the folder cannot be reached; nothing is lost, it tries again."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: the inbox, the outbox or the folder cannot be reached; nothing is lost, it tries again."),
         GuideSign(sample: .words("Show in Finder", Palette.folder), meaning: "Button on the notice: opens the received file in Finder."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.2", date: "5 December 2026", sections: [
+            ("New", [
+                "Files now go into a folder for each day, like Downloads/Hand Over/2026-12-05. Before, they all went into one folder.",
+                "Screenshots are renamed by date and time, for example \"Screenshot 2026-12-05 20.15.30.png\". Other files keep their name; the same name twice gets \" 2\", \" 3\".",
+                "Text and links from the iPhone go straight onto the Mac clipboard, with a notice. The menu keeps them; click to copy again.",
+                "Send to iPhone: drop files on the menu bar icon, choose Send to iPhone in the menu, or open a file with the app. The iPhone lists them to open or share.",
+                "The Mac now tells the phone every minute that it is there, so the phone can show \"Mac last seen 2 min ago\".",
+                "A quiet sound when something arrives; switch it off in Settings.",
+                "The inbox copy is removed as soon as the file is moved. Nothing opens by itself.",
+                "A clearer green for the app: the icon, the main button and the menu are now deep green.",
+            ]),
+            ("Changed", [
+                "How it works has a part for each of the five things the app does, and Signs in this app lists every mark.",
+            ]),
+        ]),
         Release(version: "0.1", date: "5 December 2026", sections: [
             ("New", [
                 "First version: a menu bar app that takes files sent from your iPhone with AMS Hand Over.",

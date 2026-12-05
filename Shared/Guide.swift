@@ -4,8 +4,8 @@ import SwiftUI
 // Each app fills in its own GuideData. A picture is a placeholder until the real screen is added.
 
 enum Guide {
-    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1" }
-    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1" }
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2" }
+    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "2" }
     static var versionLine: String { "Version \(version) (\(build))" }
 }
 

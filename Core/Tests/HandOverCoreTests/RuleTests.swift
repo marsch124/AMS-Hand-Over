@@ -40,20 +40,93 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(result.received.count, 1)
         XCTAssertNotNil(t.readReceipt(for: rec.inboxName))
         XCTAssertEqual(store.refresh().first?.status, .delivered)
-        XCTAssertEqual(try Data(contentsOf: dest.appendingPathComponent("Photo.heic")), Data("pic".utf8))
+        XCTAssertEqual(try Data(contentsOf: dest.appendingPathComponent(DayFolder.name(for: Date())).appendingPathComponent("Photo.heic")), Data("pic".utf8))
     }
 
     // Rule: never overwrite. A file already in the destination stays; the new one gets " 2".
     func testNeverOverwrite() throws {
         let root = tempRoot(), dest = tempRoot()
         let t = FolderTransport(root: root, isICloud: false)
-        try Data("old".utf8).write(to: dest.appendingPathComponent("A.txt"))
+        let day = dest.appendingPathComponent(DayFolder.name(for: Date()))
+        try FileManager.default.createDirectory(at: day, withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: day.appendingPathComponent("A.txt"))
         let src = tempRoot().appendingPathComponent("A.txt")
         try Data("new".utf8).write(to: src)
         _ = try Sender.send(file: src, transport: t, store: SentStore(transport: t), removeSourceAfter: false)
         let result = Receiver(transport: t, destination: { dest }).scan()
-        XCTAssertEqual(result.received.first?.url.lastPathComponent, "A 2.txt")
-        XCTAssertEqual(try String(contentsOf: dest.appendingPathComponent("A.txt")), "old")
-        XCTAssertEqual(try String(contentsOf: dest.appendingPathComponent("A 2.txt")), "new")
+        XCTAssertEqual(result.received.first?.url?.lastPathComponent, "A 2.txt")
+        XCTAssertEqual(try String(contentsOf: day.appendingPathComponent("A.txt")), "old")
+        XCTAssertEqual(try String(contentsOf: day.appendingPathComponent("A 2.txt")), "new")
+    }
+
+    // 0.2 rule: one folder per day, yyyy-MM-dd.
+    func testDayFolderName() {
+        let utc = TimeZone(identifier: "UTC")!
+        XCTAssertEqual(DayFolder.name(for: Date(timeIntervalSince1970: 1_796_501_730), timeZone: utc), "2026-12-05")
+    }
+
+    // 0.2 rule: a screenshot is renamed by date; the phone's flag or a "Screenshot" name makes it one; other files are not.
+    func testScreenshotRename() {
+        let utc = TimeZone(identifier: "UTC")!
+        XCTAssertEqual(ScreenshotName.renamed(date: Date(timeIntervalSince1970: 1_796_501_730), ext: "PNG", timeZone: utc), "Screenshot 2026-12-05 20.15.30.png")
+        XCTAssertTrue(ScreenshotName.isScreenshot(name: "IMG_1.PNG", kind: .screenshot))
+        XCTAssertTrue(ScreenshotName.isScreenshot(name: "Screenshot 5.png", kind: nil))
+        XCTAssertFalse(ScreenshotName.isScreenshot(name: "IMG_1.HEIC", kind: .file))
+    }
+
+    // 0.2 rule: text and links go to the clipboard (and the inbox file is removed at once); a screenshot is renamed in the day folder.
+    func testClipboardTextRouting() throws {
+        XCTAssertEqual(ItemRouting.route(for: .text), .clipboard)
+        XCTAssertEqual(ItemRouting.route(for: .link), .clipboard)
+        XCTAssertEqual(ItemRouting.route(for: .file), .folder)
+        XCTAssertEqual(ItemRouting.route(for: .screenshot), .folder)
+        let root = tempRoot(), dest = tempRoot()
+        let t = FolderTransport(root: root, isICloud: false)
+        let store = SentStore(transport: t)
+        let txt = tempRoot().appendingPathComponent("Text.txt")
+        try Data("hello".utf8).write(to: txt)
+        let shot = tempRoot().appendingPathComponent("IMG_9.PNG")
+        try Data("png".utf8).write(to: shot)
+        _ = try Sender.send(file: txt, transport: t, store: store, kind: .text, removeSourceAfter: false)
+        _ = try Sender.send(file: shot, transport: t, store: store, kind: .screenshot, removeSourceAfter: false)
+        var clip: [String] = []
+        let result = Receiver(transport: t, destination: { dest }, textSink: { clip.append($0) }).scan()
+        XCTAssertEqual(clip, ["hello"])
+        XCTAssertEqual(result.received.count, 2)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: t.inbox.appendingPathComponent("Text.txt").path), "inbox file removed at once")
+        let day = dest.appendingPathComponent(DayFolder.name(for: Date()))
+        let names = try FileManager.default.contentsOfDirectory(atPath: day.path)
+        XCTAssertEqual(names.count, 1)
+        XCTAssertTrue(names[0].hasPrefix("Screenshot ") && names[0].hasSuffix(".png"))
+    }
+
+    // 0.2 rule: a failed send is retried 3 times (4 tries in all), then the error comes through; a success on the way stops it.
+    func testRetryCount() {
+        struct Boom: Error {}
+        var calls = 0
+        XCTAssertThrowsError(try RetryPolicy.run(sleep: { _ in }) { calls += 1; throw Boom() })
+        XCTAssertEqual(calls, 4)
+        calls = 0
+        XCTAssertEqual(try RetryPolicy.run(sleep: { _ in }) { () -> Int in calls += 1; if calls < 3 { throw Boom() }; return 7 }, 7)
+        XCTAssertEqual(calls, 3)
+    }
+
+    // 0.2 rule: over 100 MB the phone asks before sending.
+    func testBigFileWarning() {
+        XCTAssertFalse(BigFile.needsWarning(size: 100_000_000))
+        XCTAssertTrue(BigFile.needsWarning(size: 100_000_001))
+    }
+
+    // 0.2 rule: "Mac last seen 2 min ago" from the heartbeat; the Sent list clears after 30 days.
+    func testHeartbeatText() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(Heartbeat.text(lastSeen: now.addingTimeInterval(-130), now: now), "Mac last seen 2 min ago")
+        XCTAssertEqual(Heartbeat.text(lastSeen: now.addingTimeInterval(-20), now: now), "Mac last seen just now")
+        XCTAssertEqual(Heartbeat.text(lastSeen: now.addingTimeInterval(-7300), now: now), "Mac last seen 2 h ago")
+        XCTAssertEqual(Heartbeat.text(lastSeen: nil, now: now), "Mac not seen yet")
+        XCTAssertTrue(Heartbeat.isFresh(lastSeen: now.addingTimeInterval(-100), now: now))
+        XCTAssertFalse(Heartbeat.isFresh(lastSeen: now.addingTimeInterval(-200), now: now))
+        XCTAssertFalse(History.isExpired(now.addingTimeInterval(-29 * 86400), now: now))
+        XCTAssertTrue(History.isExpired(now.addingTimeInterval(-31 * 86400), now: now))
     }
 }

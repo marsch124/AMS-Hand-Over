@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import ServiceManagement
 import HandOverCore
 
@@ -23,7 +24,7 @@ final class MacModel: ObservableObject {
         return .fresh
     }
 
-    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1" }
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2" }
 
     /// Where received files go: a launch argument (demo), the picked folder, or ~/Downloads/Hand Over.
     var destination: URL {
@@ -60,7 +61,13 @@ final class MacModel: ObservableObject {
         do {
             let t = try await TransportFactory.make(fallbackLocal: fallbackLocal)
             transport = t
-            let r = Receiver(transport: t, destination: { [weak self] in self?.destination ?? MacModel.defaultDestination })
+            let r = Receiver(transport: t, destination: { [weak self] in self?.destination ?? MacModel.defaultDestination },
+                             textSink: { text in
+                                 // Text and links go straight onto the clipboard.
+                                 let pb = NSPasteboard.general
+                                 pb.clearContents()
+                                 pb.setString(text, forType: .string)
+                             })
             receiver = r
             problem = nil
             return r
@@ -83,7 +90,32 @@ final class MacModel: ObservableObject {
 
     func addRecent(_ items: [Received]) {
         let now = Date()
-        recent = RecentItem.adding(items.map { RecentItem(name: $0.url.lastPathComponent, path: $0.url.path, date: now) }, to: recent)
+        recent = RecentItem.adding(items.map { r in
+            if let u = r.url { return RecentItem(name: u.lastPathComponent, path: u.path, date: now) }
+            let t = r.text ?? ""
+            let one = t.replacingOccurrences(of: "\n", with: " ")
+            return RecentItem(name: one.count > 48 ? String(one.prefix(48)) + "…" : one, path: "", date: now, text: t)
+        }, to: recent)
         if let d = try? JSONEncoder().encode(recent) { defaults.set(d, forKey: "recent") }
+    }
+
+    /// Mac to iPhone: copies the files into the outbox in the iCloud container. Returns the names put there and any problems.
+    func sendToPhone(_ urls: [URL]) async -> (sent: [String], problems: [String]) {
+        guard let t = transport else { return ([], ["The outbox is not ready yet. Try again in a moment."]) }
+        return await Task.detached {
+            var sent: [String] = [], problems: [String] = []
+            for u in urls {
+                let scoped = u.startAccessingSecurityScopedResource()
+                defer { if scoped { u.stopAccessingSecurityScopedResource() } }
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), !isDir.boolValue else {
+                    problems.append("\"\(u.lastPathComponent)\" is a folder or is missing, so it was not sent. Zip a folder first.")
+                    continue
+                }
+                do { sent.append(try RetryPolicy.run { try t.putOutbox(from: u, name: u.lastPathComponent, progress: nil) }) }
+                catch { problems.append(error.localizedDescription) }
+            }
+            return (sent, problems)
+        }.value
     }
 }

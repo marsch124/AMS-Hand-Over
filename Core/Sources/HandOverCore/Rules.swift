@@ -1,0 +1,112 @@
+import Foundation
+
+/// What an item is, as the phone tells the Mac (in the "<name>.handover-meta" file next to it).
+public enum ItemKind: String, Codable, Sendable { case file, screenshot, text, link }
+
+public struct ItemMeta: Codable, Equatable, Sendable {
+    public var kind: ItemKind
+    public var createdAt: Date
+    public init(kind: ItemKind, createdAt: Date) { self.kind = kind; self.createdAt = createdAt }
+    public static let suffix = ".handover-meta"
+    public static func fileName(for inboxName: String) -> String { inboxName + suffix }
+}
+
+/// Rule: files go into one folder per day, named yyyy-MM-dd (2026-12-05).
+public enum DayFolder {
+    public static func name(for date: Date, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: date)
+    }
+}
+
+/// Rule: a screenshot is renamed by its date: "Screenshot 2026-12-05 20.15.30.png". Other files keep their name.
+public enum ScreenshotName {
+    public static func isScreenshot(name: String, kind: ItemKind?) -> Bool {
+        kind == .screenshot || ((kind == nil || kind == .file) && name.hasPrefix("Screenshot"))
+    }
+    public static func renamed(date: Date, ext: String, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = timeZone
+        f.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let e = ext.isEmpty ? "png" : ext.lowercased()
+        return "Screenshot \(f.string(from: date)).\(e)"
+    }
+}
+
+public enum Route: Equatable, Sendable { case clipboard, folder }
+
+public enum ItemRouting {
+    /// Rule: text and links go straight onto the Mac clipboard; everything else goes into the day folder.
+    public static func route(for kind: ItemKind) -> Route {
+        (kind == .text || kind == .link) ? .clipboard : .folder
+    }
+    /// What the Mac treats an inbox item as: the phone's flag, else guessed from the name.
+    public static func kind(name: String, meta: ItemMeta?) -> ItemKind {
+        if let m = meta { return ScreenshotName.isScreenshot(name: name, kind: m.kind) ? .screenshot : m.kind }
+        return name.hasPrefix("Screenshot") ? .screenshot : .file
+    }
+}
+
+/// Rule: a failed send is tried again quietly 3 times (waits 1, 2, 4 seconds), then the error is shown.
+public enum RetryPolicy {
+    public static let retries = 3
+    public static let delays: [Double] = [1, 2, 4]
+    public static func run<T>(delays: [Double] = RetryPolicy.delays, sleep: (Double) -> Void = { Thread.sleep(forTimeInterval: $0) }, _ op: () throws -> T) throws -> T {
+        var attempt = 0
+        while true {
+            do { return try op() } catch {
+                if attempt >= retries { throw error }
+                sleep(delays[min(attempt, delays.count - 1)])
+                attempt += 1
+            }
+        }
+    }
+}
+
+/// Rule: before sending a file larger than 100 MB, the phone asks Send or Cancel.
+public enum BigFile {
+    public static let warnBytes: Int64 = 100_000_000
+    public static func needsWarning(size: Int64) -> Bool { size > warnBytes }
+}
+
+/// Rule: the Mac writes a heartbeat every minute; the phone shows how long ago it was.
+public enum Heartbeat {
+    public static let interval: TimeInterval = 60
+    public static let freshSeconds: TimeInterval = 150
+    public static func isFresh(lastSeen: Date?, now: Date) -> Bool {
+        guard let d = lastSeen else { return false }
+        return now.timeIntervalSince(d) <= freshSeconds
+    }
+    public static func text(lastSeen: Date?, now: Date) -> String {
+        guard let d = lastSeen else { return "Mac not seen yet" }
+        let s = max(0, now.timeIntervalSince(d))
+        if s < 60 { return "Mac last seen just now" }
+        if s < 3600 { return "Mac last seen \(Int(s / 60)) min ago" }
+        if s < 86400 { return "Mac last seen \(Int(s / 3600)) h ago" }
+        let days = Int(s / 86400)
+        return "Mac last seen \(days) day\(days == 1 ? "" : "s") ago"
+    }
+}
+
+/// Rule: the Sent list keeps 30 days, then clears.
+public enum History {
+    public static let keepDays = 30
+    public static func isExpired(_ date: Date, now: Date) -> Bool {
+        now.timeIntervalSince(date) > Double(keepDays) * 86400
+    }
+}
+
+/// Reads the text of a text or link item (a .webloc holds the web address).
+public enum TextItem {
+    public static func read(_ url: URL, kind: ItemKind) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        if kind == .link || url.pathExtension.lowercased() == "webloc",
+           let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+           let u = plist["URL"] as? String { return u }
+        return String(data: data, encoding: .utf8)
+    }
+}

@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var receiver: Receiver?
     private let queue = DispatchQueue(label: "handover.scan")
     private var scanning = false, again = false
+    private var beat: Timer?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -26,6 +27,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
+        if let b = item.button {
+            let drop = DropView(frame: b.bounds)
+            drop.autoresizingMask = [.width, .height]
+            drop.onDrop = { [weak self] urls in self?.sendToPhone(urls) }
+            drop.onClick = { [weak b] in b?.performClick(nil) }
+            b.addSubview(drop)
+        }
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
@@ -40,7 +48,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             receiver = r
             watcher = InboxWatcher(inbox: t.inbox, iCloud: t.isICloud) { [weak self] in self?.scan() }
             scan()
+            beatOnce()
+            beat = Timer.scheduledTimer(withTimeInterval: Heartbeat.interval, repeats: true) { [weak self] _ in self?.beatOnce() }
         }
+    }
+
+    /// The heartbeat: lets the phone show "Mac last seen 2 min ago".
+    private func beatOnce() {
+        guard let t = model.transport else { return }
+        queue.async { t.writeHeartbeat(Date()) }
+    }
+
+    // MARK: Mac to iPhone
+
+    /// Files opened with the app (Open With, or AMS Quick Mark handing a picture over) go to the iPhone.
+    func application(_ application: NSApplication, open urls: [URL]) { sendToPhone(urls) }
+
+    private func sendToPhone(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        Task { @MainActor in
+            if model.transport == nil { _ = await model.start() }
+            let r = await model.sendToPhone(urls)
+            if let p = r.problems.first { model.problem = p }
+            if !r.sent.isEmpty {
+                post(title: "Sent to your iPhone", body: r.sent.count == 1 ? r.sent[0] : "\(r.sent.count) files", paths: [])
+            }
+        }
+    }
+
+    @objc private func chooseForPhone() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true; panel.canChooseDirectories = false; panel.allowsMultipleSelection = true
+        panel.prompt = "Send"
+        panel.message = "Choose files to send to your iPhone."
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return }
+        sendToPhone(panel.urls)
     }
 
     // MARK: Scanning
@@ -54,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 let result = receiver.scan()
                 DispatchQueue.main.async {
                     self.scanning = false
-                    if !result.received.isEmpty { self.model.addRecent(result.received); self.notify(result.received) }
+                    if !result.received.isEmpty { self.model.addRecent(result.received); self.notify(result.received); self.playArrival() }
                     self.model.problem = result.errors.first
                     if self.again { self.again = false; self.scan() }
                 }
@@ -62,13 +105,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
+    /// A quiet sound on arrival (a setting, on by default).
+    private func playArrival() {
+        guard model.settings.soundOnArrival, let s = NSSound(named: "Tink") else { return }
+        s.volume = 0.35
+        s.play()
+    }
+
     private func notify(_ items: [Received]) {
+        let files = items.filter { $0.url != nil }
+        let texts = items.filter { $0.url == nil }
+        var parts: [String] = []
+        if !files.isEmpty { parts.append(files.count == 1 ? "Received 1 file" : "Received \(files.count) files") }
+        if !texts.isEmpty { parts.append(texts.count == 1 ? "Copied to the clipboard" : "Copied the last of \(texts.count) texts to the clipboard") }
+        let sub = items.count == 1 ? (files.first?.url?.lastPathComponent ?? String((texts.first?.text ?? "").prefix(80))) : nil
+        post(title: "AMS Hand Over", body: parts.joined(separator: " · "), subtitle: sub, paths: files.compactMap { $0.url?.path })
+    }
+
+    private func post(title: String, body: String, subtitle: String? = nil, paths: [String]) {
         let c = UNMutableNotificationContent()
-        c.title = "AMS Hand Over"
-        c.body = items.count == 1 ? "Received 1 file" : "Received \(items.count) files"
-        if items.count == 1 { c.subtitle = items[0].url.lastPathComponent }
-        c.categoryIdentifier = "received"
-        c.userInfo = ["paths": items.map { $0.url.path }]
+        c.title = title
+        c.body = body
+        if let subtitle { c.subtitle = subtitle }
+        if !paths.isEmpty { c.categoryIdentifier = "received"; c.userInfo = ["paths": paths] }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
     }
 
@@ -79,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
-        done([.banner, .sound])
+        done([.banner])
     }
 
     // MARK: Menu
@@ -101,11 +160,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             menu.addItem(m)
         }
         for r in model.recent {
-            let m = NSMenuItem(title: r.name, action: #selector(reveal(_:)), keyEquivalent: "")
-            m.target = self; m.representedObject = r.path
-            menu.addItem(m)
+            if let t = r.text {
+                let m = NSMenuItem(title: r.name, action: #selector(copyAgain(_:)), keyEquivalent: "")
+                m.target = self; m.representedObject = t
+                m.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Copy again")
+                m.toolTip = "Click to copy again"
+                menu.addItem(m)
+            } else {
+                let m = NSMenuItem(title: r.name, action: #selector(reveal(_:)), keyEquivalent: "")
+                m.target = self; m.representedObject = r.path
+                menu.addItem(m)
+            }
         }
         menu.addItem(.separator())
+        let toPhone = NSMenuItem(title: "Send to iPhone…", action: #selector(chooseForPhone), keyEquivalent: "")
+        toPhone.target = self
+        toPhone.image = NSImage(systemSymbolName: "iphone.and.arrow.forward", accessibilityDescription: nil)
+        menu.addItem(toPhone)
         let open = NSMenuItem(title: "Open folder", action: #selector(openFolder), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
@@ -116,6 +187,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let q = NSMenuItem(title: "Quit AMS Hand Over", action: #selector(quit), keyEquivalent: "q")
         q.target = self
         menu.addItem(q)
+    }
+
+    @objc private func copyAgain(_ s: NSMenuItem) {
+        guard let t = s.representedObject as? String else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(t, forType: .string)
     }
 
     @objc private func reveal(_ s: NSMenuItem) {
@@ -136,4 +213,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         SettingsWindowController.show(model: model)
         return true
     }
+}
+
+/// Sits over the menu bar icon: files dropped on it go to the iPhone; a click opens the menu.
+final class DropView: NSView {
+    var onDrop: (([URL]) -> Void)?
+    var onClick: (() -> Void)?
+
+    override init(frame: NSRect) { super.init(frame: frame); registerForDraggedTypes([.fileURL]) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func urls(_ s: NSDraggingInfo) -> [URL] {
+        (s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+    }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { urls(sender).isEmpty ? [] : .copy }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let u = urls(sender)
+        guard !u.isEmpty else { return false }
+        onDrop?(u)
+        return true
+    }
+    override func mouseDown(with event: NSEvent) { onClick?() }
 }
