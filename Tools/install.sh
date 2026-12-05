@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds AMS Hand Over (Mac) from nothing, puts it in ~/Applications and starts it.
-# Usage: Tools/install.sh [Release|Local]   Local = no iCloud entitlement, local-folder transport (until the
+# Usage: Tools/install.sh [Local|Release] (default Local)   Local = no iCloud entitlement, local-folder transport (until the
 #        iCloud container is registered with Apple); Release = the real thing, iCloud Drive.
 set -e
 cd "$(dirname "$0")/.."
