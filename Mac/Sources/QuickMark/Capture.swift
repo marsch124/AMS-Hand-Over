@@ -176,6 +176,9 @@ final class CaptureController {
     var onTextCaptured: (CGImage, NSRect) -> Void = { _, _ in }
     var busy: Bool { !windows.isEmpty }
     private var starting = false
+    /// When set, the next dragged area goes here instead of being captured (used by timer, scrolling and recording).
+    var pickHandler: ((NSRect) -> Void)?
+    lazy var extras = CaptureExtras(owner: self)
 
     // MARK: Starting
 
@@ -225,11 +228,16 @@ final class CaptureController {
             v.scale = screen.backingScaleFactor
             v.snapshot = snaps[i]
             v.windows = pickable
-            v.onCancel = { [weak self] in self?.end() }
+            v.onCancel = { [weak self] in self?.pickHandler = nil; self?.end() }
             v.onPick = { [weak self, weak w, weak v] sel in
                 guard let self, let w, let v else { return }
                 let global = w.convertToScreen(v.convert(sel, to: nil))
                 self.end()
+                if let h = self.pickHandler {
+                    self.pickHandler = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { h(global) }
+                    return
+                }
                 // A moment for the dimming to leave the screen, then the picture.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.capture(global, mode: mode) }
             }
