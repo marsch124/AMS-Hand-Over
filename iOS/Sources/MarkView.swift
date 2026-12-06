@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 import HandOverCore
 
 /// What the Mark screen hands back.
@@ -19,6 +20,12 @@ struct MarkSource: Identifiable {
 
 struct MarkView: View {
     let source: MarkSource
+    /// The words on the main button ("Send" in the Share sheet).
+    var sendTitle = "Send to Mac"
+    /// Share sheet only: the picture on screen is cut down to this many pixels on its longer side (memory); nil = full.
+    var displayMaxSide: Int?
+    /// Share sheet only: the sent picture is cut down to this many pixels in all; nil = full resolution.
+    var exportMaxPixels: Int?
     let done: (MarkOutcome) -> Void
     let cancel: () -> Void
 
@@ -37,8 +44,20 @@ struct MarkView: View {
     @State private var typed = ""
     @State private var textAt: CGPoint = .zero
     @State private var failed = false
+    @State private var selected: UUID?
+    @State private var zoom: CGFloat = 1
+    @State private var pan: CGSize = .zero
+    @State private var mode: DragMode = .draw
+    @State private var editBase: MarkState?
+    @State private var dragStartPoint: CGPoint = .zero
+
+    private enum DragMode { case draw, endA, endB, bend }
 
     private var colour: Int { colours[tool] ?? 0 }
+    private var selectedIndex: Int? {
+        guard let id = selected else { return nil }
+        return state.items.firstIndex { $0.id == id && $0.tool == .arrow }
+    }
 
     var body: some View {
         NavigationStack {
@@ -51,6 +70,7 @@ struct MarkView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task { load() }
+        .onChange(of: tool) { _, _ in selected = nil }
         .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in undo() }
         .alert("Text", isPresented: $askText) {
             TextField("Text", text: $typed)
@@ -74,7 +94,7 @@ struct MarkView: View {
                 .keyboardShortcut("z", modifiers: .command)
                 .accessibilityIdentifier("mark.undo")
             Spacer()
-            Button { finish() } label: { Label("Send to Mac", systemImage: "paperplane.fill") }
+            Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill") }
                 .buttonStyle(.borderedProminent).tint(Palette.send)
                 .disabled(image == nil)
                 .accessibilityIdentifier("mark.done")
@@ -84,24 +104,112 @@ struct MarkView: View {
 
     // MARK: Picture
 
+    private struct Geo { var area: CGSize; var fit: CGSize }
+
     private var canvasArea: some View {
         GeometryReader { g in
             if let image {
                 let fit = fitted(image.size, in: g.size)
+                let geo = Geo(area: g.size, fit: fit)
                 ZStack {
-                    MarkedPicture(image: image, items: state.items + (draft.map { [$0] } ?? []), start: start, letters: letters)
-                    cropOverlay
+                    ZStack {
+                        MarkedPicture(image: image, items: state.items + (draft.map { [$0] } ?? []), start: start, letters: letters)
+                        cropOverlay
+                    }
+                    .frame(width: fit.width, height: fit.height)
+                    .scaleEffect(zoom)
+                    .offset(pan)
+                    handles(geo)
+                    MarkTouchLayer(
+                        onBegan: { began($0, geo) }, onMoved: { moved($0, geo) }, onEnded: { ended($0, geo) },
+                        onCancelled: { cancelDrag() },
+                        onPinch: { pinched($0, at: $1, geo) }, onPan: { panned($0, geo) })
+                        .accessibilityIdentifier("mark.canvas")
+                    if zoom > 1.001 {
+                        VStack {
+                            HStack {
+                                Spacer()
+                                Button { fitAll() } label: { Label("Fit", systemImage: "arrow.up.left.and.arrow.down.right") }
+                                    .buttonStyle(.borderedProminent).tint(Palette.guide).controlSize(.small)
+                                    .accessibilityIdentifier("mark.fit")
+                            }
+                            Spacer()
+                        }
+                        .padding(6)
+                    }
                 }
-                .frame(width: fit.width, height: fit.height)
-                .contentShape(Rectangle())
-                .gesture(drag(in: fit))
-                .position(x: g.size.width / 2, y: g.size.height / 2)
-                .accessibilityIdentifier("mark.canvas")
+                .frame(width: g.size.width, height: g.size.height)
+                .clipped()
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(6)
+    }
+
+    // MARK: Zoom and pan
+
+    private func fitAll() { zoom = 1; pan = .zero }
+
+    private func clampPan(_ geo: Geo) {
+        guard zoom > 1.001 else { pan = .zero; return }
+        let mx = max(0, geo.fit.width * zoom - geo.area.width) / 2 + geo.area.width * 0.25
+        let my = max(0, geo.fit.height * zoom - geo.area.height) / 2 + geo.area.height * 0.25
+        pan = CGSize(width: min(mx, max(-mx, pan.width)), height: min(my, max(-my, pan.height)))
+    }
+
+    private func pinched(_ scale: CGFloat, at centre: CGPoint, _ geo: Geo) {
+        let z = min(8, max(1, zoom * scale))
+        guard z != zoom else { return }
+        // The point of the picture under the fingers stays under the fingers.
+        let c = CGPoint(x: centre.x - geo.area.width / 2, y: centre.y - geo.area.height / 2)
+        let k = z / zoom
+        pan = CGSize(width: c.x - (c.x - pan.width) * k, height: c.y - (c.y - pan.height) * k)
+        zoom = z
+        clampPan(geo)
+    }
+
+    private func panned(_ d: CGSize, _ geo: Geo) {
+        guard zoom > 1.001 else { return }
+        pan = CGSize(width: pan.width + d.width, height: pan.height + d.height)
+        clampPan(geo)
+    }
+
+    /// Picture position 0...1 for a touch on the screen area (not clamped).
+    private func toNorm(_ loc: CGPoint, _ geo: Geo) -> CGPoint {
+        let lx = (loc.x - geo.area.width / 2 - pan.width) / zoom
+        let ly = (loc.y - geo.area.height / 2 - pan.height) / zoom
+        return CGPoint(x: (lx + geo.fit.width / 2) / geo.fit.width, y: (ly + geo.fit.height / 2) / geo.fit.height)
+    }
+    private func toScreen(_ n: CGPoint, _ geo: Geo) -> CGPoint {
+        CGPoint(x: (n.x * geo.fit.width - geo.fit.width / 2) * zoom + pan.width + geo.area.width / 2,
+                y: (n.y * geo.fit.height - geo.fit.height / 2) * zoom + pan.height + geo.area.height / 2)
+    }
+    private func clamp(_ p: CGPoint) -> CGPoint { CGPoint(x: min(1, max(0, p.x)), y: min(1, max(0, p.y))) }
+
+    // MARK: Handles of the selected arrow
+
+    @ViewBuilder private func handles(_ geo: Geo) -> some View {
+        if let i = selectedIndex {
+            let it = state.items[i]
+            let a = toScreen(it.a, geo), b = toScreen(it.b, geo)
+            let m = ArrowGeometry.middle(a, b, it.bend)
+            ZStack {
+                Path { p in p.move(to: a); p.addLine(to: b) }
+                    .stroke(Color.white.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                ForEach(0..<2, id: \.self) { n in
+                    let pt = n == 0 ? a : b
+                    Circle().fill(Color.white).frame(width: 14, height: 14)
+                        .overlay(Circle().strokeBorder(MarkPalette.colours[it.colour], lineWidth: 3))
+                        .shadow(radius: 1.5).position(pt)
+                }
+                Circle().fill(Palette.waiting).frame(width: 18, height: 18)
+                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                    .shadow(radius: 1.5).position(m)
+            }
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("mark.arrow.handles")
+        }
     }
 
     private func fitted(_ s: CGSize, in box: CGSize) -> CGSize {
@@ -124,61 +232,103 @@ struct MarkView: View {
         .allowsHitTesting(false)
     }
 
-    // MARK: Gestures
+    // MARK: One finger
 
-    private func norm(_ p: CGPoint, _ size: CGSize) -> CGPoint {
-        CGPoint(x: min(1, max(0, p.x / size.width)), y: min(1, max(0, p.y / size.height)))
+    private func cancelDrag() {
+        if let base = editBase { state = base }
+        editBase = nil; draft = nil; draftCrop = nil; mode = .draw
     }
 
-    private func drag(in size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { v in
-                let p = norm(v.location, size)
-                if dragStart == nil { dragStart = norm(v.startLocation, size) }
-                let s = dragStart ?? p
-                switch tool {
-                case .arrow, .rectangle, .line:
-                    var it = MarkItem(tool: tool, colour: colour, thickness: thickness); it.a = s; it.b = p
-                    draft = it
-                case .pen:
-                    if draft == nil { var it = MarkItem(tool: .pen, colour: colour, thickness: thickness); it.points = [s]; draft = it }
-                    draft?.points.append(p)
-                case .text:
-                    break
-                case .counter:
-                    var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
-                    draft = it
-                case .crop:
-                    draftCrop = CGRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
-                }
+    private func began(_ loc: CGPoint, _ geo: Geo) {
+        mode = .draw
+        editBase = nil
+        dragStartPoint = clamp(toNorm(loc, geo))
+        if tool == .arrow, let i = selectedIndex {
+            let it = state.items[i]
+            let a = toScreen(it.a, geo), b = toScreen(it.b, geo), m = ArrowGeometry.middle(a, b, it.bend)
+            let hits: [(DragMode, CGFloat)] = [(.bend, hypot(loc.x - m.x, loc.y - m.y)), (.endA, hypot(loc.x - a.x, loc.y - a.y)), (.endB, hypot(loc.x - b.x, loc.y - b.y))]
+            if let h = hits.filter({ $0.1 <= 26 }).min(by: { $0.1 < $1.1 }) { mode = h.0; editBase = state }
+        }
+    }
+
+    private func moved(_ loc: CGPoint, _ geo: Geo) {
+        let p = clamp(toNorm(loc, geo))
+        let s = dragStartPoint
+        if mode != .draw, let i = selectedIndex {
+            switch mode {
+            case .endA: state.items[i].a = p
+            case .endB: state.items[i].b = p
+            case .bend:
+                let a = toScreen(state.items[i].a, geo), b = toScreen(state.items[i].b, geo)
+                state.items[i].bend = ArrowGeometry.bend(a: a, b: b, middleAt: loc)
+            case .draw: break
             }
-            .onEnded { v in
-                let p = norm(v.location, size)
-                let s = dragStart ?? p
-                dragStart = nil
-                let moved = hypot((p.x - s.x) * size.width, (p.y - s.y) * size.height)
-                switch tool {
-                case .arrow, .rectangle, .line:
-                    if moved > 6, var it = draft { it.a = s; it.b = p; add(it) }
-                case .pen:
-                    if var it = draft { it.points = MarkDrawing.smooth(it.points); add(it) }
-                case .counter:
-                    var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
-                    add(it)
-                case .text:
-                    textAt = p; typed = ""; askText = true
-                case .crop:
-                    if let r = draftCrop, r.width * size.width > 24, r.height * size.height > 24 { push(); state.crop = r }
-                }
-                draft = nil; draftCrop = nil
+            return
+        }
+        switch tool {
+        case .arrow, .rectangle, .line:
+            var it = MarkItem(tool: tool, colour: colour, thickness: thickness); it.a = s; it.b = p
+            draft = it
+        case .pen:
+            if draft == nil { var it = MarkItem(tool: .pen, colour: colour, thickness: thickness); it.points = [s]; draft = it }
+            draft?.points.append(p)
+        case .text:
+            break
+        case .counter:
+            var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
+            draft = it
+        case .crop:
+            draftCrop = CGRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
+        }
+    }
+
+    private func ended(_ loc: CGPoint, _ geo: Geo) {
+        defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil }
+        if mode != .draw {
+            if let base = editBase, base != state { history.append(base) }
+            return
+        }
+        let p = clamp(toNorm(loc, geo))
+        let s = dragStartPoint
+        // How far the finger travelled, in screen points.
+        let sp = toScreen(s, geo), ep = toScreen(p, geo)
+        let travelled = hypot(ep.x - sp.x, ep.y - sp.y)
+        let size = CGSize(width: geo.fit.width * zoom, height: geo.fit.height * zoom)
+        switch tool {
+        case .arrow, .rectangle, .line:
+            if travelled > 6 {
+                var it = MarkItem(tool: tool, colour: colour, thickness: thickness); it.a = s; it.b = p
+                add(it)
+                selected = tool == .arrow ? it.id : nil
+            } else if tool == .arrow {
+                selected = arrow(near: loc, geo)
             }
+        case .pen:
+            if var it = draft { it.points = MarkDrawing.smooth(it.points); add(it) }
+        case .counter:
+            var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
+            add(it)
+        case .text:
+            textAt = p; typed = ""; askText = true
+        case .crop:
+            if let r = draftCrop, r.width * size.width > 24, r.height * size.height > 24 { push(); state.crop = r }
+        }
+    }
+
+    /// The topmost arrow whose curve passes within about a finger's width of the touch.
+    private func arrow(near loc: CGPoint, _ geo: Geo) -> UUID? {
+        for it in state.items.reversed() where it.tool == .arrow {
+            let d = ArrowGeometry.distance(from: loc, a: toScreen(it.a, geo), b: toScreen(it.b, geo), bend: it.bend)
+            if d <= 20 { return it.id }
+        }
+        return nil
     }
 
     // MARK: Changes and undo
 
     private func push() { history.append(state) }
     private func add(_ it: MarkItem) { push(); state.items.append(it) }
-    private func undo() { if let last = history.popLast() { state = last } }
+    private func undo() { if let last = history.popLast() { state = last; if selectedIndex == nil { selected = nil } } }
 
     private func addText() {
         let t = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -192,7 +342,15 @@ struct MarkView: View {
 
     private var controls: some View {
         VStack(spacing: 6) {
-            Text(tool.hint).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(tool.hint).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                if tool == .arrow, let i = selectedIndex {
+                    Button { push(); state.items[i].bend = 0 } label: { Label("Straighten", systemImage: "arrow.up.right") }
+                        .buttonStyle(.bordered).tint(Palette.waiting).controlSize(.small)
+                        .disabled(abs(state.items[i].bend) < 0.0001)
+                        .accessibilityIdentifier("mark.straighten")
+                }
+            }
             HStack(spacing: 6) {
                 if tool == .crop {
                     Button { if state.crop != nil { push(); state.crop = nil } } label: { Label("Reset crop", systemImage: "arrow.counterclockwise") }
@@ -260,12 +418,14 @@ struct MarkView: View {
 
     private func load() {
         guard image == nil else { return }
-        if let d = try? Data(contentsOf: source.url), let u = UIImage(data: d) { image = u.normalised() } else { failed = true }
+        if let u = MarkImage.load(source.url, maxSide: displayMaxSide, maxPixels: nil) { image = u } else { failed = true }
     }
 
     @MainActor private func finish() {
-        guard let image else { return }
+        guard let shown = image else { return }
         if state.isEmpty { done(.original); return }
+        // Always the whole picture at full resolution (in the Share sheet, up to its memory budget).
+        let image = displayMaxSide == nil ? shown : (MarkImage.load(source.url, maxSide: nil, maxPixels: exportMaxPixels) ?? shown)
         let size = image.size
         let content = MarkedPicture(image: image, items: state.items, start: start, letters: letters).frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: content)
@@ -277,5 +437,25 @@ struct MarkView: View {
         }
         guard let data = out.pngData() else { failed = true; return }
         done(.marked(data))
+    }
+}
+
+/// Opening a picture upright, one pixel per point, optionally cut down (long side, or total pixels) without loading it whole.
+enum MarkImage {
+    static func load(_ url: URL, maxSide: Int?, maxPixels: Int?) -> UIImage? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        var side = max(w, h)
+        if let m = maxSide { side = min(side, m) }
+        if let px = maxPixels, w * h > px { side = min(side, Int(Double(max(w, h)) * (Double(px) / Double(w * h)).squareRoot())) }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: side,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg, scale: 1, orientation: .up)
     }
 }

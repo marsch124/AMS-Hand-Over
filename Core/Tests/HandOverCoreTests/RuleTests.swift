@@ -129,4 +129,12 @@ final class RuleTests: XCTestCase {
         XCTAssertFalse(History.isExpired(now.addingTimeInterval(-29 * 86400), now: now))
         XCTAssertTrue(History.isExpired(now.addingTimeInterval(-31 * 86400), now: now))
     }
+
+    // 0.3 rule: files the Mac sends as "ToPhotos-<name>" go to the iPhone Photos library and show without the prefix.
+    func testToPhotosPrefix() {
+        XCTAssertTrue(ToPhotos.hasPrefix("ToPhotos-Beach.png"))
+        XCTAssertEqual(ToPhotos.stripped("ToPhotos-Beach.png"), "Beach.png")
+        XCTAssertEqual(ToPhotos.stripped("Beach.png"), "Beach.png")
+        XCTAssertFalse(ToPhotos.hasPrefix("ToPhotos-"))
+    }
 }

@@ -32,6 +32,9 @@ struct FromMacItem: Identifiable, Equatable {
     let url: URL
     let size: Int64
     let date: Date
+    var savedToPhotos = false
+    /// The name without the "ToPhotos-" prefix.
+    var displayName: String { ToPhotos.stripped(url.lastPathComponent) }
 }
 
 @MainActor
@@ -52,6 +55,12 @@ final class PhoneModel: ObservableObject {
     @Published var bigPending: [Outgoing]?
     private var transport: FolderTransport?
     private var store: SentStore?
+    private var savingToPhotos = false
+    private static let savedKey = "handover.savedToPhotos"
+    private var savedNames: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: Self.savedKey) }
+    }
 
     /// Dev builds (no iCloud entitlement) use a local folder inside the app; production uses iCloud.
     private var fallbackLocal: URL? {
@@ -139,10 +148,52 @@ final class PhoneModel: ObservableObject {
     func loadFromMac() {
         let keys: [URLResourceKey] = [.fileSizeKey, .creationDateKey]
         let urls = (try? FileManager.default.contentsOfDirectory(at: fromMacDir, includingPropertiesForKeys: keys)) ?? []
+        let saved = savedNames
         fromMac = urls.filter { !$0.lastPathComponent.hasPrefix(".") }.map { u in
             let v = try? u.resourceValues(forKeys: Set(keys))
-            return FromMacItem(url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date())
+            return FromMacItem(url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date(),
+                               savedToPhotos: ToPhotos.hasPrefix(u.lastPathComponent) && saved.contains(u.lastPathComponent))
         }.sorted { $0.date > $1.date }
+        Task { await savePendingToPhotos() }
+    }
+
+    /// Files from the Mac named "ToPhotos-…" go into the Photos library (add-only access), once.
+    private func savePendingToPhotos() async {
+        guard !savingToPhotos else { return }
+        let pending = fromMac.filter { ToPhotos.hasPrefix($0.url.lastPathComponent) && !$0.savedToPhotos }
+        guard !pending.isEmpty else { return }
+        savingToPhotos = true
+        defer { savingToPhotos = false }
+        var status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        if status == .notDetermined { status = await PHPhotoLibrary.requestAuthorization(for: .addOnly) }
+        guard status == .authorized || status == .limited else {
+            let msg = "Hand Over may not save to Photos. Allow it in Settings, Hand Over, Photos."
+            if !problems.contains(msg) { problems.append(msg) }
+            return
+        }
+        var done = savedNames
+        for item in pending {
+            let type = UTType(filenameExtension: item.url.pathExtension)
+            let resource: PHAssetResourceType
+            if type?.conforms(to: .image) == true { resource = .photo }
+            else if type?.conforms(to: .movie) == true { resource = .video }
+            else { continue }
+            let url = item.url, name = item.displayName
+            let ok: Bool = await withCheckedContinuation { cont in
+                PHPhotoLibrary.shared().performChanges({
+                    let o = PHAssetResourceCreationOptions()
+                    o.originalFilename = name
+                    PHAssetCreationRequest.forAsset().addResource(with: resource, fileURL: url, options: o)
+                }) { success, _ in cont.resume(returning: success) }
+            }
+            if ok { done.insert(item.url.lastPathComponent) }
+        }
+        savedNames = done
+        fromMac = fromMac.map { i in
+            var c = i
+            c.savedToPhotos = ToPhotos.hasPrefix(i.url.lastPathComponent) && done.contains(i.url.lastPathComponent)
+            return c
+        }
     }
 
     func removeFromMac(_ i: FromMacItem) {

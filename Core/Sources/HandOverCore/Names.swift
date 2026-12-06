@@ -51,3 +51,12 @@ public enum HandOverError: LocalizedError, Equatable {
         }
     }
 }
+
+/// Files the Mac sends to the iPhone with this name prefix are saved into the iPhone Photos library.
+public enum ToPhotos {
+    public static let toPhotosPrefix = "ToPhotos-"
+    public static var prefix: String { toPhotosPrefix }
+    public static func hasPrefix(_ name: String) -> Bool { name.hasPrefix(prefix) && name.count > prefix.count }
+    /// "ToPhotos-Beach.png" becomes "Beach.png"; other names stay as they are.
+    public static func stripped(_ name: String) -> String { hasPrefix(name) ? String(name.dropFirst(prefix.count)) : name }
+}

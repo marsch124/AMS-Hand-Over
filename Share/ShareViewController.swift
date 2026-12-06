@@ -9,7 +9,8 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let host = UIHostingController(rootView: ShareView(state: state, close: { [weak self] in self?.finish() }))
+        let host = UIHostingController(rootView: ShareView(state: state, close: { [weak self] in self?.finish() },
+                                                    sendNow: { [weak self] in self?.sendOffered() }, mark: { [weak self] in self?.startMark() }))
         host.view.backgroundColor = .clear
         addChild(host)
         host.view.frame = view.bounds
@@ -32,12 +33,56 @@ final class ShareViewController: UIViewController {
         for p in providers { if let s = await Self.stage(p, in: stage) { files.append(s) } }
         state.staged = files
         guard !files.isEmpty else { state.message = "Nothing in this share can be handed over."; state.phase = .failed; return }
+        // Exactly one picture: offer Mark next to Send. Anything else is sent at once, as before.
+        if providers.count == 1, files.count == 1, UTType(filenameExtension: files[0].url.pathExtension)?.conforms(to: .image) == true {
+            state.phase = .offer
+            return
+        }
+        await proceed(files)
+    }
+
+    private func sendOffered() { let files = state.staged; Task { await proceed(files) } }
+
+    private func proceed(_ files: [Staged]) async {
         // Over 100 MB: ask first (the only time this sheet asks anything).
         let total = files.reduce(Int64(0)) { $0 + $1.size }
         if files.contains(where: { BigFile.needsWarning(size: $0.size) }) {
             guard await confirmBig(total: total) else { finish(); return }
         }
         await send(files)
+    }
+
+    // MARK: Marking one picture
+
+    private func startMark() {
+        guard let f = state.staged.first else { return }
+        let src = MarkSource(url: f.url, name: f.url.lastPathComponent, kind: f.kind)
+        // Big pictures are shown smaller (the extension has little memory); the sent picture keeps up to 24 megapixels.
+        let view = MarkView(source: src, sendTitle: "Send", displayMaxSide: 2048, exportMaxPixels: 24_000_000,
+                            done: { [weak self] outcome in self?.markDone(f, outcome) },
+                            cancel: { [weak self] in self?.dismiss(animated: true) })
+        let host = UIHostingController(rootView: view)
+        host.modalPresentationStyle = .fullScreen
+        present(host, animated: true)
+    }
+
+    private func markDone(_ f: Staged, _ outcome: MarkOutcome) {
+        var files = [f]
+        if case .marked(let data) = outcome {
+            let stem = (f.url.lastPathComponent as NSString).deletingPathExtension
+            let dest = f.url.deletingLastPathComponent().appendingPathComponent("\(stem) marked.png")
+            guard (try? data.write(to: dest)) != nil else {
+                dismiss(animated: true)
+                state.message = "The marked picture could not be saved on the phone, so it was not sent."
+                state.phase = .failed
+                return
+            }
+            try? FileManager.default.removeItem(at: f.url)
+            files = [Self.staged(dest, f.kind)]
+        }
+        state.staged = files
+        dismiss(animated: true)
+        Task { await proceed(files) }
     }
 
     private func confirmBig(total: Int64) async -> Bool {
@@ -145,7 +190,7 @@ final class ShareViewController: UIViewController {
 
 @MainActor
 final class ShareState: ObservableObject {
-    enum Phase { case reading, sending, done, failed }
+    enum Phase { case reading, offer, sending, done, failed }
     @Published var staged: [ShareViewController.Staged] = []
     @Published var phase: Phase = .reading
     @Published var progress: Double = 0
@@ -156,6 +201,8 @@ final class ShareState: ObservableObject {
 struct ShareView: View {
     @ObservedObject var state: ShareState
     let close: () -> Void
+    var sendNow: () -> Void = {}
+    var mark: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 10) {
@@ -164,6 +211,17 @@ struct ShareView: View {
                 ProgressView()
                 Text(state.phase == .reading ? "Reading what you shared…" : "Sending to your Mac…").font(.headline)
                 if state.phase == .sending && state.progress > 0 { ProgressView(value: state.progress).tint(Palette.send).frame(maxWidth: 200) }
+            case .offer:
+                Image(systemName: "photo").font(.system(size: 34)).foregroundStyle(Palette.news)
+                Text("Send this picture to your Mac").font(.headline)
+                HStack(spacing: 10) {
+                    Button { mark() } label: { Label("Mark", systemImage: "pencil.tip.crop.circle").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered).tint(Palette.news).accessibilityIdentifier("share.mark")
+                    Button { sendNow() } label: { Label("Send", systemImage: "paperplane.fill").frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).tint(Palette.send).accessibilityIdentifier("share.send")
+                }
+                .controlSize(.large).frame(maxWidth: 320)
+                Button("Cancel", action: close).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("share.cancel")
             case .done:
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(Palette.delivered)
                 Text("Handed over").font(.headline)

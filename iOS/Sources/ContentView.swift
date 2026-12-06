@@ -96,10 +96,10 @@ struct ContentView: View {
                         HStack(spacing: 8) {
                             Button { previewURL = i.url } label: {
                                 HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: "doc").foregroundStyle(Palette.folder)
+                                    Image(systemName: i.savedToPhotos ? "photo.badge.checkmark" : "doc").foregroundStyle(Palette.folder)
                                     VStack(alignment: .leading, spacing: 1) {
-                                        Text(i.url.lastPathComponent).font(.body).lineLimit(2).foregroundStyle(.primary)
-                                        Text("\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
+                                        Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
+                                        Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
                                             .font(.subheadline).foregroundStyle(.secondary)
                                     }
                                 }
