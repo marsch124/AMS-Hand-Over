@@ -26,15 +26,25 @@ struct MarkView: View {
     var displayMaxSide: Int?
     /// Share sheet only: the sent picture is cut down to this many pixels in all; nil = full resolution.
     var exportMaxPixels: Int?
+    /// Marks to start with (for example reopened from history), applied once the picture is loaded.
+    var initialState: MarkState? = nil
     let done: (MarkOutcome) -> Void
     let cancel: () -> Void
 
     @State private var image: UIImage?
     @State private var state = MarkState()
     @State private var history: [MarkState] = []
+    @State private var future: [MarkState] = []
     @State private var tool: MarkTool = .arrow
-    @State private var colours: [MarkTool: Int] = Dictionary(uniqueKeysWithValues: MarkTool.allCases.map { ($0, $0.defaultColour) })
-    @State private var thickness = 1
+    @State var colours: [MarkTool: Int] = Dictionary(uniqueKeysWithValues: MarkTool.allCases.map { ($0, $0.defaultColour) })
+    @State var thickness = 1
+    @State var optFilled = false
+    @State var optRounded = false
+    @State var optDashed = false
+    @State var optCap = 0
+    @State var optBox = false
+    @State var optBold = true
+    @State var optTextSize = 1
     @State private var start = 1
     @State private var letters = false
     @State private var draft: MarkItem?
@@ -50,14 +60,19 @@ struct MarkView: View {
     @State private var mode: DragMode = .draw
     @State private var editBase: MarkState?
     @State private var dragStartPoint: CGPoint = .zero
+    @State private var anchor: CGPoint = .zero
+    @State private var moveBase: MarkItem?
 
-    private enum DragMode { case draw, endA, endB, bend }
+    private enum DragMode: Equatable { case draw, endA, endB, bend, move, corner, size }
 
-    private var colour: Int { colours[tool] ?? 0 }
     private var selectedIndex: Int? {
         guard let id = selected else { return nil }
-        return state.items.firstIndex { $0.id == id && $0.tool == .arrow }
+        return state.items.firstIndex { $0.id == id }
     }
+    private var colour: Int { selectedIndex.map { state.items[$0].colour } ?? colours[tool] ?? 0 }
+    private var thick: Int { selectedIndex.map { state.items[$0].thickness } ?? thickness }
+    /// The tool whose options are shown: the selected mark's, else the current one.
+    private var optionTool: MarkTool { selectedIndex.map { state.items[$0].tool } ?? tool }
 
     var body: some View {
         NavigationStack {
@@ -87,12 +102,17 @@ struct MarkView: View {
     private var header: some View {
         HStack {
             Button("Cancel", action: cancel).buttonStyle(.bordered).tint(.secondary).accessibilityIdentifier("mark.cancel")
-            Spacer()
+            Spacer(minLength: 4)
             Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
                 .buttonStyle(.bordered).tint(Palette.guide)
                 .disabled(history.isEmpty)
                 .keyboardShortcut("z", modifiers: .command)
                 .accessibilityIdentifier("mark.undo")
+            Button { redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
+                .buttonStyle(.bordered).tint(Palette.guide)
+                .disabled(future.isEmpty)
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .accessibilityIdentifier("mark.redo")
             Spacer()
             Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill") }
                 .buttonStyle(.borderedProminent).tint(Palette.send)
@@ -187,29 +207,110 @@ struct MarkView: View {
     }
     private func clamp(_ p: CGPoint) -> CGPoint { CGPoint(x: min(1, max(0, p.x)), y: min(1, max(0, p.y))) }
 
-    // MARK: Handles of the selected arrow
+    // MARK: Selected mark: frame, handles, hit test
+
+    private func fitToScreen(_ p: CGPoint, _ geo: Geo) -> CGPoint {
+        CGPoint(x: (p.x - geo.fit.width / 2) * zoom + pan.width + geo.area.width / 2,
+                y: (p.y - geo.fit.height / 2) * zoom + pan.height + geo.area.height / 2)
+    }
+    /// The mark's outline on the screen.
+    private func screenFrame(_ it: MarkItem, _ geo: Geo) -> CGRect {
+        let f = MarkDrawing.frame(of: it, size: geo.fit)
+        let o = fitToScreen(f.origin, geo)
+        return CGRect(x: o.x, y: o.y, width: f.width * zoom, height: f.height * zoom)
+    }
+    private func corners(_ f: CGRect) -> [CGPoint] {
+        [CGPoint(x: f.minX, y: f.minY), CGPoint(x: f.maxX, y: f.minY), CGPoint(x: f.maxX, y: f.maxY), CGPoint(x: f.minX, y: f.maxY)]
+    }
+    /// Where the round handles of a selected mark sit (screen).
+    private func handlePoints(_ it: MarkItem, _ geo: Geo) -> [CGPoint] {
+        switch it.tool {
+        case .arrow, .line: return [toScreen(it.a, geo), toScreen(it.b, geo)]
+        case .rectangle: return corners(screenFrame(it, geo))
+        case .text: let f = screenFrame(it, geo); return [CGPoint(x: f.maxX, y: f.maxY)]
+        case .counter: let f = screenFrame(it, geo); return [CGPoint(x: f.midX + f.width * 0.3536, y: f.midY + f.height * 0.3536)]
+        default: return []
+        }
+    }
 
     @ViewBuilder private func handles(_ geo: Geo) -> some View {
-        if let i = selectedIndex {
+        if let i = selectedIndex, state.items[i].tool != .crop {
             let it = state.items[i]
-            let a = toScreen(it.a, geo), b = toScreen(it.b, geo)
-            let m = ArrowGeometry.middle(a, b, it.bend)
+            let frame = screenFrame(it, geo).insetBy(dx: -8, dy: -8)
+            let pts = handlePoints(it, geo)
             ZStack {
-                Path { p in p.move(to: a); p.addLine(to: b) }
-                    .stroke(Color.white.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                ForEach(0..<2, id: \.self) { n in
-                    let pt = n == 0 ? a : b
+                Path { $0.addRect(frame) }
+                    .stroke(MarkPalette.colours[4], style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                ForEach(pts.indices, id: \.self) { n in
                     Circle().fill(Color.white).frame(width: 14, height: 14)
-                        .overlay(Circle().strokeBorder(MarkPalette.colours[it.colour], lineWidth: 3))
-                        .shadow(radius: 1.5).position(pt)
+                        .overlay(Circle().strokeBorder(MarkPalette.colours[it.tool == .arrow ? it.colour : 4], lineWidth: 3))
+                        .shadow(radius: 1.5).position(pts[n])
                 }
-                Circle().fill(Palette.waiting).frame(width: 18, height: 18)
-                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
-                    .shadow(radius: 1.5).position(m)
+                if it.tool == .arrow {
+                    let m = ArrowGeometry.middle(pts[0], pts[1], it.bend)
+                    Circle().fill(Palette.waiting).frame(width: 18, height: 18)
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                        .shadow(radius: 1.5).position(m)
+                }
             }
             .allowsHitTesting(false)
-            .accessibilityIdentifier("mark.arrow.handles")
+            .accessibilityIdentifier(it.tool == .arrow ? "mark.arrow.handles" : "mark.handles")
         }
+    }
+
+    /// Which handle of the selected mark the touch is on.
+    private func handleHit(_ it: MarkItem, _ loc: CGPoint, _ geo: Geo) -> DragMode? {
+        let pts = handlePoints(it, geo)
+        var hits: [(DragMode, CGFloat, Int)] = pts.enumerated().map { n, p in
+            let mode: DragMode
+            switch it.tool {
+            case .arrow, .line: mode = n == 0 ? .endA : .endB
+            case .rectangle: mode = .corner
+            default: mode = .size
+            }
+            return (mode, hypot(loc.x - p.x, loc.y - p.y), n)
+        }
+        if it.tool == .arrow, pts.count == 2 {
+            let m = ArrowGeometry.middle(pts[0], pts[1], it.bend)
+            hits.append((.bend, hypot(loc.x - m.x, loc.y - m.y), 0))
+        }
+        guard let h = hits.filter({ $0.1 <= 26 }).min(by: { $0.1 < $1.1 }) else { return nil }
+        if h.0 == .corner {
+            let x0 = min(it.a.x, it.b.x), x1 = max(it.a.x, it.b.x), y0 = min(it.a.y, it.b.y), y1 = max(it.a.y, it.b.y)
+            let c = [CGPoint(x: x0, y: y0), CGPoint(x: x1, y: y0), CGPoint(x: x1, y: y1), CGPoint(x: x0, y: y1)]
+            anchor = c[(h.2 + 2) % 4]
+        }
+        return h.0
+    }
+
+    /// The topmost mark within about a finger's width of the touch.
+    private func item(at loc: CGPoint, _ geo: Geo) -> UUID? {
+        let tol: CGFloat = 22
+        for it in state.items.reversed() {
+            let hit: Bool
+            switch it.tool {
+            case .arrow:
+                hit = ArrowGeometry.distance(from: loc, a: toScreen(it.a, geo), b: toScreen(it.b, geo), bend: it.bend) <= tol
+            case .line:
+                hit = ArrowGeometry.segmentDistance(loc, toScreen(it.a, geo), toScreen(it.b, geo)) <= tol
+            case .rectangle:
+                let f = screenFrame(it, geo)
+                if it.filled { hit = f.insetBy(dx: -tol, dy: -tol).contains(loc) }
+                else { hit = f.insetBy(dx: -tol, dy: -tol).contains(loc) && !f.insetBy(dx: tol, dy: tol).contains(loc) }
+            case .pen:
+                let pts = it.points.map { toScreen($0, geo) }
+                if pts.count == 1 { hit = hypot(loc.x - pts[0].x, loc.y - pts[0].y) <= tol }
+                else { hit = pts.count > 1 && (1..<pts.count).contains { ArrowGeometry.segmentDistance(loc, pts[$0 - 1], pts[$0]) <= tol } }
+            case .text:
+                hit = screenFrame(it, geo).insetBy(dx: -12, dy: -12).contains(loc)
+            case .counter:
+                let f = screenFrame(it, geo)
+                hit = hypot(loc.x - f.midX, loc.y - f.midY) <= f.width / 2 + 12
+            default: hit = false
+            }
+            if hit { return it.id }
+        }
+        return nil
     }
 
     private func fitted(_ s: CGSize, in box: CGSize) -> CGSize {
@@ -239,15 +340,23 @@ struct MarkView: View {
         editBase = nil; draft = nil; draftCrop = nil; mode = .draw
     }
 
+    private func make(_ t: MarkTool) -> MarkItem {
+        var it = MarkItem(tool: t, colour: colours[t] ?? 0, thickness: thickness)
+        it.filled = optFilled; it.rounded = optRounded; it.dashed = optDashed; it.cap = optCap
+        it.box = optBox; it.bold = optBold; it.textSize = optTextSize
+        return it
+    }
+
     private func began(_ loc: CGPoint, _ geo: Geo) {
         mode = .draw
-        editBase = nil
+        editBase = nil; moveBase = nil
         dragStartPoint = clamp(toNorm(loc, geo))
-        if tool == .arrow, let i = selectedIndex {
-            let it = state.items[i]
-            let a = toScreen(it.a, geo), b = toScreen(it.b, geo), m = ArrowGeometry.middle(a, b, it.bend)
-            let hits: [(DragMode, CGFloat)] = [(.bend, hypot(loc.x - m.x, loc.y - m.y)), (.endA, hypot(loc.x - a.x, loc.y - a.y)), (.endB, hypot(loc.x - b.x, loc.y - b.y))]
-            if let h = hits.filter({ $0.1 <= 26 }).min(by: { $0.1 < $1.1 }) { mode = h.0; editBase = state }
+        guard tool == .select || tool == .arrow else { return }
+        if let i = selectedIndex, let m = handleHit(state.items[i], loc, geo) { mode = m; editBase = state; return }
+        if tool == .select {
+            if let id = item(at: loc, geo), let it = state.items.first(where: { $0.id == id }) {
+                selected = id; mode = .move; editBase = state; moveBase = it
+            } else { selected = nil }
         }
     }
 
@@ -261,31 +370,51 @@ struct MarkView: View {
             case .bend:
                 let a = toScreen(state.items[i].a, geo), b = toScreen(state.items[i].b, geo)
                 state.items[i].bend = ArrowGeometry.bend(a: a, b: b, middleAt: loc)
+            case .move:
+                if let base = moveBase {
+                    let raw = toNorm(loc, geo)
+                    state.items[i] = base.translated(by: CGPoint(x: raw.x - s.x, y: raw.y - s.y))
+                }
+            case .corner:
+                state.items[i].a = anchor; state.items[i].b = p
+            case .size:
+                var it = state.items[i]
+                var best = (it.tool == .text ? it.textSize : it.thickness, CGFloat.greatestFiniteMagnitude)
+                for k in 0..<3 {
+                    if it.tool == .text { it.textSize = k } else { it.thickness = k }
+                    let h = handlePointsFor(it, geo)
+                    let d = hypot(loc.x - h.x, loc.y - h.y)
+                    if d < best.1 { best = (k, d) }
+                }
+                if it.tool == .text { state.items[i].textSize = best.0 } else { state.items[i].thickness = best.0 }
             case .draw: break
             }
             return
         }
         switch tool {
+        case .select: break
         case .arrow, .rectangle, .line:
-            var it = MarkItem(tool: tool, colour: colour, thickness: thickness); it.a = s; it.b = p
+            var it = make(tool); it.a = s; it.b = p
             draft = it
         case .pen:
-            if draft == nil { var it = MarkItem(tool: .pen, colour: colour, thickness: thickness); it.points = [s]; draft = it }
+            if draft == nil { var it = make(.pen); it.points = [s]; draft = it }
             draft?.points.append(p)
         case .text:
             break
         case .counter:
-            var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
+            var it = make(.counter); it.a = p
             draft = it
         case .crop:
             draftCrop = CGRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
         }
     }
 
+    private func handlePointsFor(_ it: MarkItem, _ geo: Geo) -> CGPoint { handlePoints(it, geo).first ?? .zero }
+
     private func ended(_ loc: CGPoint, _ geo: Geo) {
-        defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil }
+        defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil; moveBase = nil }
         if mode != .draw {
-            if let base = editBase, base != state { history.append(base) }
+            if let base = editBase, base != state { history.append(base); future = [] }
             return
         }
         let p = clamp(toNorm(loc, geo))
@@ -295,9 +424,10 @@ struct MarkView: View {
         let travelled = hypot(ep.x - sp.x, ep.y - sp.y)
         let size = CGSize(width: geo.fit.width * zoom, height: geo.fit.height * zoom)
         switch tool {
+        case .select: break
         case .arrow, .rectangle, .line:
             if travelled > 6 {
-                var it = MarkItem(tool: tool, colour: colour, thickness: thickness); it.a = s; it.b = p
+                var it = make(tool); it.a = s; it.b = p
                 add(it)
                 selected = tool == .arrow ? it.id : nil
             } else if tool == .arrow {
@@ -306,7 +436,7 @@ struct MarkView: View {
         case .pen:
             if var it = draft { it.points = MarkDrawing.smooth(it.points); add(it) }
         case .counter:
-            var it = MarkItem(tool: .counter, colour: colour, thickness: thickness); it.a = p
+            var it = make(.counter); it.a = p
             add(it)
         case .text:
             textAt = p; typed = ""; askText = true
@@ -326,15 +456,54 @@ struct MarkView: View {
 
     // MARK: Changes and undo
 
-    private func push() { history.append(state) }
+    private func push() { history.append(state); future = [] }
     private func add(_ it: MarkItem) { push(); state.items.append(it) }
-    private func undo() { if let last = history.popLast() { state = last; if selectedIndex == nil { selected = nil } } }
+    private func undo() {
+        if let last = history.popLast() { future.append(state); state = last; if selectedIndex == nil { selected = nil } }
+    }
+    private func redo() {
+        if let next = future.popLast() { history.append(state); state = next; if selectedIndex == nil { selected = nil } }
+    }
+
+    private func setColour(_ c: Int) {
+        if let i = selectedIndex {
+            if state.items[i].colour != c { push(); state.items[i].colour = c }
+            colours[state.items[i].tool] = c
+        } else { colours[tool] = c }
+    }
+    private func setThickness(_ t: Int) {
+        if let i = selectedIndex {
+            if state.items[i].thickness != t { push(); state.items[i].thickness = t }
+        }
+        thickness = t
+    }
+    private func duplicate() {
+        guard let i = selectedIndex else { return }
+        push()
+        var c = state.items[i].translated(by: CGPoint(x: 0.03, y: 0.03))
+        c.id = UUID()
+        state.items.append(c)
+        selected = c.id
+    }
+    private func deleteSelected() {
+        guard let i = selectedIndex else { return }
+        push(); state.items.remove(at: i); selected = nil
+    }
+
+    /// A control for one option: changes the default for new marks and, if a mark is selected, that mark (one undo step).
+    private func optBinding<T: Equatable>(_ kp: WritableKeyPath<MarkItem, T>, _ opt: Binding<T>) -> Binding<T> {
+        Binding(get: { if let i = selectedIndex { return state.items[i][keyPath: kp] }; return opt.wrappedValue },
+                set: { v in
+                    opt.wrappedValue = v
+                    if let i = selectedIndex, state.items[i][keyPath: kp] != v { push(); state.items[i][keyPath: kp] = v }
+                })
+    }
 
     private func addText() {
         let t = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         typed = ""
         guard !t.isEmpty else { return }
-        var it = MarkItem(tool: .text, colour: colour, thickness: thickness); it.a = textAt; it.text = t
+        var it = make(.text); it.a = textAt; it.text = t
         add(it)
     }
 
@@ -342,24 +511,20 @@ struct MarkView: View {
 
     private var controls: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Text(tool.hint).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                if tool == .arrow, let i = selectedIndex {
-                    Button { push(); state.items[i].bend = 0 } label: { Label("Straighten", systemImage: "arrow.up.right") }
-                        .buttonStyle(.bordered).tint(Palette.waiting).controlSize(.small)
-                        .disabled(abs(state.items[i].bend) < 0.0001)
-                        .accessibilityIdentifier("mark.straighten")
-                }
-            }
-            HStack(spacing: 6) {
-                if tool == .crop {
+            Text(selectedIndex == nil || tool == .select ? tool.hint : "Drag the handles to change it.")
+                .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            optionsRow
+            if tool == .crop {
+                HStack(spacing: 6) {
                     Button { if state.crop != nil { push(); state.crop = nil } } label: { Label("Reset crop", systemImage: "arrow.counterclockwise") }
                         .buttonStyle(.bordered).tint(MarkPalette.chrome(tool.defaultColour))
                         .disabled(state.crop == nil).accessibilityIdentifier("mark.resetcrop")
                     Spacer()
-                } else {
+                }
+            } else if tool != .select || selectedIndex != nil {
+                HStack(spacing: 6) {
                     ForEach(MarkPalette.colours.indices, id: \.self) { i in
-                        Button { colours[tool] = i } label: {
+                        Button { setColour(i) } label: {
                             Circle().fill(MarkPalette.colours[i]).frame(width: 24, height: 24).overlay(Circle().strokeBorder(Color.secondary.opacity(i == 6 ? 0.8 : 0), lineWidth: 1))
                                 .overlay(Circle().strokeBorder(Color.primary, lineWidth: i == colour ? 3 : 0).padding(-3))
                         }
@@ -367,14 +532,16 @@ struct MarkView: View {
                         .accessibilityLabel(MarkPalette.names[i]).accessibilityIdentifier("mark.colour.\(i)")
                     }
                     Spacer(minLength: 4)
-                    ForEach(0..<3, id: \.self) { t in
-                        Button { thickness = t } label: {
-                            Capsule().fill(MarkPalette.chrome(colour)).frame(width: 22, height: CGFloat(3 + t * 3))
-                                .frame(width: 34, height: 30)
-                                .background(RoundedRectangle(cornerRadius: 7).fill(t == thickness ? Color.secondary.opacity(0.25) : Color.clear))
+                    if optionTool != .text {
+                        ForEach(0..<3, id: \.self) { t in
+                            Button { setThickness(t) } label: {
+                                Capsule().fill(MarkPalette.chrome(colour)).frame(width: 22, height: CGFloat(3 + t * 3))
+                                    .frame(width: 34, height: 30)
+                                    .background(RoundedRectangle(cornerRadius: 7).fill(t == thick ? Color.secondary.opacity(0.25) : Color.clear))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(["Thin", "Medium", "Thick"][t]).accessibilityIdentifier("mark.thickness.\(t)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(["Thin", "Medium", "Thick"][t]).accessibilityIdentifier("mark.thickness.\(t)")
                     }
                 }
             }
@@ -414,11 +581,68 @@ struct MarkView: View {
         .background(.bar)
     }
 
+    /// Actions on the selected mark, then the options of the current tool or selected mark.
+    @ViewBuilder private var optionsRow: some View {
+        let sel = selectedIndex
+        let ot = optionTool
+        let hasOpts = (tool != .select || sel != nil) && [.rectangle, .line, .text].contains(ot)
+        if sel != nil || hasOpts {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if let i = sel {
+                        Button { duplicate() } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                            .buttonStyle(.bordered).tint(MarkPalette.colours[4]).controlSize(.small)
+                            .accessibilityIdentifier("mark.duplicate")
+                        Button(role: .destructive) { deleteSelected() } label: { Label("Delete", systemImage: "trash") }
+                            .buttonStyle(.bordered).tint(.red).controlSize(.small)
+                            .accessibilityIdentifier("mark.delete")
+                        if state.items[i].tool == .arrow {
+                            Button { push(); state.items[i].bend = 0 } label: { Label("Straighten", systemImage: "arrow.up.right") }
+                                .buttonStyle(.bordered).tint(Palette.waiting).controlSize(.small)
+                                .disabled(abs(state.items[i].bend) < 0.0001)
+                                .accessibilityIdentifier("mark.straighten")
+                        }
+                    }
+                    if hasOpts {
+                        switch ot {
+                        case .rectangle:
+                            optToggle("Fill", "square.fill", optBinding(\.filled, $optFilled), "mark.opt.fill")
+                            optToggle("Rounded", "app", optBinding(\.rounded, $optRounded), "mark.opt.rounded")
+                        case .line:
+                            optToggle("Dashed", "line.3.horizontal", optBinding(\.dashed, $optDashed), "mark.opt.dashed")
+                            Picker("Ends", selection: optBinding(\.cap, $optCap)) {
+                                Text("Plain").tag(0); Text("Dot").tag(1); Text("Bar").tag(2)
+                            }
+                            .pickerStyle(.segmented).frame(width: 170).accessibilityIdentifier("mark.opt.cap")
+                        default:
+                            optToggle("Box", "rectangle.fill", optBinding(\.box, $optBox), "mark.opt.box")
+                            optToggle("Bold", "bold", optBinding(\.bold, $optBold), "mark.opt.bold")
+                            Picker("Size", selection: optBinding(\.textSize, $optTextSize)) {
+                                Text("S").tag(0); Text("M").tag(1); Text("L").tag(2)
+                            }
+                            .pickerStyle(.segmented).frame(width: 120).accessibilityIdentifier("mark.opt.size")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func optToggle(_ title: String, _ symbol: String, _ on: Binding<Bool>, _ id: String) -> some View {
+        Toggle(isOn: on) { Label(title, systemImage: symbol) }
+            .toggleStyle(.button).controlSize(.small)
+            .tint(MarkPalette.chrome(colour))
+            .accessibilityIdentifier(id)
+    }
+
     // MARK: Open and finish
 
     private func load() {
         guard image == nil else { return }
-        if let u = MarkImage.load(source.url, maxSide: displayMaxSide, maxPixels: nil) { image = u } else { failed = true }
+        if let u = MarkImage.load(source.url, maxSide: displayMaxSide, maxPixels: nil) {
+            image = u
+            if let s = initialState { state = s }
+        } else { failed = true }
     }
 
     @MainActor private func finish() {

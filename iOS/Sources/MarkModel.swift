@@ -4,22 +4,23 @@ import UIKit
 // The Mark screen's data and drawing. Positions are 0...1 of the picture, so the same marks draw on the screen and on the full-size picture.
 
 enum MarkTool: String, CaseIterable, Identifiable {
-    case arrow, rectangle, line, pen, text, counter, crop
+    case select, arrow, rectangle, line, pen, text, counter, crop
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .arrow: "Arrow"; case .rectangle: "Box"; case .line: "Line"; case .pen: "Pen"
+        case .select: "Select"; case .arrow: "Arrow"; case .rectangle: "Box"; case .line: "Line"; case .pen: "Pen"
         case .text: "Text"; case .counter: "Number"; case .crop: "Crop"
         }
     }
     var symbol: String {
         switch self {
-        case .arrow: "arrow.up.right"; case .rectangle: "rectangle"; case .line: "line.diagonal"; case .pen: "pencil.tip"
+        case .select: "cursorarrow"; case .arrow: "arrow.up.right"; case .rectangle: "rectangle"; case .line: "line.diagonal"; case .pen: "pencil.tip"
         case .text: "textformat"; case .counter: "1.circle"; case .crop: "crop"
         }
     }
     var hint: String {
         switch self {
+        case .select: "Tap a mark to select it. Drag to move; drag the handles to change it."
         case .arrow: "Drag from the tail to the point. Tap an arrow to bend or move it."
         case .rectangle: "Drag from one corner to the opposite corner."
         case .line: "Drag to draw a straight line."
@@ -32,7 +33,7 @@ enum MarkTool: String, CaseIterable, Identifiable {
     /// Each tool has its own colour to begin with.
     var defaultColour: Int {
         switch self {
-        case .arrow: 0; case .rectangle: 1; case .line: 4; case .pen: 5; case .text: 6; case .counter: 3; case .crop: 6
+        case .select: 6; case .arrow: 0; case .rectangle: 1; case .line: 4; case .pen: 5; case .text: 6; case .counter: 3; case .crop: 6
         }
     }
 }
@@ -60,7 +61,7 @@ enum MarkPalette {
 }
 
 struct MarkItem: Identifiable, Equatable {
-    let id = UUID()
+    var id = UUID()
     var tool: MarkTool
     var colour: Int
     var thickness: Int
@@ -70,6 +71,24 @@ struct MarkItem: Identifiable, Equatable {
     var text: String = ""
     /// Arrows only: how far the middle of the curve is pushed sideways, in chord lengths (0 = straight).
     var bend: CGFloat = 0.3
+    /// Box: see-through fill and rounded corners.
+    var filled: Bool = false
+    var rounded: Bool = false
+    /// Line: dashed, and what the ends look like (0 plain, 1 dot, 2 bar).
+    var dashed: Bool = false
+    var cap: Int = 0
+    /// Text: coloured background (text in the contrast colour), bold, and size (0 S, 1 M, 2 L).
+    var box: Bool = false
+    var bold: Bool = true
+    var textSize: Int = 1
+
+    /// The same mark moved by `d` (0...1 picture units).
+    func translated(by d: CGPoint) -> MarkItem {
+        var m = self
+        func mv(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + d.x, y: p.y + d.y) }
+        m.a = mv(a); m.b = mv(b); m.points = points.map(mv)
+        return m
+    }
 }
 
 struct MarkState: Equatable {
@@ -105,6 +124,12 @@ enum ArrowGeometry {
         let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
         return 2 * ((h.x - mx) * -dy + (h.y - my) * dx) / len2
     }
+    static func segmentDistance(_ p: CGPoint, _ s: CGPoint, _ e: CGPoint) -> CGFloat {
+        let dx = e.x - s.x, dy = e.y - s.y
+        let l2 = dx * dx + dy * dy
+        let t = l2 < 0.0001 ? 0 : min(1, max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / l2))
+        return hypot(p.x - (s.x + t * dx), p.y - (s.y + t * dy))
+    }
     /// Distance from `p` to the nearest part of the curve.
     static func distance(from p: CGPoint, a: CGPoint, b: CGPoint, bend k: CGFloat) -> CGFloat {
         let pts = points(a, b, k)
@@ -135,6 +160,36 @@ enum MarkDrawing {
         return p
     }
 
+    static func textFont(_ it: MarkItem, width: CGFloat) -> UIFont {
+        .systemFont(ofSize: MarkPalette.textSize[it.textSize] * width, weight: it.bold ? .bold : .regular)
+    }
+    static func textPad(_ it: MarkItem, width: CGFloat) -> CGFloat { it.box ? MarkPalette.textSize[it.textSize] * width * 0.3 : 0 }
+
+    /// The mark's outline in picture-size coordinates (`size` is the picture as drawn).
+    static func frame(of it: MarkItem, size: CGSize) -> CGRect {
+        func pt(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * size.width, y: p.y * size.height) }
+        func box(_ pts: [CGPoint]) -> CGRect {
+            guard let f = pts.first else { return .zero }
+            var x0 = f.x, x1 = f.x, y0 = f.y, y1 = f.y
+            for p in pts { x0 = min(x0, p.x); x1 = max(x1, p.x); y0 = min(y0, p.y); y1 = max(y1, p.y) }
+            return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+        }
+        switch it.tool {
+        case .arrow: return box(ArrowGeometry.points(pt(it.a), pt(it.b), it.bend))
+        case .line, .rectangle: return box([pt(it.a), pt(it.b)])
+        case .pen: return box(it.points.map(pt))
+        case .text:
+            let r = (it.text as NSString).boundingRect(with: CGSize(width: size.width * 0.9, height: size.height), options: [.usesLineFragmentOrigin], attributes: [.font: textFont(it, width: size.width)], context: nil)
+            let pad = textPad(it, width: size.width)
+            return CGRect(origin: pt(it.a), size: CGSize(width: ceil(r.width) + pad * 2, height: ceil(r.height) + pad * 1.2))
+        case .counter:
+            let d = MarkPalette.counterSize[it.thickness] * size.width
+            let c = pt(it.a)
+            return CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d)
+        case .select, .crop: return .zero
+        }
+    }
+
     static func label(index: Int, start: Int, letters: Bool) -> String {
         let n = start + index
         if !letters { return "\(n)" }
@@ -154,7 +209,21 @@ enum MarkDrawing {
             switch it.tool {
             case .line:
                 var p = Path(); p.move(to: a); p.addLine(to: b)
-                ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: it.dashed ? .butt : .round, dash: it.dashed ? [w * 2.2, w * 1.8] : []))
+                if it.cap != 0 {
+                    for (e, o) in [(b, a), (a, b)] {
+                        if it.cap == 1 {
+                            let r = w * 1.5
+                            ctx.fill(Path(ellipseIn: CGRect(x: e.x - r, y: e.y - r, width: r * 2, height: r * 2)), with: .color(col))
+                        } else {
+                            let dx = e.x - o.x, dy = e.y - o.y, len = hypot(dx, dy)
+                            guard len > 0 else { continue }
+                            let nx = -dy / len * w * 2, ny = dx / len * w * 2
+                            var bar = Path(); bar.move(to: CGPoint(x: e.x + nx, y: e.y + ny)); bar.addLine(to: CGPoint(x: e.x - nx, y: e.y - ny))
+                            ctx.stroke(bar, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                        }
+                    }
+                }
             case .arrow:
                 let c = ArrowGeometry.control(a, b, it.bend)
                 // The head points along the end of the curve (from the control point to the tip).
@@ -180,7 +249,10 @@ enum MarkDrawing {
                 ctx.fill(tri, with: .color(col))
             case .rectangle:
                 let r = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
-                ctx.stroke(Path(roundedRect: r, cornerRadius: w * 1.2), with: .color(col), style: StrokeStyle(lineWidth: w, lineJoin: .round))
+                let radius: CGFloat = it.rounded ? min(size.width * 0.03, min(r.width, r.height) / 4 + size.width * 0.012) : 0
+                let path = Path(roundedRect: r, cornerRadius: radius)
+                if it.filled { ctx.fill(path, with: .color(col.opacity(0.25))) }
+                ctx.stroke(path, with: .color(col), style: StrokeStyle(lineWidth: w, lineJoin: .round))
             case .pen:
                 let pts = it.points.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
                 guard let first = pts.first else { break }
@@ -198,13 +270,16 @@ enum MarkDrawing {
                 ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
             case .text:
                 guard !it.text.isEmpty else { break }
-                let fs = MarkPalette.textSize[it.thickness] * size.width
-                let t = ctx.resolve(Text(it.text).font(.system(size: fs, weight: .bold)).foregroundColor(MarkPalette.ink(on: it.colour)))
+                let fs = MarkPalette.textSize[it.textSize] * size.width
+                let ink = it.box ? MarkPalette.ink(on: it.colour) : col
+                let t = ctx.resolve(Text(it.text).font(.system(size: fs, weight: it.bold ? .bold : .regular)).foregroundColor(ink))
                 let m = t.measure(in: CGSize(width: size.width * 0.9, height: size.height))
-                let pad = fs * 0.35
-                let box = CGRect(x: a.x, y: a.y, width: m.width + pad * 2, height: m.height + pad * 1.2)
-                ctx.fill(Path(roundedRect: box, cornerRadius: fs * 0.3), with: .color(col))
-                ctx.draw(t, at: CGPoint(x: box.minX + pad, y: box.minY + pad * 0.6), anchor: .topLeading)
+                let pad = it.box ? fs * 0.3 : 0
+                if it.box {
+                    let boxRect = CGRect(x: a.x, y: a.y, width: m.width + pad * 2, height: m.height + pad * 1.2)
+                    ctx.fill(Path(roundedRect: boxRect, cornerRadius: fs * 0.3), with: .color(col))
+                }
+                ctx.draw(t, at: CGPoint(x: a.x + pad, y: a.y + pad * 0.6), anchor: .topLeading)
             case .counter:
                 let d = MarkPalette.counterSize[it.thickness] * size.width
                 let circle = CGRect(x: a.x - d / 2, y: a.y - d / 2, width: d, height: d)
@@ -213,7 +288,7 @@ enum MarkDrawing {
                 let t = ctx.resolve(Text(label(index: counter, start: start, letters: letters)).font(.system(size: d * 0.56, weight: .bold)).foregroundColor(MarkPalette.ink(on: it.colour)))
                 ctx.draw(t, at: a, anchor: .center)
                 counter += 1
-            case .crop:
+            case .crop, .select:
                 break
             }
         }
