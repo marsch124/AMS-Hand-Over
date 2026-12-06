@@ -12,6 +12,21 @@ enum GuideData {
             GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
             GuideLine("Undo, or shake the phone. Send to Mac sends it in one tap."),
         ]),
+        GuidePart(title: "Select and change", symbol: "cursorarrow", colour: Palette.guide, lines: [
+            GuideLine("Select (first tool): tap any mark; drag to move, drag its handles to change it."),
+            GuideLine("A colour or thickness now changes the selected mark; Duplicate copies it, Delete removes it."),
+            GuideLine("Box: Fill, Rounded. Line: Dashed, ends. Text: Box, Bold, size S M L. Undo and Redo at the top."),
+        ]),
+        GuidePart(title: "More: style, beautify, Anna", symbol: "ellipsis.circle", colour: Palette.folder, lines: [
+            GuideLine("More (top) holds Style: save your colours and options under a name, and put them back."),
+            GuideLine("Beautify puts the picture on a calm background with rounded corners and a shadow."),
+            GuideLine("Send to Anna opens Messages with the picture; set her in Settings, Marking."),
+        ]),
+        GuidePart(title: "Recent marks", symbol: "clock.arrow.circlepath", colour: Palette.news, lines: [
+            GuideLine("Recent marks (under the screenshots) keeps your last 20 marked pictures."),
+            GuideLine("Tap one: it opens with its marks still editable."),
+            GuideLine("Send it again to the Mac, or to Anna."),
+        ]),
         GuidePart(title: "Curved arrow, zoom", symbol: "arrow.up.right", colour: Palette.send, lines: [
             GuideLine("Every arrow is curved; tap it and drag the orange middle handle to bend it."),
             GuideLine("Straighten makes the selected arrow straight again."),
@@ -45,6 +60,7 @@ enum GuideData {
     ]
 
     static let signs: [GuideSign] = [
+        GuideSign(sample: .symbol("rectangle.dashed", .blue), meaning: "Dashed blue frame with handles: the selected mark."),
         GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
         GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet."),
@@ -57,6 +73,17 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.6", date: "6 December 2026", sections: [
+            ("New: the iPhone marks like the Mac", [
+                "Select tool: tap any mark, drag it to move it, drag its handles to change it (box corners, line and arrow ends, text and number size). Before, only arrows could be changed after drawing.",
+                "A colour or thickness now changes the selected mark (arrows too). Duplicate copies the selected mark; Delete removes it.",
+                "Options like on the Mac: Box with see-through Fill and Rounded corners; Line Dashed with Plain, Dot or Bar ends; Text with a coloured Box, Bold, and size S, M, L.",
+                "Redo next to Undo.",
+                "More (top right of the Mark screen): Style saves your colours and options under a name and puts them back with one tap; Beautify puts the picture on a calm background with rounded corners and a soft shadow; Send to Anna opens Messages with the picture.",
+                "Recent marks: the last 20 marked pictures, under Last screenshots; they open with their marks still editable.",
+                "Settings has a new page, Marking: the Beautify background and the Quick send person, with Cancel and Save.",
+            ]),
+        ]),
         Release(version: "0.5", date: "6 December 2026", sections: [
             ("New", [
                 "Arrows are now always curved, like on the Mac. Tap an arrow: an orange handle in the middle bends it, the blue handles move the ends. Before, arrows were straight only.",

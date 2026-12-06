@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var pickingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showSettings = false
+    @State private var showRecent = false
     @State private var previewURL: URL?
     @Environment(\.scenePhase) private var phase
 
@@ -87,6 +88,9 @@ struct ContentView: View {
                         }
                         .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                     }
+                    Button { showRecent = true } label: {
+                        Label("Recent marks, still editable", systemImage: "clock.arrow.circlepath")
+                    }.font(.subheadline).accessibilityIdentifier("recent.open")
                 } header: { Text("Last screenshots").foregroundStyle(Palette.news) }
                 footer: { if model.shots.count > 0 { Text("Tap to mark and send. Press and hold to send as it is.").font(.caption) } }
                 .accessibilityIdentifier("shots.strip")
@@ -163,6 +167,15 @@ struct ContentView: View {
             Text("Something is over 100 MB (\(ByteCountFormatter.string(fromByteCount: total, countStyle: .file)) in all). It can take a while and use a lot of iCloud space. Send it?")
         }
         .sheet(isPresented: $showSettings) { SettingsSheet() }
+        .sheet(isPresented: $showRecent) {
+            RecentMarksView { e in
+                guard let r = MarkHistory.reopen(e) else { model.problems = ["That marked picture could not be opened."]; return }
+                // Let the list close first, then the Mark screen opens.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    model.markSource = MarkSource(url: r.url, name: e.saved.name, kind: .screenshot, initial: r.state, session: e.id)
+                }
+            }
+        }
         .task { await model.refresh() }
         .task {
             // While the app is open, look again every 20 seconds (the Mac's heartbeat, receipts, files from the Mac).
@@ -213,6 +226,10 @@ struct SettingsSheet: View {
                 NavigationLink { HowItWorksView(parts: [], signs: GuideData.signs).navigationTitle("Signs in this app").navigationBarTitleDisplayMode(.inline) } label: {
                     Label { Text("Signs in this app") } icon: { Image(systemName: "signpost.right").foregroundStyle(Palette.folder) }
                 }
+                NavigationLink { MarkSettingsPage() } label: {
+                    Label { Text("Marking") } icon: { Image(systemName: "pencil.tip.crop.circle").foregroundStyle(Palette.send) }
+                }
+                .accessibilityIdentifier("settings.marking")
                 NavigationLink { WhatsNewView(releases: GuideData.releases).navigationTitle("What's new").navigationBarTitleDisplayMode(.inline) } label: {
                     Label { Text("What's new") } icon: { Image(systemName: "sparkles").foregroundStyle(Palette.news) }
                 }

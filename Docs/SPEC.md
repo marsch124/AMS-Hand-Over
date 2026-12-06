@@ -192,3 +192,13 @@ Double-click to edit a text again; turning a pen stroke or a counter; a Windows 
 - **Timer capture** (menu ▸ Timer capture): area in 3/5 s (drag first, then countdown), full screen in 3/5 s.
 - **Scrolling capture** (menu): drag an area, frames every 0.15 s while he scrolls down himself, stitched by row overlap (max 20000 px), Done delivers one tall picture to the editor.
 - **Record an area** (menu): ScreenCaptureKit recording to `~/Movies/Hand Over/Recording yyyy-MM-dd HH.mm.ss.mp4` (h264, 30 fps), floating panel with red dot, time and Stop; the menu item turns into "Stop recording". Entitlement movies read-write.
+
+## iPhone 0.6 — marking parity with the Mac
+- **Select** tool (first): tap hits any mark (finger tolerance ~22 pt); drag moves; handles: box 4 corners, line/arrow ends (+ arrow orange bend handle), text/number one size handle; dashed blue frame. Tap empty space deselects.
+- While selected: colour dots and thicknesses change the mark (one undo step each); buttons Duplicate (offset copy, new id, selected), Delete (red), Straighten (arrows).
+- Options (new marks and the selected one): Box Fill/Rounded; Line Dashed + ends Plain/Dot/Bar; Text Box/Bold/size S M L. `MarkItem` fields filled, rounded, dashed, cap (0/1/2), box, bold, textSize (0/1/2). Drawn as on the Mac.
+- Undo and **Redo** stacks (a new change clears Redo).
+- **More** menu (top bar, word "More"): Style ▸ saved sets (UserDefaults `markStyleSets`: colours per tool, thickness, options), Save current style… (name alert), Remove ▸; Beautify toggle (`beautify`); Send to Anna (MFMessageComposeViewController with the recipient from Settings › Marking; disabled text when Messages can't send; nothing goes until he presses Send).
+- **Beautify**: same sizes as the Mac (padding 6% of the longer side, 40–160 px; radius 2% of the shorter side, min 8 px; soft shadow; background from Settings › Marking: grey, white, blue, violet, sand).
+- **Recent marks**: `Application Support/Mark History/<session>/` original, marks.json, thumb.jpg; written when a marked picture is sent to the Mac or to Anna (main app only, not the Share sheet); newest 20. "Recent marks, still editable" under Last screenshots opens a grid; a tap copies the original to a temporary folder and opens the Mark screen with the marks (same session id, so sending again replaces the entry).
+- **Settings › Marking** page with Cancel and Save.
