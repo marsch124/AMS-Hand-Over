@@ -63,6 +63,9 @@ final class EditorController {
         state.onDone = { [weak self] in self?.done() }
         state.onSend = { [weak self] in self?.sendToPhone() }
         state.onSave = { [weak self] in self?.save() }
+        state.onSendPhotos = { [weak self] in self?.sendToPhone(toPhotos: true) }
+        state.onQuickSend = { [weak self] in self?.quickSend() }
+        state.onSetZoom = { [weak self] z in self?.canvas.setZoom(z) }
         state.dragPayload = { [weak self] in
             guard let self, let png = self.pngData() else { return nil }
             return (png, Flatten.fileName(for: Date()))
@@ -94,7 +97,14 @@ final class EditorController {
 
     func flatImage() -> CGImage? {
         canvas.commitText()
-        return MarkDrawing.flatten(base: image, pointSize: screenRect.size, marks: state.marks, crop: state.crop, border: AppSettings.border)
+        guard let flat = MarkDrawing.flatten(base: image, pointSize: screenRect.size, marks: state.marks, crop: state.crop, border: AppSettings.border && !state.beautify) else { return nil }
+        return state.beautify ? (MarkDrawing.beautify(flat, background: BeautyBackground.chosen.ns) ?? flat) : flat
+    }
+
+    /// Keeps this picture in History, so it reopens later with its marks still editable.
+    func remember(_ finished: Data?) {
+        guard !state.marks.isEmpty || state.crop != nil || finished != nil else { return }
+        History.store(session: session, base: image, pointSize: screenRect.size, marks: state.marks, crop: state.crop, finished: finished ?? pngData())
     }
     func pngData() -> Data? { flatImage().flatMap(MarkDrawing.pngData) }
 
@@ -112,7 +122,7 @@ final class EditorController {
         let ok = pb.writeObjects([item])
         var saved: URL?
         if AppSettings.saveToFolder || saveFolderOverride != nil { saved = write(png) }
-        Recents.store(png, session: session)
+        remember(png)
         result = (ok, saved)
         state.finished = true
         canvas.showTick("Copied")
@@ -134,22 +144,44 @@ final class EditorController {
     /// The Save button: a PNG in Pictures, Quick Mark.
     func save() {
         guard let png = pngData() else { return }
+        remember(png)
         if let url = write(png) { result = (result?.copied ?? false, url); canvas.showTick("Saved in Pictures, Quick Mark") } else { canvas.showTick("Could not save") }
     }
 
     /// Hands the picture to the iPhone (Hand Over, in this same app, carries it).
-    func sendToPhone() {
+    /// `toPhotos`: the iPhone saves it straight into Photos (the file name says so).
+    func sendToPhone(toPhotos: Bool = false) {
+        guard let png = pngData() else { return }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("QuickMarkSend", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent((toPhotos ? "ToPhotos-" : "") + Flatten.fileName(for: Date()))
+        do { try png.write(to: url) } catch { canvas.showTick("Could not send"); return }
+        QuickMarkController.sendHook(url)
+        remember(png)
+        canvas.showTick(toPhotos ? "Sent to iPhone Photos" : "Sent to your iPhone")
+    }
+
+    /// Opens Messages with the picture for the one quick-send person; he presses Send there.
+    func quickSend() {
+        guard !QuickSend.address.isEmpty else {
+            let a = NSAlert()
+            a.messageText = "Who should get it?"
+            a.informativeText = "Set the name and the phone number or email in Hand Over Settings, Quick Mark page, \u{201C}Quick send\u{201D}."
+            a.runModal()
+            return
+        }
         guard let png = pngData() else { return }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("QuickMarkSend", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(Flatten.fileName(for: Date()))
         do { try png.write(to: url) } catch { canvas.showTick("Could not send"); return }
-        QuickMarkController.sendHook(url)
-        canvas.showTick("Sent to your iPhone")
+        remember(png)
+        if !QuickSend.send(url) { canvas.showTick("Messages could not open") }
     }
 
     private func close() {
         canvas.commitText()
+        if !state.marks.isEmpty { remember(nil) }
         toolbar.orderOut(nil)
         window.orderOut(nil)
         onClose()

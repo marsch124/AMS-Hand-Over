@@ -39,7 +39,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     private var cropDraft: CGRect?
     private var zoomDraft: CGRect?
     /// The view: 1 = the whole picture; more = zoomed in, with `pan` the shift in view points.
-    private(set) var zoom: CGFloat = 1
+    private(set) var zoom: CGFloat = 1 { didSet { if state.zoomShown != zoom { state.zoomShown = zoom } } }
     private(set) var pan: CGPoint = .zero
     private var spaceDown = false
     private var drag: Drag?
@@ -266,7 +266,12 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             if let m = state.selectedMark, let h = handle(at: p, of: m) {
                 drag = .handle(h, original: m, anchorStart: p); return
             }
-            if let m = state.marks.last(where: { $0.hit(p, tolerance: 5 / zoom) }) {
+            if var m = state.marks.last(where: { $0.hit(p, tolerance: 5 / zoom) }) {
+                if event.modifierFlags.contains(.option) {   // Option-drag: move a copy, the original stays
+                    state.checkpoint(); didCheckpoint = true
+                    m.id = UUID()
+                    state.marks.append(m)
+                }
                 state.selection = m.id
                 drag = .move(start: p, original: m)
             } else if let h = cropHandle(at: p), state.tool == .select {
@@ -317,14 +322,23 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .zoomFrame:
             zoomDraft = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y))
         case .draw:
-            draft = state.tool == .pen ? makeDraft(from: start, to: p) : makeDraft(from: start, to: p)
+            let straight = event.modifierFlags.contains(.shift) && (state.tool == .arrow || state.tool == .line)
+            draft = makeDraft(from: start, to: straight ? Snap.to45(from: start, to: p) : p)
+            if straight, case .arrow(let a, let b, _)? = draft?.kind { draft?.kind = .arrow(a, b, bend: 0) }
         case .move(let s, let original):
             guard abs(p.x - s.x) + abs(p.y - s.y) > 2 || didCheckpoint else { return }
             once()
             replace(original.moved(by: CGSize(width: p.x - s.x, height: p.y - s.y)))
         case .handle(let h, let original, _):
             once()
-            replace(applyHandle(h, to: original, at: p))
+            var q = p
+            if event.modifierFlags.contains(.shift), case .end(let i) = h {
+                switch original.kind {
+                case .arrow(let a, let b, _), .line(let a, let b, _, _): q = Snap.to45(from: i == 0 ? b : a, to: p)
+                default: break
+                }
+            }
+            replace(applyHandle(h, to: original, at: q))
         case .cropHandle(let h):
             once()
             let r = CropRule.drag(h, current: tuple(cropFrame), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))
@@ -533,6 +547,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case "=", "+": setZoom(zoom * 1.5); return true
         case "-": setZoom(zoom / 1.5); return true
         case "0": resetView(); return true
+        case "d": state.duplicateSelected(); return true
         default: return super.performKeyEquivalent(with: event)
         }
     }

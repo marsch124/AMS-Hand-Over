@@ -42,6 +42,12 @@ final class EditorState: ObservableObject {
     @Published var selection: UUID?
     @Published private(set) var undoCount = 0
     @Published private(set) var redoCount = 0
+    /// The name of the style set last put on (shown in the bar).
+    @Published var styleName: String?
+    /// The finished picture sits on a calm background with rounded corners and a shadow.
+    @Published var beautify = UserDefaults.standard.bool(forKey: "beautify") { didSet { UserDefaults.standard.set(beautify, forKey: "beautify") } }
+    /// The zoom the canvas shows (1 = whole picture).
+    @Published var zoomShown: CGFloat = 1
     /// After Done the window stays open; the next Esc closes it.
     @Published var finished = false
 
@@ -55,6 +61,9 @@ final class EditorState: ObservableObject {
     var onDone: () -> Void = {}
     var onSend: () -> Void = {}
     var onSave: () -> Void = {}
+    var onSendPhotos: () -> Void = {}
+    var onQuickSend: () -> Void = {}
+    var onSetZoom: (CGFloat) -> Void = { _ in }
     var dragPayload: () -> (png: Data, name: String)? = { nil }
 
     var canUndo: Bool { undoCount > 0 }
@@ -102,6 +111,21 @@ final class EditorState: ObservableObject {
         checkpoint()
         f(&marks[i])
     }
+    /// A copy of the selected mark, a little down and right, and selected (⌘D).
+    func duplicateSelected() {
+        guard let m = selectedMark else { return }
+        checkpoint()
+        var c = m.moved(by: CGSize(width: 12, height: 12))
+        c.id = UUID()
+        marks.append(c)
+        selection = c.id
+    }
+
+    /// The selected arrow made straight again.
+    func straightenSelected() {
+        editSelected { if case .arrow(let a, let b, _) = $0.kind { $0.kind = .arrow(a, b, bend: 0) } }
+    }
+
     func removeSelected() {
         guard let id = selection else { return }
         checkpoint()

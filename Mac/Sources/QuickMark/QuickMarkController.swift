@@ -49,7 +49,7 @@ final class QuickMarkController: NSObject {
         open.target = self
         open.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
         menu.addItem(open)
-        let recents = Recents.list()
+        let recents = History.list()
         let recentItem = NSMenuItem(title: "Recent pictures", action: nil, keyEquivalent: "")
         recentItem.image = NSImage(systemSymbolName: "clock", accessibilityDescription: nil)
         let sub = NSMenu()
@@ -57,13 +57,17 @@ final class QuickMarkController: NSObject {
             let none = NSMenuItem(title: "No pictures yet", action: nil, keyEquivalent: "")
             none.isEnabled = false
             sub.addItem(none)
+        } else {
+            let hint = NSMenuItem(title: "Opens with the marks still editable", action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            sub.addItem(hint)
         }
         let df = DateFormatter(); df.dateFormat = "d MMM HH:mm"
         for r in recents {
             let mi = NSMenuItem(title: df.string(from: r.date), action: #selector(openRecent(_:)), keyEquivalent: "")
-            mi.representedObject = r.url
+            mi.representedObject = r.folder
             mi.target = self
-            if let img = NSImage(contentsOf: r.url) {
+            if let img = NSImage(contentsOf: r.thumb) {
                 let k = 28 / max(img.size.width, img.size.height)
                 img.size = NSSize(width: img.size.width * k, height: img.size.height * k)
                 mi.image = img
@@ -103,7 +107,24 @@ final class QuickMarkController: NSObject {
         // Let the menu close first so it is not in the picture.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.run(a) }
     }
-    @objc private func openRecent(_ sender: NSMenuItem) { if let url = sender.representedObject as? URL { openPicture(url) } }
+    @objc private func openRecent(_ sender: NSMenuItem) {
+        guard let folder = sender.representedObject as? URL else { return }
+        openHistory(History.Item(folder: folder, date: Date()))
+    }
+
+    /// Reopens a picture from History at its own size, with its marks and crop, ready to change.
+    func openHistory(_ item: History.Item) {
+        guard readyForNewPicture(), let h = History.load(item) else { return }
+        let screen = NSScreen.main ?? NSScreen.screens[0]
+        let vis = screen.visibleFrame
+        let x = max(vis.minX, vis.midX - h.size.width / 2)
+        let y = max(vis.minY + 60, vis.midY - h.size.height / 2 + 30)
+        edit(h.image, NSRect(x: x, y: y, width: h.size.width, height: h.size.height))
+        guard let e = editor else { return }
+        e.state.marks = h.marks
+        e.state.crop = h.crop
+        e.state.select(.select)
+    }
 
     @objc private func openPictureFromMenu() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {

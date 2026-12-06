@@ -40,8 +40,8 @@
 		7A81CFD18685A0C710CA05C7 /* guide-window-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 65593459733EC7676699BACC /* guide-window-night.png */; };
 		7AF91F1B85D889B52D2A69CF /* EditorCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */; };
 		7B845A4546547A7D306B398F /* MacModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB882A9879D19240AB2D15B /* MacModel.swift */; };
+		8F3DE6ADD92823711A781765 /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755F092AACA469DD0B47BDAE /* Extras.swift */; };
 		9193C3995D5F942898918AA7 /* guide-text-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D2F811F66E3C8C68A10445C /* guide-text-day.png */; };
-		9251A88973C14F8BFE7AADDB /* Recents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4AB93A3B07DE9CABE4FE12 /* Recents.swift */; };
 		977DC6363916B35789373AD4 /* guide-keys-day.png in Resources */ = {isa = PBXBuildFile; fileRef = EB41DD9B7EDF43B5620F3A53 /* guide-keys-day.png */; };
 		98A967D04F97EAEF4DD5F2BF /* Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01788FC37CBCC3AC48CE7B96 /* Marks.swift */; };
 		99F17E9B5C75061838D9E9C3 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743CE766B4A7E577EA65F67C /* AppSettings.swift */; };
@@ -100,7 +100,6 @@
 		2310A65C5E84B1DC24F8BC3B /* guide-window-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-window-day.png"; sourceTree = "<group>"; };
 		28019C7444E89FA627DA8C06 /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
 		2AD0E2D3B4B9BACC9686D2EA /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
-		2B4AB93A3B07DE9CABE4FE12 /* Recents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recents.swift; sourceTree = "<group>"; };
 		3CC37E85D070C384BF8C4EE7 /* guide-text-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-text-night.png"; sourceTree = "<group>"; };
 		4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorCanvas.swift; sourceTree = "<group>"; };
 		4B57C7ABCD685D1E7FE02094 /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
@@ -111,6 +110,7 @@
 		665321C51A7A69C9C5A5F499 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		6F610E6A079F77FD13231805 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		743CE766B4A7E577EA65F67C /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		755F092AACA469DD0B47BDAE /* Extras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extras.swift; sourceTree = "<group>"; };
 		7F1B595B43F07FE0AC99367C /* guide-keys-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-night.png"; sourceTree = "<group>"; };
 		8038D3840E02C8AF9B24B9CA /* guide-mark-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-mark-night.png"; sourceTree = "<group>"; };
 		8285BA7F7E607FE421AD2741 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
@@ -222,13 +222,13 @@
 				4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */,
 				9FF45ECDCF7ED5504AB574AB /* EditorState.swift */,
 				100353B879E0256039A1197B /* EditorToolbar.swift */,
+				755F092AACA469DD0B47BDAE /* Extras.swift */,
 				4B57C7ABCD685D1E7FE02094 /* HotKey.swift */,
 				01788FC37CBCC3AC48CE7B96 /* Marks.swift */,
 				B6D25F28A6EC9171055A5915 /* QMGuide.swift */,
 				DE3ED975837C4E4B35EA5F38 /* QMPalette.swift */,
 				50C0DD1AD8F58DFEDEF6C578 /* QMSettingsPages.swift */,
 				A3B56AF84FC4790D113807A3 /* QuickMarkController.swift */,
-				2B4AB93A3B07DE9CABE4FE12 /* Recents.swift */,
 				C019705E08EF15FAE8C9064C /* TextCapture.swift */,
 			);
 			path = QuickMark;
@@ -512,6 +512,7 @@
 				7AF91F1B85D889B52D2A69CF /* EditorCanvas.swift in Sources */,
 				FBE765ACFD9C187CDA6861D7 /* EditorState.swift in Sources */,
 				39E639C74C4C6AC12DABAD5A /* EditorToolbar.swift in Sources */,
+				8F3DE6ADD92823711A781765 /* Extras.swift in Sources */,
 				FFE70539415B39D859DE6F61 /* Guide.swift in Sources */,
 				0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */,
 				28C53D0F422C0794C41AB544 /* HotKey.swift in Sources */,
@@ -522,7 +523,6 @@
 				790253DB0FE1720A84BC403B /* QMPalette.swift in Sources */,
 				0961A39783C362301D5D7555 /* QMSettingsPages.swift in Sources */,
 				60DAC0805C94B773161FC6AF /* QuickMarkController.swift in Sources */,
-				9251A88973C14F8BFE7AADDB /* Recents.swift in Sources */,
 				3B241DD4F59E4003A606546C /* ScreenshotGuess.swift in Sources */,
 				0A2120EC2CD5D1CBA1EDE263 /* SettingsView.swift in Sources */,
 				71B7665BA3616CFC098CED97 /* TextCapture.swift in Sources */,

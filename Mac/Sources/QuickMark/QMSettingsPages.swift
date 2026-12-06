@@ -11,6 +11,9 @@ struct QMGeneralPage: View {
     @AppStorage(AppSettings.aidMagnifierKey) private var aidMagnifier = false
     @AppStorage(AppSettings.languageKey) private var language = TextLanguage.automatic.rawValue
     @State private var allowed = ScreenAccess.allowed
+    @AppStorage(BeautyBackground.key) private var beauty = BeautyBackground.grey.rawValue
+    @AppStorage(QuickSend.nameKey) private var qsName = "Anna"
+    @AppStorage(QuickSend.addressKey) private var qsAddress = ""
 
     var body: some View {
         Form {
@@ -20,6 +23,18 @@ struct QMGeneralPage: View {
                 Toggle("Thin edge and soft shadow round the finished picture", isOn: $border).accessibilityIdentifier("set-border")
                 Text("The picture always goes on the clipboard when you press Copy. The window stays open until Esc.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("When you copy").foregroundStyle(QMPalette.app) }
+            Section {
+                Picker("Background", selection: $beauty) {
+                    ForEach(BeautyBackground.allCases) { b in Text(b.title).tag(b.rawValue) }
+                }
+                .accessibilityIdentifier("set-beauty")
+                Text("Beautify (a tick in the marking bar) puts the picture on this colour, with rounded corners and a soft shadow.").font(.caption).foregroundStyle(.secondary)
+            } header: { Text("Beautify").foregroundStyle(QMPalette.pen) }
+            Section {
+                TextField("Name on the button", text: $qsName).accessibilityIdentifier("set-qs-name")
+                TextField("Phone number or email in Messages", text: $qsAddress).accessibilityIdentifier("set-qs-address")
+                Text("\u{201C}Send to \(qsName.isEmpty ? "Anna" : qsName)\u{201D} opens Messages with the marked picture and this person filled in; you press Send there.").font(.caption).foregroundStyle(.secondary)
+            } header: { Text("Quick send").foregroundStyle(QMPalette.text) }
             Section {
                 Toggle("Show the size in pixels", isOn: $aidSize).accessibilityIdentifier("set-aid-size")
                 Toggle("Crosshair lines", isOn: $aidCross).accessibilityIdentifier("set-aid-cross")

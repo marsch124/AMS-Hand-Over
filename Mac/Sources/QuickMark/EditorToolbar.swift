@@ -105,6 +105,7 @@ struct ToolbarView: View {
                 Toggle("Rounded corners", isOn: state.roundedB).accessibilityIdentifier("opt-rounded")
             case .line:
                 Toggle("Dashed", isOn: state.dashedB).accessibilityIdentifier("opt-dashed")
+                Text("Shift: 45°").foregroundStyle(.secondary)
                 Picker("Ends", selection: state.capB) {
                     Text("Plain").tag(LineCap.none); Text("Dot").tag(LineCap.dot); Text("Bar").tag(LineCap.bar)
                 }
@@ -126,8 +127,19 @@ struct ToolbarView: View {
             case .crop:
                 Text("Drag on the picture; drag the edges to adjust.").foregroundStyle(.secondary)
                 if state.crop != nil { Button("Reset crop") { state.checkpoint(); state.crop = nil }.accessibilityIdentifier("crop-reset") }
+            case .arrow:
+                if state.tool == .select, state.selection != nil {
+                    Button("Straighten") { state.straightenSelected() }.accessibilityIdentifier("arrow-straighten")
+                    Text("Drag the orange handle to bend it.").foregroundStyle(.secondary)
+                } else {
+                    Text("Hold Shift for a straight arrow at 45° steps.").foregroundStyle(.secondary)
+                }
             case .select:
-                Text("Click a mark to select it. Drag to move. Delete removes.").foregroundStyle(.secondary)
+                Text("Click a mark to select it. Drag to move; Option-drag copies; \u{2318}D duplicates; Delete removes.").foregroundStyle(.secondary)
+            case .pan:
+                Text("Drag to move the picture. Space + drag works with every tool.").foregroundStyle(.secondary)
+            case .zoom:
+                Text("Click to zoom in, Option-click to zoom out, drag a frame to zoom to it.").foregroundStyle(.secondary)
             default: EmptyView()
             }
             Spacer(minLength: 0)
@@ -138,11 +150,52 @@ struct ToolbarView: View {
         .frame(height: 22)
     }
 
+    private var styleMenu: some View {
+        Menu {
+            let sets = StyleSet.all()
+            ForEach(sets) { s in Button(s.name) { state.apply(s) } }
+            if !sets.isEmpty { Divider() }
+            Button("Save current style as\u{2026}") { saveStyle() }
+            if !sets.isEmpty {
+                Menu("Remove") { ForEach(sets) { s in Button(s.name) { StyleSet.remove(s.name); if state.styleName == s.name { state.styleName = nil } } } }
+            }
+        } label: { Label(state.styleName ?? "Style", systemImage: "paintpalette") }
+        .menuStyle(.borderlessButton).fixedSize().foregroundStyle(QMPalette.pen)
+        .help("Saved colours and choices for a kind of job").accessibilityIdentifier("style-menu")
+    }
+
+    private func saveStyle() {
+        let a = NSAlert()
+        a.messageText = "Save this style"
+        a.informativeText = "The tool colours, the thickness and the options of the bar, under one name."
+        let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        f.placeholderString = "Bug report"
+        f.stringValue = state.styleName ?? ""
+        a.accessoryView = f
+        a.addButton(withTitle: "Save"); a.addButton(withTitle: "Cancel")
+        a.window.initialFirstResponder = f
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let name = f.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        StyleSet.put(state.currentStyle(named: name))
+        state.styleName = name
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 2) {
                 ForEach(Tool.allCases) { toolButton($0) }
                 Spacer(minLength: 4)
+                HStack(spacing: 3) {
+                    Image(systemName: "minus.magnifyingglass").foregroundStyle(QMPalette.news)
+                    Slider(value: Binding(get: { Double(state.zoomShown) }, set: { state.onSetZoom(CGFloat($0)) }), in: 1...8)
+                        .controlSize(.mini).frame(width: 80).accessibilityIdentifier("zoom-slider")
+                    Text("\(Int((state.zoomShown * 100).rounded()))%").font(.caption).monospacedDigit().frame(width: 40, alignment: .leading)
+                    if state.zoomShown > 1.001 {
+                        Button("Fit") { state.onSetZoom(1) }.buttonStyle(.plain).foregroundStyle(QMPalette.news).help("Show the whole picture (\u{2318}0)").accessibilityIdentifier("zoom-fit")
+                    }
+                }
+                .help("Zoom the view; the copied picture is always the whole picture")
                 Button { state.onUndo() } label: {
                     Label("Undo", systemImage: "arrow.uturn.backward").foregroundStyle(state.canUndo ? QMPalette.undo : Color.secondary)
                 }
@@ -164,11 +217,18 @@ struct ToolbarView: View {
                 }
                 .buttonStyle(.plain).help("Copy the picture (Return)").accessibilityIdentifier("done")
                 Button { state.onSend() } label: { Label("Send to iPhone", systemImage: "iphone.and.arrow.forward") }
-                    .buttonStyle(.bordered).controlSize(.small).accessibilityIdentifier("send")
+                    .buttonStyle(.bordered).controlSize(.small).help("Into the Hand Over list on the iPhone").accessibilityIdentifier("send")
+                Button { state.onSendPhotos() } label: { Label("To iPhone Photos", systemImage: "photo.on.rectangle") }
+                    .buttonStyle(.bordered).controlSize(.small).help("The iPhone saves it straight into Photos").accessibilityIdentifier("send-photos")
+                Button { state.onQuickSend() } label: { Label("Send to \(QuickSend.name)", systemImage: "message") }
+                    .buttonStyle(.bordered).controlSize(.small).help("Opens Messages with the picture; you press Send there").accessibilityIdentifier("quick-send")
                 Button { state.onSave() } label: { Label("Save", systemImage: "square.and.arrow.down") }
                     .buttonStyle(.bordered).controlSize(.small).help("Save a PNG in Pictures, Quick Mark").accessibilityIdentifier("save")
                 DragOutChip(payload: state.dragPayload).frame(width: 92, height: 22).help("Drag the picture into Mail, Notes, Slack …")
                     .accessibilityIdentifier("drag-out")
+                Toggle("Beautify", isOn: $state.beautify).toggleStyle(.checkbox).controlSize(.small)
+                    .help("Background, rounded corners and a soft shadow round the finished picture").accessibilityIdentifier("beautify")
+                styleMenu
                 Spacer(minLength: 4)
                 Button { state.onCancel() } label: { Label("Close", systemImage: "xmark") }
                     .buttonStyle(.bordered).controlSize(.small).help("Close (Esc)").accessibilityIdentifier("cancel")
@@ -176,7 +236,7 @@ struct ToolbarView: View {
         }
         .font(.callout)
         .padding(6)
-        .frame(width: 790)
+        .frame(width: 1010)
         .background(RoundedRectangle(cornerRadius: 9).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.15), lineWidth: 1))
         .fixedSize()
