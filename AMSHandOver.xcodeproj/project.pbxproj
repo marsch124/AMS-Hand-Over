@@ -50,11 +50,13 @@
 		98A967D04F97EAEF4DD5F2BF /* Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01788FC37CBCC3AC48CE7B96 /* Marks.swift */; };
 		99F17E9B5C75061838D9E9C3 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743CE766B4A7E577EA65F67C /* AppSettings.swift */; };
 		9D462FDBA4E8048DB3D5F4F6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62115872E1F519B93F1ABD96 /* AppDelegate.swift */; };
+		A3A11C2F7EFD1640CC13E0A3 /* MarkExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83034B8D9A7EC47C6553A18D /* MarkExtras.swift */; };
 		A84C02FB90C4342B3CDEA50B /* MarkTouchLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */; };
 		ACBE3B295E5826A7002136DF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 07E59F076DEF04CCCDFB2763 /* Assets.xcassets */; };
 		B9AE2B8FEF790AE2669CDFD5 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F610E6A079F77FD13231805 /* Palette.swift */; };
 		BDAAAA6F01B1510E842D3FF6 /* guide-capture-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 62EBA2BDC3D0C75CDE6FFB37 /* guide-capture-night.png */; };
 		BEFB788B49D979D0B7C35048 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 959AEBB7A28CE85B673DCB62 /* Assets.xcassets */; };
+		C5AC71DC59B17CB0ED0E3E27 /* MarkExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83034B8D9A7EC47C6553A18D /* MarkExtras.swift */; };
 		C61B908F0449E3DF0B69711F /* guide-mark-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 8038D3840E02C8AF9B24B9CA /* guide-mark-night.png */; };
 		C6AB81B3744937E262E1C953 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */; };
 		CD97260B0D46A48A4857B9A7 /* guide-select-night.png in Resources */ = {isa = PBXBuildFile; fileRef = C581375BBC3F7F531B24D813 /* guide-select-night.png */; };
@@ -119,6 +121,7 @@
 		7F1B595B43F07FE0AC99367C /* guide-keys-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-night.png"; sourceTree = "<group>"; };
 		8038D3840E02C8AF9B24B9CA /* guide-mark-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-mark-night.png"; sourceTree = "<group>"; };
 		8285BA7F7E607FE421AD2741 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
+		83034B8D9A7EC47C6553A18D /* MarkExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkExtras.swift; sourceTree = "<group>"; };
 		88177AB1980CE59FCB6526D2 /* AMSHandOverMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSHandOverMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AB882A9879D19240AB2D15B /* MacModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacModel.swift; sourceTree = "<group>"; };
 		8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkView.swift; sourceTree = "<group>"; };
@@ -299,6 +302,7 @@
 				D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */,
 				A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */,
 				BF8080719D1EC6EBA1A0C599 /* GuideData.swift */,
+				83034B8D9A7EC47C6553A18D /* MarkExtras.swift */,
 				BB3684B85119221407BE45B7 /* MarkModel.swift */,
 				DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */,
 				8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */,
@@ -491,6 +495,7 @@
 				73E2A6759620914088FFEA59 /* ContentView.swift in Sources */,
 				26E1C80B5D27849CB11A4F3B /* Guide.swift in Sources */,
 				2AD871AB6B2E180A311DCFBD /* GuideData.swift in Sources */,
+				C5AC71DC59B17CB0ED0E3E27 /* MarkExtras.swift in Sources */,
 				FD82A7D31CBDC79FA2A2535E /* MarkModel.swift in Sources */,
 				A84C02FB90C4342B3CDEA50B /* MarkTouchLayer.swift in Sources */,
 				DA515CEFA297C96F3D84F98C /* MarkView.swift in Sources */,
@@ -505,6 +510,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A3A11C2F7EFD1640CC13E0A3 /* MarkExtras.swift in Sources */,
 				3CE5EED6F7C8673044B8B5B7 /* MarkModel.swift in Sources */,
 				97E5D7470ACD7C61112ABCAB /* MarkTouchLayer.swift in Sources */,
 				14B6C59DF6D69238A783A21D /* MarkView.swift in Sources */,
@@ -590,7 +596,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -611,7 +617,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.5;
+				MARKETING_VERSION = 0.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -715,7 +721,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -730,7 +736,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.5;
+				MARKETING_VERSION = 0.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -868,7 +874,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -883,7 +889,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.5;
+				MARKETING_VERSION = 0.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

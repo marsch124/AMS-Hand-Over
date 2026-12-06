@@ -156,7 +156,7 @@ struct ContentView: View {
             Task { await model.sendPicked(picked) }
         }
         .fullScreenCover(item: $model.markSource) { src in
-            MarkView(source: src, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
+            MarkView(source: src, initialState: src.initial, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
         }
         .quickLookPreview($previewURL)
         .alert("This is a big file", isPresented: Binding(get: { model.bigPending != nil }, set: { if !$0 { model.cancelBig() } })) {

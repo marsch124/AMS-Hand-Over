@@ -58,7 +58,7 @@ final class ShareViewController: UIViewController {
         guard let f = state.staged.first else { return }
         let src = MarkSource(url: f.url, name: f.url.lastPathComponent, kind: f.kind)
         // Big pictures are shown smaller (the extension has little memory); the sent picture keeps up to 24 megapixels.
-        let view = MarkView(source: src, sendTitle: "Send", displayMaxSide: 2048, exportMaxPixels: 24_000_000,
+        let view = MarkView(source: src, sendTitle: "Send", displayMaxSide: 2048, exportMaxPixels: 24_000_000, keepsHistory: false,
                             done: { [weak self] outcome in self?.markDone(f, outcome) },
                             cancel: { [weak self] in self?.dismiss(animated: true) })
         let host = UIHostingController(rootView: view)

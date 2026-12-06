@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import ImageIO
 import HandOverCore
+import MessageUI
 
 /// What the Mark screen hands back.
 enum MarkOutcome {
@@ -16,6 +17,10 @@ struct MarkSource: Identifiable {
     let url: URL
     let name: String
     let kind: ItemKind
+    /// Marks to start with (reopened from Recent marks).
+    var initial: MarkState? = nil
+    /// One marking session; reopening a recent mark keeps its session so history updates in place.
+    var session: String = UUID().uuidString
 }
 
 struct MarkView: View {
@@ -28,6 +33,8 @@ struct MarkView: View {
     var exportMaxPixels: Int?
     /// Marks to start with (for example reopened from history), applied once the picture is loaded.
     var initialState: MarkState? = nil
+    /// Keep finished pictures in Recent marks (off in the Share sheet).
+    var keepsHistory = true
     let done: (MarkOutcome) -> Void
     let cancel: () -> Void
 
@@ -62,6 +69,12 @@ struct MarkView: View {
     @State private var dragStartPoint: CGPoint = .zero
     @State private var anchor: CGPoint = .zero
     @State private var moveBase: MarkItem?
+    @AppStorage(MarkBeauty.onKey) private var beautify = false
+    @State private var styleSets: [MarkStyleSet] = MarkStyleSet.all()
+    @State private var askStyleName = false
+    @State private var styleName = ""
+    @State private var quickPNG: Data?
+    @State private var quickProblem: String?
 
     private enum DragMode: Equatable { case draw, endA, endB, bend, move, corner, size }
 
@@ -95,26 +108,90 @@ struct MarkView: View {
         .alert("This picture could not be opened", isPresented: $failed) {
             Button("OK", action: cancel)
         }
+        .alert("Save style", isPresented: $askStyleName) {
+            TextField("Name", text: $styleName)
+            Button("Save") { saveStyle() }
+            Button("Cancel", role: .cancel) { styleName = "" }
+        } message: { Text("Keeps the colours, thickness and options you use now.") }
+        .alert("Cannot send to \(QuickSend.name)", isPresented: Binding(get: { quickProblem != nil }, set: { if !$0 { quickProblem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(quickProblem ?? "") }
+        .sheet(isPresented: Binding(get: { quickPNG != nil }, set: { if !$0 { quickPNG = nil } })) {
+            if let png = quickPNG { MessageComposer(png: png) { quickPNG = nil }.ignoresSafeArea() }
+        }
+    }
+
+    // MARK: More menu
+
+    private var moreMenu: some View {
+        Menu {
+            Menu("Style", systemImage: "paintpalette") {
+                ForEach(styleSets) { s in Button(s.name) { applyStyle(s) } }
+                if !styleSets.isEmpty { Divider() }
+                Button("Save current style…", systemImage: "plus") { styleName = ""; askStyleName = true }
+                if !styleSets.isEmpty {
+                    Menu("Remove") {
+                        ForEach(styleSets) { s in
+                            Button(s.name, role: .destructive) { MarkStyleSet.remove(s.name); styleSets = MarkStyleSet.all() }
+                        }
+                    }
+                }
+            }
+            Toggle("Beautify", systemImage: "sparkles", isOn: $beautify)
+            Button("Send to \(QuickSend.name)", systemImage: "message") { quickSend() }
+                .disabled(image == nil)
+        } label: { Label("More", systemImage: "ellipsis.circle").labelStyle(MarkSmallLabel()) }
+        .buttonStyle(.borderless).tint(Palette.guide)
+        .accessibilityIdentifier("mark.more")
+    }
+
+    private func saveStyle() {
+        let name = styleName.trimmingCharacters(in: .whitespaces)
+        styleName = ""
+        guard !name.isEmpty else { return }
+        MarkStyleSet.put(MarkStyleSet(name: name,
+            colours: Dictionary(uniqueKeysWithValues: colours.map { ($0.key.rawValue, $0.value) }),
+            thickness: thickness, filled: optFilled, rounded: optRounded, dashed: optDashed,
+            cap: optCap, box: optBox, bold: optBold, textSize: optTextSize))
+        styleSets = MarkStyleSet.all()
+    }
+
+    private func applyStyle(_ s: MarkStyleSet) {
+        for (k, v) in s.colours { if let t = MarkTool(rawValue: k) { colours[t] = v } }
+        thickness = s.thickness; optFilled = s.filled; optRounded = s.rounded; optDashed = s.dashed
+        optCap = s.cap; optBox = s.box; optBold = s.bold; optTextSize = s.textSize
+    }
+
+    @MainActor private func quickSend() {
+        guard !QuickSend.address.isEmpty else {
+            quickProblem = "Add \(QuickSend.name)'s phone number or email in Settings › Marking."; return
+        }
+        guard MFMessageComposeViewController.canSendText() else {
+            quickProblem = "This device cannot send messages."; return
+        }
+        guard let out = rendered() else { failed = true; return }
+        quickPNG = out.pngData()
     }
 
     // MARK: Header
 
     private var header: some View {
         HStack {
-            Button("Cancel", action: cancel).buttonStyle(.bordered).tint(.secondary).accessibilityIdentifier("mark.cancel")
+            Button("Cancel", action: cancel).lineLimit(1).fixedSize().buttonStyle(.bordered).tint(.secondary).accessibilityIdentifier("mark.cancel")
             Spacer(minLength: 4)
-            Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                .buttonStyle(.bordered).tint(Palette.guide)
+            Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward").labelStyle(MarkSmallLabel()) }
+                .buttonStyle(.borderless).tint(Palette.guide)
                 .disabled(history.isEmpty)
                 .keyboardShortcut("z", modifiers: .command)
                 .accessibilityIdentifier("mark.undo")
-            Button { redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
-                .buttonStyle(.bordered).tint(Palette.guide)
+            Button { redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward").labelStyle(MarkSmallLabel()) }
+                .buttonStyle(.borderless).tint(Palette.guide)
                 .disabled(future.isEmpty)
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .accessibilityIdentifier("mark.redo")
+            moreMenu
             Spacer()
-            Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill") }
+            Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill").lineLimit(1).fixedSize() }
                 .buttonStyle(.borderedProminent).tint(Palette.send)
                 .disabled(image == nil)
                 .accessibilityIdentifier("mark.done")
@@ -645,21 +722,31 @@ struct MarkView: View {
         } else { failed = true }
     }
 
-    @MainActor private func finish() {
-        guard let shown = image else { return }
-        if state.isEmpty { done(.original); return }
+    /// The marked picture at full size, cropped, and on a background when Beautify is on.
+    @MainActor private func rendered() -> UIImage? {
+        guard let shown = image else { return nil }
         // Always the whole picture at full resolution (in the Share sheet, up to its memory budget).
         let image = displayMaxSide == nil ? shown : (MarkImage.load(source.url, maxSide: nil, maxPixels: exportMaxPixels) ?? shown)
         let size = image.size
         let content = MarkedPicture(image: image, items: state.items, start: start, letters: letters).frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: content)
         renderer.scale = 1
-        guard var out = renderer.uiImage else { failed = true; return }
+        guard var out = renderer.uiImage else { return nil }
         if let c = state.crop, let cg = out.cgImage {
             let rect = CGRect(x: c.minX * size.width, y: c.minY * size.height, width: c.width * size.width, height: c.height * size.height).integral
             if let cropped = cg.cropping(to: rect) { out = UIImage(cgImage: cropped) }
         }
-        guard let data = out.pngData() else { failed = true; return }
+        return beautify ? MarkBeauty.apply(out) : out
+    }
+
+    @MainActor private func finish() {
+        guard image != nil else { return }
+        if state.isEmpty && !beautify { done(.original); return }
+        guard let out = rendered(), let data = out.pngData() else { failed = true; return }
+        if keepsHistory && !state.isEmpty {
+            MarkHistory.store(session: source.session, original: source.url, name: source.name,
+                              state: state, start: start, letters: letters, finished: out)
+        }
         done(.marked(data))
     }
 }
@@ -681,5 +768,13 @@ enum MarkImage {
         ]
         guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
         return UIImage(cgImage: cg, scale: 1, orientation: .up)
+    }
+}
+
+/// A symbol with its word underneath, small (Undo, Redo, More in the Mark header).
+struct MarkSmallLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 1) { configuration.icon.font(.body); configuration.title.font(.caption2) }
+            .frame(minWidth: 40)
     }
 }
