@@ -3,11 +3,11 @@ import AppKit
 import HandOverCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, guide, news
+    case start, general, guide, news
     var id: String { rawValue }
-    var title: String { switch self { case .general: "General"; case .guide: "How it works"; case .news: "What's new" } }
-    var symbol: String { switch self { case .general: "gearshape"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
-    var colour: Color { switch self { case .general: Palette.folder; case .guide: Palette.guide; case .news: Palette.news } }
+    var title: String { switch self { case .start: "Start"; case .general: "General"; case .guide: "How it works"; case .news: "What's new" } }
+    var symbol: String { switch self { case .start: "play.circle"; case .general: "gearshape"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
+    var colour: Color { switch self { case .start: Palette.guide; case .general: Palette.folder; case .guide: Palette.guide; case .news: Palette.news } }
 }
 
 struct FullColourStyle: ButtonStyle {
@@ -32,11 +32,11 @@ struct QuietStyle: ButtonStyle {
 struct SettingsView: View {
     @ObservedObject var model: MacModel
     let close: () -> Void
-    @State private var page: SettingsPage = .general
+    @State var page: SettingsPage = .general
     @State private var draft: MacSettings
 
-    init(model: MacModel, close: @escaping () -> Void) {
-        self.model = model; self.close = close
+    init(model: MacModel, close: @escaping () -> Void, page: SettingsPage = .general) {
+        self.model = model; self.close = close; _page = State(initialValue: page)
         _draft = State(initialValue: model.settings)
     }
 
@@ -51,6 +51,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 Group {
                     switch page {
+                    case .start: start
                     case .general: general
                     case .guide: HowItWorksView(parts: GuideData.parts, signs: GuideData.signs)
                     case .news: WhatsNewView(releases: GuideData.releases)
@@ -69,6 +70,28 @@ struct SettingsView: View {
         if let b = draft.destinationBookmark,
            let u = try? URL(resolvingBookmarkData: b, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) { return u.path }
         return draft.destinationPath ?? MacModel.defaultDestination.path
+    }
+
+    private var start: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Hand Over lives in the menu bar at the top right of your screen, as a small tray symbol. It has no window of its own.").font(.body)
+            VStack(alignment: .leading, spacing: 8) {
+                startStep("1", "On the iPhone, share a picture or file and choose AMS Hand Over.")
+                startStep("2", "It lands here in a folder for the day, under Downloads, Hand Over.")
+                startStep("3", "Click the tray symbol to see the last files; drop a file on it to send it to the iPhone.")
+            }
+            Text("Can you not see the symbol? A crowded menu bar or a menu bar hider can cover it. Hand Over keeps working: files still arrive.")
+                .font(.callout).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(16)
+    }
+
+    private func startStep(_ n: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(n).font(.headline).foregroundStyle(.white).frame(width: 22, height: 22).background(Circle().fill(Palette.guide))
+            Text(text)
+        }
     }
 
     private var general: some View {
@@ -123,14 +146,18 @@ struct SettingsView: View {
 enum SettingsWindowController {
     private static var window: NSWindow?
 
-    static func show(model: MacModel) {
+    static func show(model: MacModel, page: SettingsPage = .general) {
         window?.close()
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = "AMS Hand Over"
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: SettingsView(model: model, close: { [weak w] in w?.close() }))
+        w.contentView = NSHostingView(rootView: SettingsView(model: model, close: { [weak w] in w?.close() }, page: page))
         w.center()
         window = w
+        NSApp.setActivationPolicy(.regular)   // a Dock icon while the window is open
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+            NSApp.setActivationPolicy(.accessory)
+        }
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
     }

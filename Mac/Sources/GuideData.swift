@@ -39,6 +39,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.3", date: "6 December 2026", sections: [
+            ("New", [
+                "A welcome window with a Start page opens once after each update: what Hand Over does and what to do if you cannot see the menu bar symbol. Before, the app opened nothing and gave no hint.",
+                "While the Hand Over window is open the app shows in the Dock; it goes back to the menu bar when the window closes.",
+            ]),
+        ]),
         Release(version: "0.2", date: "5 December 2026", sections: [
             ("New", [
                 "Files now go into a folder for each day, like Downloads/Hand Over/2026-12-05. Before, they all went into one folder.",

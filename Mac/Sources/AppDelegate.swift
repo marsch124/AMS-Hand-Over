@@ -35,6 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             b.addSubview(drop)
         }
 
+        // Once per version the welcome window opens, so the app is never an invisible icon.
+        let seenKey = "welcomeShownVersion"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        if UserDefaults.standard.string(forKey: seenKey) != ver {
+            UserDefaults.standard.set(ver, forKey: seenKey)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                if let self { SettingsWindowController.show(model: self.model, page: .start) }
+            }
+        }
+
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories([UNNotificationCategory(identifier: "received",
