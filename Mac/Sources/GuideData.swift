@@ -42,6 +42,7 @@ enum GuideData {
         Release(version: "0.3", date: "6 December 2026", sections: [
             ("New", [
                 "A welcome window with a Start page opens once after each update: what Hand Over does and what to do if you cannot see the menu bar symbol. Before, the app opened nothing and gave no hint.",
+                "The menu bar symbol now asks the Mac for a place near the right edge, so a full menu bar no longer pushes it behind the notch.",
                 "While the Hand Over window is open the app shows in the Dock; it goes back to the menu bar when the window closes.",
             ]),
         ]),

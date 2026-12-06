@@ -22,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var beat: Timer?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        let placeKey = "NSStatusItem Preferred Position handOver"
+        if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.autosaveName = "handOver"
         item.button?.image = NSImage(systemSymbolName: "tray.and.arrow.down", accessibilityDescription: "AMS Hand Over")
         let menu = NSMenu()
         menu.delegate = self

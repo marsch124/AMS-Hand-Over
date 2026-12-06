@@ -5,7 +5,7 @@ import SwiftUI
 
 enum Guide {
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3" }
-    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "3" }
+    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4" }
     static var versionLine: String { "Version \(version) (\(build))" }
 }
 
