@@ -20,7 +20,7 @@ enum MarkTool: String, CaseIterable, Identifiable {
     }
     var hint: String {
         switch self {
-        case .arrow: "Drag from the tail to the point of the arrow."
+        case .arrow: "Drag from the tail to the point. Tap an arrow to bend or move it."
         case .rectangle: "Drag from one corner to the opposite corner."
         case .line: "Drag to draw a straight line."
         case .pen: "Draw freely; the line is smoothed."
@@ -64,6 +64,8 @@ struct MarkItem: Identifiable, Equatable {
     var b: CGPoint = .zero
     var points: [CGPoint] = []
     var text: String = ""
+    /// Arrows only: how far the middle of the curve is pushed sideways, in chord lengths (0 = straight).
+    var bend: CGFloat = 0.3
 }
 
 struct MarkState: Equatable {
@@ -71,6 +73,47 @@ struct MarkState: Equatable {
     /// The part of the picture to keep, 0...1; nil keeps all.
     var crop: CGRect?
     var isEmpty: Bool { items.isEmpty && crop == nil }
+}
+
+/// Curved arrows, the same rules as the Mac (all in picture pixels).
+enum ArrowGeometry {
+    /// The control point: the middle of the chord, pushed sideways by `bend` chord lengths.
+    static func control(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint {
+        CGPoint(x: (a.x + b.x) / 2 - k * (b.y - a.y), y: (a.y + b.y) / 2 + k * (b.x - a.x))
+    }
+    /// The curve as a polyline (for tapping on it).
+    static func points(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> [CGPoint] {
+        let c = control(a, b, k)
+        return (0...24).map { i in
+            let t = CGFloat(i) / 24, u = 1 - t
+            return CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+        }
+    }
+    /// Where the handle in the middle of the curve sits.
+    static func middle(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint {
+        CGPoint(x: (a.x + b.x) / 2 - k / 2 * (b.y - a.y), y: (a.y + b.y) / 2 + k / 2 * (b.x - a.x))
+    }
+    /// The bend that puts the middle of the curve at `h`.
+    static func bend(a: CGPoint, b: CGPoint, middleAt h: CGPoint) -> CGFloat {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len2 = dx * dx + dy * dy
+        guard len2 > 1 else { return 0 }
+        let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+        return 2 * ((h.x - mx) * -dy + (h.y - my) * dx) / len2
+    }
+    /// Distance from `p` to the nearest part of the curve.
+    static func distance(from p: CGPoint, a: CGPoint, b: CGPoint, bend k: CGFloat) -> CGFloat {
+        let pts = points(a, b, k)
+        var best = CGFloat.greatestFiniteMagnitude
+        for i in 1..<pts.count {
+            let s = pts[i - 1], e = pts[i]
+            let dx = e.x - s.x, dy = e.y - s.y
+            let l2 = dx * dx + dy * dy
+            let t = l2 < 0.0001 ? 0 : min(1, max(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / l2))
+            best = min(best, hypot(p.x - (s.x + t * dx), p.y - (s.y + t * dy)))
+        }
+        return best
+    }
 }
 
 enum MarkDrawing {
@@ -109,12 +152,20 @@ enum MarkDrawing {
                 var p = Path(); p.move(to: a); p.addLine(to: b)
                 ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
             case .arrow:
-                let dx = b.x - a.x, dy = b.y - a.y
+                let c = ArrowGeometry.control(a, b, it.bend)
+                // The head points along the end of the curve (from the control point to the tip).
+                let chord = max(1, hypot(b.x - a.x, b.y - a.y))
+                let from = (abs(it.bend) < 0.0001 || hypot(c.x - b.x, c.y - b.y) < 1) ? a : c
+                let dx = b.x - from.x, dy = b.y - from.y
                 let len = max(1, hypot(dx, dy))
                 let ux = dx / len, uy = dy / len
-                let head = min(len * 0.6, max(w * 4.5, size.width * 0.035))
+                let head = min(chord * 0.6, max(w * 4.5, size.width * 0.035))
                 let base = CGPoint(x: b.x - ux * head * 0.8, y: b.y - uy * head * 0.8)
-                var shaft = Path(); shaft.move(to: a); shaft.addLine(to: base)
+                // The shaft is the same curve, ending at the middle of the head so the tip stays sharp.
+                var shaft = Path(); shaft.move(to: a)
+                shaft.addCurve(to: base,
+                               control1: CGPoint(x: a.x + (c.x - a.x) * 2 / 3, y: a.y + (c.y - a.y) * 2 / 3),
+                               control2: CGPoint(x: base.x + (c.x - base.x) * 2 / 3, y: base.y + (c.y - base.y) * 2 / 3))
                 ctx.stroke(shaft, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
                 let nx = -uy, ny = ux
                 var tri = Path()

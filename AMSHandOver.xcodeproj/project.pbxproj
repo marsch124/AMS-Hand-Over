@@ -15,6 +15,7 @@
 		0B0A29F5FB4C089E8F06C02C /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28019C7444E89FA627DA8C06 /* Editor.swift */; };
 		0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8285BA7F7E607FE421AD2741 /* GuideData.swift */; };
 		117E274E82A4D43C596633A2 /* AMSHandOverShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D8B69D3D3EFA8F36F0598D50 /* AMSHandOverShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		14B6C59DF6D69238A783A21D /* MarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */; };
 		1A82C83ECF1C7CCE7F4B9B62 /* guide-window-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 2310A65C5E84B1DC24F8BC3B /* guide-window-day.png */; };
 		1ED1D1BF31F95AE5F4DC2718 /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		20502ED59CC1D4D289E4FEDA /* QuickMarkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5678A3DBC15A0E9BCF5D6133 /* QuickMarkCore */; };
@@ -28,6 +29,7 @@
 		39E639C74C4C6AC12DABAD5A /* EditorToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100353B879E0256039A1197B /* EditorToolbar.swift */; };
 		3A6A1D958C5C6B34A36EBFD8 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F610E6A079F77FD13231805 /* Palette.swift */; };
 		3B241DD4F59E4003A606546C /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
+		3CE5EED6F7C8673044B8B5B7 /* MarkModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3684B85119221407BE45B7 /* MarkModel.swift */; };
 		4AF28FAC92C4D05AB99D5797 /* HandOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4E93DFE3EA9DB1631877EE1D /* HandOverCore */; };
 		4B805B0B3B631E6C4A7CF50C /* Screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE967F7504765B0D99D2EE7 /* Screenshots.swift */; };
 		567025948DD8C81C7FCEEE9B /* guide-keys-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7F1B595B43F07FE0AC99367C /* guide-keys-night.png */; };
@@ -43,9 +45,11 @@
 		9193C3995D5F942898918AA7 /* guide-text-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D2F811F66E3C8C68A10445C /* guide-text-day.png */; };
 		9251A88973C14F8BFE7AADDB /* Recents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4AB93A3B07DE9CABE4FE12 /* Recents.swift */; };
 		977DC6363916B35789373AD4 /* guide-keys-day.png in Resources */ = {isa = PBXBuildFile; fileRef = EB41DD9B7EDF43B5620F3A53 /* guide-keys-day.png */; };
+		97E5D7470ACD7C61112ABCAB /* MarkTouchLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */; };
 		98A967D04F97EAEF4DD5F2BF /* Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01788FC37CBCC3AC48CE7B96 /* Marks.swift */; };
 		99F17E9B5C75061838D9E9C3 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743CE766B4A7E577EA65F67C /* AppSettings.swift */; };
 		9D462FDBA4E8048DB3D5F4F6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62115872E1F519B93F1ABD96 /* AppDelegate.swift */; };
+		A84C02FB90C4342B3CDEA50B /* MarkTouchLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */; };
 		ACBE3B295E5826A7002136DF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 07E59F076DEF04CCCDFB2763 /* Assets.xcassets */; };
 		B9AE2B8FEF790AE2669CDFD5 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F610E6A079F77FD13231805 /* Palette.swift */; };
 		BDAAAA6F01B1510E842D3FF6 /* guide-capture-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 62EBA2BDC3D0C75CDE6FFB37 /* guide-capture-night.png */; };
@@ -134,6 +138,7 @@
 		CE2E74EF36CEFC7DBD23815B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AMSHandOverApp.swift; sourceTree = "<group>"; };
 		D8B69D3D3EFA8F36F0598D50 /* AMSHandOverShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AMSHandOverShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkTouchLayer.swift; sourceTree = "<group>"; };
 		DC6A00AD4C97F769E01A735D /* guide-capture-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-capture-day.png"; sourceTree = "<group>"; };
 		DCFC8CA03AA06BF5AB3898D2 /* Watcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Watcher.swift; sourceTree = "<group>"; };
 		DE3ED975837C4E4B35EA5F38 /* QMPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QMPalette.swift; sourceTree = "<group>"; };
@@ -292,6 +297,7 @@
 				A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */,
 				BF8080719D1EC6EBA1A0C599 /* GuideData.swift */,
 				BB3684B85119221407BE45B7 /* MarkModel.swift */,
+				DAA129D261F08E8D66B1BC7A /* MarkTouchLayer.swift */,
 				8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */,
 				1875F35981620D3E3032CF9F /* PhoneModel.swift */,
 				DFE967F7504765B0D99D2EE7 /* Screenshots.swift */,
@@ -483,6 +489,7 @@
 				26E1C80B5D27849CB11A4F3B /* Guide.swift in Sources */,
 				2AD871AB6B2E180A311DCFBD /* GuideData.swift in Sources */,
 				FD82A7D31CBDC79FA2A2535E /* MarkModel.swift in Sources */,
+				A84C02FB90C4342B3CDEA50B /* MarkTouchLayer.swift in Sources */,
 				DA515CEFA297C96F3D84F98C /* MarkView.swift in Sources */,
 				01B9816E42DC4FBD3EB555E4 /* Palette.swift in Sources */,
 				E43D000B8E7326BCE6AD07D9 /* PhoneModel.swift in Sources */,
@@ -495,6 +502,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3CE5EED6F7C8673044B8B5B7 /* MarkModel.swift in Sources */,
+				97E5D7470ACD7C61112ABCAB /* MarkTouchLayer.swift in Sources */,
+				14B6C59DF6D69238A783A21D /* MarkView.swift in Sources */,
 				3A6A1D958C5C6B34A36EBFD8 /* Palette.swift in Sources */,
 				1ED1D1BF31F95AE5F4DC2718 /* ScreenshotGuess.swift in Sources */,
 				C6AB81B3744937E262E1C953 /* ShareViewController.swift in Sources */,

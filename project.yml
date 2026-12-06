@@ -42,6 +42,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSPhotoLibraryUsageDescription: "Hand Over shows your last five screenshots so you can send them with one tap, and sends the pictures you pick."
+        NSPhotoLibraryAddUsageDescription: "Hand Over saves pictures the Mac sends to Photos."
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         LSApplicationCategoryType: public.app-category.utilities
@@ -77,6 +78,9 @@ targets:
       - Share
       - Shared/ScreenshotGuess.swift
       - Shared/Palette.swift
+      - iOS/Sources/MarkView.swift
+      - iOS/Sources/MarkModel.swift
+      - iOS/Sources/MarkTouchLayer.swift
     info:
       path: Share/Info.plist
       properties:
