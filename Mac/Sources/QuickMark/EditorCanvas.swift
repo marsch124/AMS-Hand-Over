@@ -19,6 +19,7 @@ enum HandleKind: Equatable {
     case box(CropHandle)
     case rotate
     case scale
+    case bend
 }
 
 private enum Drag {
@@ -27,6 +28,8 @@ private enum Drag {
     case cropHandle(CropHandle)
     case cropNew
     case draw
+    case pan(from: CGPoint, pan: CGPoint)
+    case zoomFrame
 }
 
 final class EditorCanvas: NSView, NSTextViewDelegate {
@@ -34,6 +37,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     let state: EditorState
     private var draft: Mark?
     private var cropDraft: CGRect?
+    private var zoomDraft: CGRect?
+    /// The view: 1 = the whole picture; more = zoomed in, with `pan` the shift in view points.
+    private(set) var zoom: CGFloat = 1
+    private(set) var pan: CGPoint = .zero
+    private var spaceDown = false
     private var drag: Drag?
     private var didCheckpoint = false
     private var start: CGPoint = .zero
@@ -60,6 +68,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         switch state.tool {
         case .text: addCursorRect(bounds, cursor: .iBeam)
         case .select: addCursorRect(bounds, cursor: .arrow)
+        case .pan: addCursorRect(bounds, cursor: .openHand)
+        case .zoom: addCursorRect(bounds, cursor: .crosshair)
         default: addCursorRect(bounds, cursor: .crosshair)
         }
     }
@@ -67,6 +77,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     // MARK: Drawing
 
     override func draw(_ dirtyRect: NSRect) {
+        NSGraphicsContext.saveGraphicsState()
+        let move = NSAffineTransform(); move.translateX(by: pan.x, yBy: pan.y); move.scale(by: zoom); move.concat()
         NSImage(cgImage: base, size: bounds.size).draw(in: bounds, from: .zero, operation: .copy, fraction: 1,
                                                        respectFlipped: true, hints: nil)
         MarkDrawing.draw(state.marks + (draft.map { [$0] } ?? []))
@@ -79,12 +91,28 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         }
         drawCrop()
         if let m = state.selectedMark, state.tool == .select { drawSelection(m) }
+        if let z = zoomDraft {
+            NSColor.systemBlue.setStroke()
+            let zp = NSBezierPath(rect: z); zp.lineWidth = 1 / zoom; zp.setLineDash([4 / zoom, 3 / zoom], count: 2, phase: 0); zp.stroke()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        if zoom > 1.001 { drawZoomBadge() }
         // A thin blue edge shows where the area ends (not part of the picture).
         NSColor.systemBlue.setStroke()
         let edge = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
         edge.lineWidth = 1
         edge.stroke()
         if let t = tick { drawTick(t) }
+    }
+
+    private func drawZoomBadge() {
+        let text = "\(Int((zoom * 100).rounded()))%  \u{00B7}  \u{2318}0 shows all" as NSString
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white]
+        let size = text.size(withAttributes: attrs)
+        let r = CGRect(x: 8, y: bounds.height - size.height - 14, width: size.width + 12, height: size.height + 4)
+        NSColor.black.withAlphaComponent(0.65).setFill()
+        NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
+        text.draw(at: CGPoint(x: r.minX + 6, y: r.minY + 2), withAttributes: attrs)
     }
 
     private func drawCrop() {
@@ -106,15 +134,17 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
 
     private func drawSquare(at p: CGPoint, colour: NSColor) {
-        let r = CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)
+        let h = 4 / zoom
+        let r = CGRect(x: p.x - h, y: p.y - h, width: h * 2, height: h * 2)
         NSColor.white.setFill(); NSBezierPath(rect: r).fill()
-        colour.setStroke(); let b = NSBezierPath(rect: r); b.lineWidth = 1.5; b.stroke()
+        colour.setStroke(); let b = NSBezierPath(rect: r); b.lineWidth = 1.5 / zoom; b.stroke()
     }
 
     private func drawCircle(at p: CGPoint, colour: NSColor) {
-        let r = CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)
+        let h = 5 / zoom
+        let r = CGRect(x: p.x - h, y: p.y - h, width: h * 2, height: h * 2)
         NSColor.white.setFill(); NSBezierPath(ovalIn: r).fill()
-        colour.setStroke(); let b = NSBezierPath(ovalIn: r); b.lineWidth = 1.5; b.stroke()
+        colour.setStroke(); let b = NSBezierPath(ovalIn: r); b.lineWidth = 1.5 / zoom; b.stroke()
     }
 
     private func drawSelection(_ m: Mark) {
@@ -134,7 +164,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         for (kind, p) in handles(of: m) {
             switch kind {
             case .box: drawSquare(at: p, colour: blue)
-            default: drawCircle(at: p, colour: kind == .rotate ? NSColor.systemGreen : blue)
+            default: drawCircle(at: p, colour: kind == .rotate ? NSColor.systemGreen : kind == .bend ? NSColor.systemOrange : blue)
             }
         }
     }
@@ -185,7 +215,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     func handles(of m: Mark) -> [(HandleKind, CGPoint)] {
         switch m.kind {
-        case .arrow(let a, let b), .line(let a, let b, _, _): return [(.end(0), a), (.end(1), b)]
+        case .arrow(let a, let b, let k): return [(.end(0), a), (.end(1), b), (.bend, Mark.curveMiddle(a, b, k))]
+        case .line(let a, let b, _, _): return [(.end(0), a), (.end(1), b)]
         case .rect(let r, _, _):
             var out: [(HandleKind, CGPoint)] = CropHandle.allCases.map { (.box($0), turn(handlePoint($0, in: r), m)) }
             out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m)))
@@ -199,14 +230,14 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
 
     private func handle(at p: CGPoint, of m: Mark) -> HandleKind? {
-        handles(of: m).first { hypot($0.1.x - p.x, $0.1.y - p.y) <= 8 }?.0
+        handles(of: m).first { hypot($0.1.x - p.x, $0.1.y - p.y) <= 8 / zoom }?.0
     }
 
     private func cropHandle(at p: CGPoint) -> CropHandle? {
         let c = cropFrame
-        if let h = CropHandle.allCases.first(where: { let q = handlePoint($0, in: c); return hypot(q.x - p.x, q.y - p.y) <= 8 }) { return h }
+        if let h = CropHandle.allCases.first(where: { let q = handlePoint($0, in: c); return hypot(q.x - p.x, q.y - p.y) <= 8 / zoom }) { return h }
         // The picture's own edges can be dragged too.
-        let t: CGFloat = 5
+        let t: CGFloat = 5 / zoom
         guard c.insetBy(dx: -t, dy: -t).contains(p) else { return nil }
         let l = abs(p.x - c.minX) <= t, r = abs(p.x - c.maxX) <= t, tp = abs(p.y - c.minY) <= t, bt = abs(p.y - c.maxY) <= t
         if l && tp { return .topLeft }; if r && tp { return .topRight }; if l && bt { return .bottomLeft }; if r && bt { return .bottomRight }
@@ -219,15 +250,23 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         if isEditingText { commitText(); return }   // a click outside commits
-        let p = convert(event.locationInWindow, from: nil)
+        if state.tool == .text, zoom != 1 { resetView() }   // text is typed on the whole picture
+        let p = viewPoint(event)
         start = p
         didCheckpoint = false
+        if spaceDown || state.tool == .pan {
+            drag = .pan(from: convert(event.locationInWindow, from: nil), pan: pan)
+            NSCursor.closedHand.set()
+            return
+        }
         switch state.tool {
+        case .pan: break
+        case .zoom: drag = .zoomFrame
         case .select:
             if let m = state.selectedMark, let h = handle(at: p, of: m) {
                 drag = .handle(h, original: m, anchorStart: p); return
             }
-            if let m = state.marks.last(where: { $0.hit(p) }) {
+            if let m = state.marks.last(where: { $0.hit(p, tolerance: 5 / zoom) }) {
                 state.selection = m.id
                 drag = .move(start: p, original: m)
             } else if let h = cropHandle(at: p), state.tool == .select {
@@ -253,7 +292,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     private func makeDraft(from a: CGPoint, to b: CGPoint) -> Mark {
         let w = CGFloat(state.thickness.points), c = state.colour.ns
         switch state.tool {
-        case .arrow: return Mark(kind: .arrow(a, b), colour: c, width: w)
+        case .arrow: return Mark(kind: .arrow(a, b, bend: 0.3), colour: c, width: w)
         case .line: return Mark(kind: .line(a, b, dashed: state.lineDashed, cap: state.lineCap), colour: c, width: w)
         case .rectangle:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
@@ -267,10 +306,16 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
+        let p = viewPoint(event)
         guard let drag else { return }
         func once() { if !didCheckpoint { state.checkpoint(); didCheckpoint = true } }
         switch drag {
+        case .pan(let from, let startPan):
+            let q = convert(event.locationInWindow, from: nil)
+            pan = CGPoint(x: startPan.x + q.x - from.x, y: startPan.y + q.y - from.y)
+            clampPan()
+        case .zoomFrame:
+            zoomDraft = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y))
         case .draw:
             draft = state.tool == .pen ? makeDraft(from: start, to: p) : makeDraft(from: start, to: p)
         case .move(let s, let original):
@@ -292,9 +337,12 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { drag = nil; draft = nil; cropDraft = nil; needsDisplay = true }
-        let p = convert(event.locationInWindow, from: nil)
+        defer { drag = nil; draft = nil; cropDraft = nil; zoomDraft = nil; needsDisplay = true; window?.invalidateCursorRects(for: self) }
+        let p = viewPoint(event)
         switch drag {
+        case .zoomFrame?:
+            if let z = zoomDraft, z.width > 8, z.height > 8 { zoomTo(z) }
+            else { setZoom(event.modifierFlags.contains(.option) ? zoom / 2 : zoom * 2, about: convert(event.locationInWindow, from: nil)) }
         case .draw?:
             guard let d = draft else { return }
             if state.tool == .pen {
@@ -317,7 +365,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     private func applyHandle(_ h: HandleKind, to original: Mark, at p: CGPoint) -> Mark {
         var m = original
         switch (h, original.kind) {
-        case (.end(let i), .arrow(let a, let b)): m.kind = i == 0 ? .arrow(p, b) : .arrow(a, p)
+        case (.end(let i), .arrow(let a, let b, let k)): m.kind = i == 0 ? .arrow(p, b, bend: k) : .arrow(a, p, bend: k)
+        case (.bend, .arrow(let a, let b, _)): m.kind = .arrow(a, b, bend: Mark.bend(a: a, b: b, middleAt: p))
         case (.end(let i), .line(let a, let b, let d, let c)): m.kind = i == 0 ? .line(p, b, dashed: d, cap: c) : .line(a, p, dashed: d, cap: c)
         case (.rotate, _):
             let c = original.centre
@@ -429,6 +478,70 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         needsDisplay = true
     }
 
+    // MARK: Zoom and pan
+
+    /// A mouse position on the picture itself (the view's zoom and shift taken away).
+    private func viewPoint(_ event: NSEvent) -> CGPoint {
+        let q = convert(event.locationInWindow, from: nil)
+        return CGPoint(x: (q.x - pan.x) / zoom, y: (q.y - pan.y) / zoom)
+    }
+
+    private func clampPan() {
+        pan.x = min(0, max(bounds.width * (1 - zoom), pan.x))
+        pan.y = min(0, max(bounds.height * (1 - zoom), pan.y))
+    }
+
+    func resetView() { zoom = 1; pan = .zero; needsDisplay = true; window?.invalidateCursorRects(for: self) }
+
+    /// Zooms to `z` (1 to 16 times), keeping the spot under `anchor` (view points) where it is.
+    func setZoom(_ z: CGFloat, about anchor: CGPoint? = nil) {
+        if isEditingText { commitText() }
+        let a = anchor ?? CGPoint(x: bounds.midX, y: bounds.midY)
+        let content = CGPoint(x: (a.x - pan.x) / zoom, y: (a.y - pan.y) / zoom)
+        zoom = min(16, max(1, z))
+        pan = CGPoint(x: a.x - content.x * zoom, y: a.y - content.y * zoom)
+        clampPan()
+        needsDisplay = true
+        window?.invalidateCursorRects(for: self)
+    }
+
+    /// Zooms so that `r` (picture points) fills the view.
+    private func zoomTo(_ r: CGRect) {
+        let z = min(16, max(1, min(bounds.width / r.width, bounds.height / r.height)))
+        zoom = z
+        pan = CGPoint(x: -r.midX * z + bounds.width / 2, y: -r.midY * z + bounds.height / 2)
+        clampPan()
+    }
+
+    override func magnify(with event: NSEvent) {
+        setZoom(zoom * (1 + event.magnification), about: convert(event.locationInWindow, from: nil))
+    }
+
+    /// Two fingers (or the wheel) move the picture when it is zoomed in; ⌘ or ⌥ with the wheel zooms.
+    override func scrollWheel(with event: NSEvent) {
+        if event.modifierFlags.contains(.command) || event.modifierFlags.contains(.option) {
+            setZoom(zoom * (1 + event.scrollingDeltaY * 0.01), about: convert(event.locationInWindow, from: nil))
+        } else if zoom > 1 {
+            pan.x += event.scrollingDeltaX; pan.y += event.scrollingDeltaY
+            clampPan(); needsDisplay = true
+        }
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection([.command, .control, .option]) == .command, !isEditingText else { return super.performKeyEquivalent(with: event) }
+        switch event.charactersIgnoringModifiers {
+        case "=", "+": setZoom(zoom * 1.5); return true
+        case "-": setZoom(zoom / 1.5); return true
+        case "0": resetView(); return true
+        default: return super.performKeyEquivalent(with: event)
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if event.keyCode == 49 { spaceDown = false; return }
+        super.keyUp(with: event)
+    }
+
     // MARK: Undo and keys
 
     func undoLast() {
@@ -449,6 +562,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     override func keyDown(with event: NSEvent) {
         let mods = event.modifierFlags.intersection([.command, .control, .option])
         if event.keyCode == 53 { escape(); return }
+        if event.keyCode == 49, mods.isEmpty { spaceDown = true; return }   // Space + drag moves the picture
         if event.keyCode == 36 || event.keyCode == 76 { state.onDone(); return }
         if mods.isEmpty, event.keyCode == 51 || event.keyCode == 117 { state.removeSelected(); return }
         if mods.isEmpty, [123, 124, 125, 126].contains(event.keyCode), let sel = state.selectedMark {
@@ -459,8 +573,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             return
         }
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
-            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select]
+            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom]
             if let t = map[c] { state.select(t); return }
+            if c == "+" || c == "=" { setZoom(zoom * 1.5); return }
+            if c == "-" { setZoom(zoom / 1.5); return }
+            if c == "0" { resetView(); return }
         }
         super.keyDown(with: event)
     }

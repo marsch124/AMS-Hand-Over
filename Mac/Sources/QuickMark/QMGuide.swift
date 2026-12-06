@@ -56,6 +56,16 @@ enum QMGuideData {
             "Delete removes the mark; a colour in the bar changes it.",
             "Crop (C), or drag the picture's edges inward; ⌘Z undoes, ⇧⌘Z redoes.",
         ]),
+        QMGuidePart(title: "Zoom and pan", symbol: "plus.magnifyingglass", colour: QMPalette.news, picture: "guide-zoom", lines: [
+            "Zoom (Z): click to zoom in, Option-click out, drag a frame to zoom to it; pinch, \u{2318}+ and \u{2318}\u{2212} work in every tool.",
+            "Pan (H): drag the picture; or hold Space and drag, or use two fingers.",
+            "\u{2318}0 shows the whole picture again; the grey badge shows the zoom.",
+        ]),
+        QMGuidePart(title: "Curved arrow", symbol: "arrow.up.right", colour: QMPalette.arrow, picture: "guide-curve", lines: [
+            "Every arrow is a curve: draw it, then select it.",
+            "Drag the orange handle in the middle to bend it more, the other way, or flat.",
+            "The blue handles at the ends move the tail and the tip.",
+        ]),
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
             "Press ⌃ ⌥ T and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
@@ -77,6 +87,7 @@ enum QMGuideData {
         QMGuideSign(sample: .symbol("arrow.up.right", QMPalette.arrow), meaning: "A tool's own colour: Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo. Its marks start in that colour."),
         QMGuideSign(sample: .ring(.primary), meaning: "A ring round a colour: the colour used for the next mark (or the selected mark)."),
         QMGuideSign(sample: .frame(.blue), meaning: "A dashed blue frame with handles: the selected mark."),
+        QMGuideSign(sample: .ring(.orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),

@@ -3,11 +3,12 @@ import SwiftUI
 import QuickMarkCore
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, arrow, rectangle, line, pen, text, counter, crop
+    case select, pan, zoom, arrow, rectangle, line, pen, text, counter, crop
     var id: String { rawValue }
     var title: String {
         switch self {
         case .select: return "Select"
+        case .pan: return "Pan"
         default: return rawValue.capitalized
         }
     }
@@ -15,6 +16,8 @@ enum Tool: String, CaseIterable, Identifiable {
     var key: String {
         switch self {
         case .select: return "V"
+        case .pan: return "H"
+        case .zoom: return "Z"
         case .arrow: return "A"
         case .rectangle: return "R"
         case .line: return "L"
@@ -27,6 +30,8 @@ enum Tool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .select: return "cursorarrow"
+        case .pan: return "hand.draw"
+        case .zoom: return "plus.magnifyingglass"
         case .arrow: return "arrow.up.right"
         case .rectangle: return "rectangle"
         case .line: return "line.diagonal"
@@ -37,7 +42,7 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
     /// Tools that draw a mark have a colour of their own.
-    var hasColour: Bool { self != .select && self != .crop }
+    var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom }
     var hasThickness: Bool { [.arrow, .rectangle, .line, .pen].contains(self) }
     var defaultColour: MarkColour {
         switch self {
@@ -60,6 +65,8 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return QMPalette.counter
         case .crop: return QMPalette.crop
         case .select: return Color.primary
+        case .pan: return QMPalette.guide
+        case .zoom: return QMPalette.news
         }
     }
 }
@@ -67,7 +74,8 @@ enum Tool: String, CaseIterable, Identifiable {
 /// One thing drawn on the picture. Positions are in points from the top left of the picture.
 struct Mark: Identifiable {
     enum Kind {
-        case arrow(CGPoint, CGPoint)
+        /// A curved arrow: `bend` is how far the middle of the curve is pushed sideways (0 = straight), in chord lengths.
+        case arrow(CGPoint, CGPoint, bend: CGFloat)
         case rect(CGRect, filled: Bool, rounded: Bool)
         case line(CGPoint, CGPoint, dashed: Bool, cap: LineCap)
         case pen([CGPoint])
@@ -96,7 +104,10 @@ struct Mark: Identifiable {
     /// The frame before turning. Pen and lines: the box round the points.
     var frame: CGRect {
         switch kind {
-        case .arrow(let a, let b), .line(let a, let b, _, _):
+        case .arrow(let a, let b, let k):
+            let pts = Self.curvePoints(a, b, k)
+            return Self.box(pts)
+        case .line(let a, let b, _, _):
             return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
         case .rect(let r, _, _): return r
         case .pen(let pts):
@@ -118,7 +129,7 @@ struct Mark: Identifiable {
         var m = self
         func mv(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + d.width, y: p.y + d.height) }
         switch kind {
-        case .arrow(let a, let b): m.kind = .arrow(mv(a), mv(b))
+        case .arrow(let a, let b, let k): m.kind = .arrow(mv(a), mv(b), bend: k)
         case .rect(let r, let f, let ro): m.kind = .rect(r.offsetBy(dx: d.width, dy: d.height), filled: f, rounded: ro)
         case .line(let a, let b, let da, let c): m.kind = .line(mv(a), mv(b), dashed: da, cap: c)
         case .pen(let pts): m.kind = .pen(pts.map(mv))
@@ -126,6 +137,40 @@ struct Mark: Identifiable {
         case .counter(let c, let l, let r): m.kind = .counter(centre: mv(c), label: l, radius: r)
         }
         return m
+    }
+
+
+    // MARK: Curved arrows
+
+    /// The control point of the curve: the middle of the chord, pushed sideways by `bend` chord lengths.
+    static func curveControl(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint {
+        CGPoint(x: (a.x + b.x) / 2 - k * (b.y - a.y), y: (a.y + b.y) / 2 + k * (b.x - a.x))
+    }
+    /// The curve sampled as a polyline (for the frame and for clicking).
+    static func curvePoints(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> [CGPoint] {
+        let c = curveControl(a, b, k)
+        return (0...24).map { i in
+            let t = CGFloat(i) / 24, u = 1 - t
+            return CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+        }
+    }
+    /// Where the handle in the middle of the curve sits.
+    static func curveMiddle(_ a: CGPoint, _ b: CGPoint, _ k: CGFloat) -> CGPoint {
+        CGPoint(x: (a.x + b.x) / 2 - k / 2 * (b.y - a.y), y: (a.y + b.y) / 2 + k / 2 * (b.x - a.x))
+    }
+    /// The bend that puts the middle of the curve at `h`.
+    static func bend(a: CGPoint, b: CGPoint, middleAt h: CGPoint) -> CGFloat {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len2 = dx * dx + dy * dy
+        guard len2 > 1 else { return 0 }
+        let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+        return 2 * ((h.x - mx) * -dy + (h.y - my) * dx) / len2
+    }
+    static func box(_ pts: [CGPoint]) -> CGRect {
+        guard let f = pts.first else { return .zero }
+        var minX = f.x, maxX = f.x, minY = f.y, maxY = f.y
+        for p in pts { minX = min(minX, p.x); maxX = max(maxX, p.x); minY = min(minY, p.y); maxY = max(maxY, p.y) }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
     // MARK: Clicking
@@ -141,7 +186,11 @@ struct Mark: Identifiable {
             Geometry.distance(from: mp, toSegment: MarkPoint(Double(a.x), Double(a.y)), MarkPoint(Double(b.x), Double(b.y))) <= Double(t + width / 2)
         }
         switch kind {
-        case .arrow(let a, let b), .line(let a, let b, _, _): return near(a, b)
+        case .arrow(let a, let b, let k):
+            let pts = Self.curvePoints(a, b, k)
+            for i in 1..<pts.count where near(pts[i - 1], pts[i]) { return true }
+            return false
+        case .line(let a, let b, _, _): return near(a, b)
         case .rect(let r, let filled, _):
             if filled { return r.insetBy(dx: -t, dy: -t).contains(p) }
             return r.insetBy(dx: -(t + width / 2), dy: -(t + width / 2)).contains(p) && !r.insetBy(dx: t + width / 2, dy: t + width / 2).contains(p)
@@ -217,20 +266,27 @@ enum MarkDrawing {
                 if filled { mark.colour.withAlphaComponent(0.25).setFill(); p.fill() }
                 p.lineWidth = w
                 p.stroke()
-            case .arrow(let a, let b):
+            case .arrow(let a, let b, let k):
+                let c = Mark.curveControl(a, b, k)
+                func curve(to e: CGPoint, in line: NSBezierPath) {
+                    line.curve(to: e, controlPoint1: CGPoint(x: a.x + (c.x - a.x) * 2 / 3, y: a.y + (c.y - a.y) * 2 / 3),
+                               controlPoint2: CGPoint(x: e.x + (c.x - e.x) * 2 / 3, y: e.y + (c.y - e.y) * 2 / 3))
+                }
                 let line = NSBezierPath()
                 line.lineWidth = w; line.lineCapStyle = .round; line.lineJoinStyle = .round
                 line.move(to: a)
-                if let (l, r) = Geometry.arrowHead(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)), strokeWidth: Double(w)) {
+                // The head points along the end of the curve (from the control point to the tip).
+                let from = (abs(k) < 0.0001 || hypot(c.x - b.x, c.y - b.y) < 1) ? a : c
+                if let (l, r) = Geometry.arrowHead(from: MarkPoint(Double(from.x), Double(from.y)), to: MarkPoint(Double(b.x), Double(b.y)), strokeWidth: Double(w)) {
                     // The shaft stops at the middle of the head so the tip stays sharp.
-                    line.line(to: CGPoint(x: (l.x + r.x) / 2, y: (l.y + r.y) / 2))
+                    curve(to: CGPoint(x: (l.x + r.x) / 2, y: (l.y + r.y) / 2), in: line)
                     line.stroke()
                     let head = NSBezierPath()
                     head.move(to: b)
                     head.line(to: CGPoint(x: l.x, y: l.y)); head.line(to: CGPoint(x: r.x, y: r.y)); head.close()
                     head.lineWidth = w * 0.5; head.lineJoinStyle = .round
                     head.fill(); head.stroke()
-                } else { line.line(to: b); line.stroke() }
+                } else { curve(to: b, in: line); line.stroke() }
             case .line(let a, let b, let dashed, let cap):
                 strokeLine(a, b, width: w, dashed: dashed)
                 drawCap(cap, end: b, other: a, width: w)

@@ -44,6 +44,8 @@ enum GuideData {
                 "AMS Quick Mark is now part of AMS Hand Over. One Mac app, one menu bar symbol: take a screenshot of an area, a window or the whole screen, mark it with Arrow, Rectangle, Line, Pen, Text, Counter and Crop, then Copy, Save, drag it out or Send to iPhone.",
                 "Send to iPhone in the marking window now goes straight from the same app. Before, Quick Mark had to hand the picture to a second app, AMS Hand Over Mac.",
                 "The menu has the screenshot choices at the top (area, window, full screen, read text, repeat last area, open a picture, recent pictures); Settings has two new pages, Quick Mark and Keys.",
+                "The Arrow is now always curved. Select it and drag the orange handle in the middle to bend it, or onto the straight line to flatten it. Before, arrows were straight only.",
+                "New tools Pan (H) and Zoom (Z) next to Select. Zoom: click to zoom in, Option-click to zoom out, drag a frame to zoom to it; pinch, \u{2318}+ and \u{2318}\u{2212} also zoom, \u{2318}0 shows the whole picture. Pan: drag the picture, or hold Space and drag with any tool, or use two fingers. Select still moves, resizes and turns marks.",
                 "The keys are the same as before: \u{2303}\u{2325}Q area, W window, F full screen, T read text, R repeat.",
             ]),
             ("Changed", [

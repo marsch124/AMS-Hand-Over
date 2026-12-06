@@ -173,3 +173,8 @@ Quick Mark's windows (overlay edges, window pick frame, Copy button, "Drag pictu
 ### QM 11. Not in 0.4
 
 Double-click to edit a text again; turning a pen stroke or a counter; a Windows or iPhone version; GIF or video; uploading. The separate AMS Quick Mark app is retired.
+
+### QM 12. Curved arrow, Pan and Zoom (0.4)
+- **Arrow** is always a curve: a quadratic curve from tail to tip, `bend` = how far the middle is pushed sideways in chord lengths (new arrows start at 0.3; 0 is straight). The head follows the end of the curve. Selected: blue end handles, an **orange round handle** in the middle of the curve; dragging it sets the bend (it keeps its shape when an end moves). Clicking an arrow hits the curve, not the chord.
+- **Pan (H)** and **Zoom (Z)** are tools next to Select. Zoom: click = in x2, Option-click = out, drag a frame = zoom to it. Range 1x to 16x; the picture always fills the window. Pinch, two-finger scroll (pans when zoomed in), Option/Command + wheel (zoom), Command + and Command - and +/- keys zoom in every tool; Command 0 or 0 shows all. Space + drag pans with any tool. Handles and click tolerances keep their size on screen. A grey badge bottom left shows the zoom. The Text tool first returns to the whole picture. Copy, Save and Send always use the whole marked picture, never the zoomed view.
+- Select still selects, moves (drag or arrow keys), resizes and turns marks.
