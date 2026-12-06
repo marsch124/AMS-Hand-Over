@@ -1,0 +1,64 @@
+import Foundation
+
+/// The languages the user can pick for reading text out of a picture.
+public enum TextLanguage: String, CaseIterable {
+    case automatic, english, swedish, german
+    public var title: String { switch self { case .automatic: return "Automatic"; case .english: return "English"; case .swedish: return "Swedish"; case .german: return "German" } }
+    /// The language code for Apple's text reader.
+    public var code: String? {
+        switch self { case .automatic: return nil; case .english: return "en-US"; case .swedish: return "sv-SE"; case .german: return "de-DE" }
+    }
+}
+
+public enum TextCaptureRule {
+    /// The language list given to the text reader. Automatic (or a language this Mac's reader does not know) → empty list,
+    /// which means "work it out from the picture".
+    public static func recognitionLanguages(_ choice: TextLanguage, supported: [String]) -> [String] {
+        guard let code = choice.code, supported.contains(code) else { return [] }
+        return [code]
+    }
+
+    /// Translation goes to English, unless the text already is English: then to Swedish.
+    public static func translationTarget(detected: String?) -> String {
+        (detected ?? "").hasPrefix("en") ? "sv" : "en"
+    }
+}
+
+/// The five things a key can start. Raw values are the names stored in the settings.
+public enum CaptureAction: String, CaseIterable {
+    case area, window, fullScreen, text, repeatArea
+    public var title: String {
+        switch self {
+        case .area: return "Capture area"
+        case .window: return "Capture window"
+        case .fullScreen: return "Capture full screen"
+        case .text: return "Text capture"
+        case .repeatArea: return "Repeat last area"
+        }
+    }
+}
+
+/// A key and its modifiers. `modifiers` is a small bit set of our own: 1 control, 2 option, 4 command, 8 shift.
+public struct KeyCombo: Equatable, Hashable {
+    public static let control = 1, option = 2, command = 4, shift = 8
+    public var keyCode: Int
+    public var modifiers: Int
+    public init(keyCode: Int, modifiers: Int) { self.keyCode = keyCode; self.modifiers = modifiers }
+    /// A global key needs ⌃, ⌥ or ⌘ so it cannot steal ordinary typing.
+    public var isUsable: Bool { modifiers & (KeyCombo.control | KeyCombo.option | KeyCombo.command) != 0 }
+}
+
+public enum KeyRule {
+    public static let defaults: [CaptureAction: KeyCombo] = [
+        .area: KeyCombo(keyCode: 12, modifiers: 3),        // ⌃⌥Q
+        .window: KeyCombo(keyCode: 13, modifiers: 3),      // ⌃⌥W
+        .fullScreen: KeyCombo(keyCode: 3, modifiers: 3),   // ⌃⌥F
+        .text: KeyCombo(keyCode: 17, modifiers: 3),        // ⌃⌥T
+        .repeatArea: KeyCombo(keyCode: 15, modifiers: 3),  // ⌃⌥R
+    ]
+
+    /// The action that already uses `combo` (other than `action`), if any.
+    public static func conflict(_ combo: KeyCombo, for action: CaptureAction, in all: [CaptureAction: KeyCombo]) -> CaptureAction? {
+        CaptureAction.allCases.first { $0 != action && all[$0] == combo }
+    }
+}

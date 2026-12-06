@@ -1,0 +1,62 @@
+import XCTest
+@testable import QuickMarkCore
+
+final class RulesTests: XCTestCase {
+    /// 1, 2, 3 in order; ⌘Z (restoring the saved copy) steps the next number back; letters and a changed start work.
+    func testCounterNumberingAndUndo() {
+        var c = CounterSequence()
+        XCTAssertEqual([c.take(), c.take(), c.take()], ["1", "2", "3"])
+        let before = c
+        XCTAssertEqual(c.take(), "4")
+        c = before   // undo
+        XCTAssertEqual(c.take(), "4")
+        var l = CounterSequence(style: .letters, start: 25)
+        XCTAssertEqual([l.take(), l.take(), l.take()], ["Y", "Z", "AA"])
+        c.setStart(10)
+        XCTAssertEqual(c.take(), "10")
+    }
+
+    /// Dot: a circle of 1.5 × the width on the end. Bar: square to the line, 4 × the width long, centred on the end.
+    func testLineCapGeometry() {
+        let dot = Geometry.capShape(.dot, end: MarkPoint(10, 0), other: MarkPoint(0, 0), strokeWidth: 4)
+        XCTAssertEqual(dot, .dot(centre: MarkPoint(10, 0), radius: 6))
+        guard case let .bar(a, b) = Geometry.capShape(.bar, end: MarkPoint(10, 0), other: MarkPoint(0, 0), strokeWidth: 4) else { return XCTFail() }
+        XCTAssertEqual(a.x, 10, accuracy: 0.001); XCTAssertEqual(b.x, 10, accuracy: 0.001)
+        XCTAssertEqual(abs(a.y - b.y), 16, accuracy: 0.001)
+        XCTAssertEqual(Geometry.capShape(.none, end: MarkPoint(1, 1), other: MarkPoint(0, 0), strokeWidth: 4), .none)
+    }
+
+    /// A crop stays inside the picture, never gets tiny, and converts to pixels on a Retina picture.
+    func testCropRect() {
+        let bounds = (width: 300.0, height: 200.0)
+        let r = CropRule.rect(from: MarkPoint(-20, 250), to: MarkPoint(100, 50), bounds: bounds)
+        XCTAssertEqual(r?.x, 0); XCTAssertEqual(r?.y, 50); XCTAssertEqual(r?.width, 100); XCTAssertEqual(r?.height, 150)
+        XCTAssertNil(CropRule.rect(from: MarkPoint(5, 5), to: MarkPoint(10, 90), bounds: bounds))
+        let d = CropRule.drag(.left, current: (50, 50, 100, 100), to: MarkPoint(400, 0), bounds: bounds)
+        XCTAssertEqual(d.x, 134, accuracy: 0.001)   // stops 16 before the right side
+        XCTAssertEqual(d.width, 16, accuracy: 0.001)
+        let px = CropRule.pixelRect((x: 50, y: 25, width: 100, height: 50), pointSize: (300, 200), pixelSize: (600, 400))
+        XCTAssertEqual([px.x, px.y, px.width, px.height], [100, 50, 200, 100])
+    }
+
+    /// Automatic or an unknown language → empty list (the reader works it out); a known one → its code. Target flips for English.
+    func testTextCaptureLanguageChoice() {
+        let supported = ["en-US", "de-DE", "sv-SE"]
+        XCTAssertEqual(TextCaptureRule.recognitionLanguages(.automatic, supported: supported), [])
+        XCTAssertEqual(TextCaptureRule.recognitionLanguages(.swedish, supported: supported), ["sv-SE"])
+        XCTAssertEqual(TextCaptureRule.recognitionLanguages(.swedish, supported: ["en-US"]), [])
+        XCTAssertEqual(TextCaptureRule.translationTarget(detected: "sv"), "en")
+        XCTAssertEqual(TextCaptureRule.translationTarget(detected: "en"), "sv")
+    }
+
+    /// The same key twice is a conflict; a key without ⌃ ⌥ ⌘ is not usable; text follows the picture width.
+    func testKeyConflictAndTextSize() {
+        var keys = KeyRule.defaults
+        XCTAssertNil(KeyRule.conflict(KeyRule.defaults[.area]!, for: .area, in: keys))
+        keys[.window] = keys[.area]
+        XCTAssertEqual(KeyRule.conflict(keys[.area]!, for: .area, in: keys), .window)
+        XCTAssertFalse(KeyCombo(keyCode: 12, modifiers: KeyCombo.shift).isUsable)
+        XCTAssertEqual(TextSizing.points(.medium, followsPicture: false, pictureWidth: 1600), 18)
+        XCTAssertEqual(TextSizing.points(.medium, followsPicture: true, pictureWidth: 1600), 36, accuracy: 0.001)
+    }
+}

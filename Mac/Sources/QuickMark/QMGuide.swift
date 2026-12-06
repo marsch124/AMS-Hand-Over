@@ -1,0 +1,260 @@
+import SwiftUI
+import AppKit
+
+// "How it works", "Signs in this app" and "What's new" of AMS Quick Mark. Everything to edit is in `QMGuideData`:
+// `parts` (one picture and three one-sentence lines per part), `signs` and `releases` (newest first).
+// Pictures go in App/Resources/QMGuide/ as "<name>-day.png" and "<name>-night.png"; until they exist a placeholder shows.
+
+enum QMGuide {
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3" }
+    static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5" }
+}
+
+struct QMGuidePart: Identifiable {
+    var id: String { title }
+    let title: String
+    let symbol: String
+    let colour: Color
+    let picture: String
+    /// Three lines, one sentence each. Number n matches the numbered circle n on the picture.
+    let lines: [String]
+}
+
+struct QMGuideSign: Identifiable {
+    enum Sample { case symbol(String, Color), dot(Color), ring(Color), square(Color), frame(Color) }
+    let id = UUID()
+    let sample: Sample
+    let meaning: String
+}
+
+struct QMRelease: Identifiable {
+    var id: String { version }
+    let version: String
+    let date: String
+    let sections: [(heading: String, items: [String])]
+}
+
+enum QMGuideData {
+    static let parts: [QMGuidePart] = [
+        QMGuidePart(title: "Capture an area", symbol: "viewfinder", colour: QMPalette.app, picture: "guide-capture", lines: [
+            "Press ⌃ ⌥ Q: the screen dims.",
+            "Drag over what you want; its size in pixels shows.",
+            "Esc cancels; Repeat last area (⌃ ⌥ R) takes the same spot again.",
+        ]),
+        QMGuidePart(title: "Window or whole screen", symbol: "macwindow", colour: QMPalette.guide, picture: "guide-window", lines: [
+            "Press ⌃ ⌥ W and click a window: it is taken whole.",
+            "Press ⌃ ⌥ F for the whole screen the pointer is on.",
+            "Open picture… in the menu (or drop one on the icon) marks a picture you have.",
+        ]),
+        QMGuidePart(title: "Mark it", symbol: "pencil.tip.crop.circle", colour: QMPalette.arrow, picture: "guide-mark", lines: [
+            "Tools: Arrow, Rectangle, Line, Pen, Text, Counter, Crop (keys A R L P T N C).",
+            "Each tool has its own colour, three thicknesses and its own options.",
+            "After one mark the tool stays; Esc goes back to Select.",
+        ]),
+        QMGuidePart(title: "Select, move, crop", symbol: "cursorarrow", colour: QMPalette.crop, picture: "guide-select", lines: [
+            "Select (Esc or V): click a mark, drag to move, handles resize and turn it.",
+            "Delete removes the mark; a colour in the bar changes it.",
+            "Crop (C), or drag the picture's edges inward; ⌘Z undoes, ⇧⌘Z redoes.",
+        ]),
+        QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
+            "Press ⌃ ⌥ T and drag over words: they are read on this Mac.",
+            "The words go on the clipboard and show in a small box.",
+            "Translate turns them into English (or Swedish); Esc closes the box.",
+        ]),
+        QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
+            "Copy (Return) puts the picture on the clipboard; the window stays open.",
+            "Send to iPhone hands it to AMS Hand Over; Save keeps a PNG; drag the picture into Mail or Notes.",
+            "Esc closes the window; the last five pictures are in the menu.",
+        ]),
+        QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
+            "Settings, Keys: five keys that work in every app.",
+            "Click a box and press the new keys; ⌃, ⌥ or ⌘ must be in them.",
+            "A key that another one already uses is refused with a note.",
+        ]),
+    ]
+
+    static let signs: [QMGuideSign] = [
+        QMGuideSign(sample: .symbol("arrow.up.right", QMPalette.arrow), meaning: "A tool's own colour: Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo. Its marks start in that colour."),
+        QMGuideSign(sample: .ring(.primary), meaning: "A ring round a colour: the colour used for the next mark (or the selected mark)."),
+        QMGuideSign(sample: .frame(.blue), meaning: "A dashed blue frame with handles: the selected mark."),
+        QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
+        QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
+        QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
+        QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
+        QMGuideSign(sample: .symbol("checkmark", QMPalette.app), meaning: "Green Copy button and the green \u{201C}Copied\u{201D} pill: the picture is on the clipboard."),
+        QMGuideSign(sample: .symbol("arrow.uturn.backward", QMPalette.undo), meaning: "Purple Undo and Redo: step back or forward; grey when there is nothing to step to."),
+        QMGuideSign(sample: .symbol("hand.draw", QMPalette.app), meaning: "Green box \u{201C}Drag picture\u{201D}: drag the finished picture out of the window."),
+        QMGuideSign(sample: .dot(QMPalette.general), meaning: "A thin blue edge round the picture: where the area ends (it is not in the picture)."),
+        QMGuideSign(sample: .frame(QMPalette.app), meaning: "Green frame while you choose a window: the window you would take."),
+        QMGuideSign(sample: .symbol("plus.magnifyingglass", Color.secondary), meaning: "White crosshair lines and the round loupe while you drag: aids you can switch off in General."),
+        QMGuideSign(sample: .symbol("checkmark.circle", QMPalette.ok), meaning: "Green tick: allowed, or text copied."),
+        QMGuideSign(sample: .symbol("exclamationmark.triangle", QMPalette.amber), meaning: "Orange triangle or note: not allowed yet, or something to fix (for example a key already in use)."),
+    ]
+
+    /// Newest first. A new version goes at the top.
+    static let releases: [QMRelease] = [
+        QMRelease(version: "0.3", date: "6 December 2026", sections: [
+            ("New", [
+                "A welcome window opens every time Quick Mark starts, with a Start page: four steps (press the capture keys, drag a frame, mark it, Copy). Before, the app opened nothing and gave no hint how it works.",
+                "The Start page has a switch \u{201C}Show this window when Quick Mark starts\u{201D} (on).",
+                "The menu bar symbol now asks the Mac for a place near the right edge, so a full menu bar no longer pushes it behind the notch. Before, on a full bar it was out of sight.",
+                "Quick Mark now checks where the Mac put its menu bar symbol; if it is pushed out of sight, the Start page opens by itself and says so in orange.",
+                "While a Quick Mark window is open the app shows in the Dock, so it is never invisible; it goes back to the menu bar only when the window closes.",
+            ]),
+            ("Changed", [
+                "The Start page names the keys you have set, and says what to do when the menu bar symbol is covered by a crowded menu bar or a menu bar hider: the capture keys still work.",
+            ]),
+        ]),
+        QMRelease(version: "0.2", date: "5 December 2026", sections: [
+            ("New: tools", [
+                "Rectangle (R): outline by default; options See-through fill and Rounded corners. It replaces the old Box (B).",
+                "Line (L): a straight line; options Dashed and end caps Plain, Dot or Bar.",
+                "Pen (P): freehand, smoothed so a shaky hand gives a clean curve.",
+                "Counter (N): numbered circles 1, 2, 3 in order, or letters A, B, C; you can change the start number. ⌘Z takes a circle away and the next number steps back.",
+                "Text (T) now has a coloured background box, Bold, \u{201C}Size follows picture\u{201D} and a size picker S, M, L.",
+                "Crop (C): drag a frame on the picture, then drag its handles or edges; also in Select you can drag the picture's own edges inward. \u{201C}Reset crop\u{201D} brings it all back.",
+                "Select (Esc or V): click a mark, drag to move it, use the handles to resize and turn it, Delete removes it, arrow keys nudge it, a colour in the bar changes it afterwards.",
+                "After one mark the tool stays; Esc goes back to Select, then lets go of the mark, then closes.",
+                "Each tool remembers its own colour (six colours: red, orange, yellow, green, blue, black); Arrow starts red, Rectangle orange, Text blue. Three thicknesses: thin, medium, thick.",
+                "Redo (⇧⌘Z) and an Undo button in the bar; undo goes back through everything, also moving and cropping.",
+            ]),
+            ("New: capture", [
+                "Four keys that work in every app: Capture area (⌃ ⌥ Q), Capture window (⌃ ⌥ W), Capture full screen (⌃ ⌥ F) and Text capture (⌃ ⌥ T); plus Repeat last area (⌃ ⌥ R). You can change every one in Settings, Keys.",
+                "Window capture: click a window and it is taken whole, without its shadow.",
+                "Text capture: drag over words; they are read on this Mac (no internet), copied, and shown in a small box with Copy and Translate. Translation uses Apple's own translation to English, or to Swedish when the text is already English. Language: English, Swedish, German or Automatic.",
+                "Open picture… in the menu bar, or drop a picture on the menu bar icon, to mark a picture you already have.",
+                "While you drag an area: size in pixels, crosshair lines and a magnifier; each can be switched in Settings.",
+                "The last five pictures are in the menu; click one to open it again.",
+            ]),
+            ("New: after you are done", [
+                "Copy (Return) puts the picture on the clipboard, shows a green \u{201C}Copied\u{201D} tick and plays a soft sound (switch off in Settings). The window stays open until Esc.",
+                "Send to iPhone hands the picture to the app AMS Hand Over on this Mac; if it is not installed you get a plain message.",
+                "Save puts a PNG in Pictures, Quick Mark whenever you press it.",
+                "Drag picture: drag the finished picture out of the window into Mail, Notes or Slack.",
+                "Setting: a thin edge and a soft shadow round the finished picture (off from the start).",
+            ]),
+            ("Changed", [
+                "Saving a PNG with every Done is now OFF from the start; Done is now called Copy and does not close the window. Switch it on in Settings, General.",
+                "The app's colour is now light green: main button, headings and the tick; blue is only used for the Text tool and the edge round the picture.",
+                "The toolbar has three rows: tools, options of the tool, and what to do with the picture.",
+                "Settings has a new page, Keys. How it works has seven parts with a picture each, and Signs in this app lists every mark and colour.",
+                "A picture taken in 0.1 and the old key ⌃ ⌥ Q work as before.",
+            ]),
+            ("Fixed", [
+                "The size label while dragging now shows pixels (what the picture really has), not points.",
+                "A full-screen picture can now be marked over the menu bar.",
+            ]),
+        ]),
+        QMRelease(version: "0.1", date: "5 December 2026", sections: [
+            ("New", [
+                "First version: mark an area of the screen, draw an arrow, a box or a text on it, and copy the picture.",
+                "Key ⌃ ⌥ Q (or Capture in the menu bar) dims the screen; you drag a rectangle.",
+                "The area opens in a small window at the same place, with a toolbar: Arrow, Box, Text, four colours, Undo, Cancel, Done.",
+                "Keys: A, B, T pick the tool; Return or ⌘C is Done; Esc is Cancel; ⌘Z is Undo.",
+                "Text is typed in place: Enter is a new line, ⌘Return or a click outside finishes it.",
+                "Done copies the picture to the clipboard and saves a PNG in Pictures, Quick Mark (switch off in Settings, General).",
+                "Settings: General, How it works (with Signs in this app), What's new.",
+            ]),
+        ]),
+    ]
+}
+
+// MARK: - Views
+
+private struct QMGuidePicture: View {
+    let part: QMGuidePart
+    @Environment(\.colorScheme) private var scheme
+    @State private var big = false
+
+    private var image: NSImage? {
+        let file = "\(part.picture)-\(scheme == .dark ? "night" : "day")"
+        return Bundle.main.url(forResource: file, withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+    }
+
+    var body: some View {
+        if let img = image {
+            Button { big = true } label: {
+                Image(nsImage: img).resizable().scaledToFit().frame(maxHeight: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.15)))
+            }
+            .buttonStyle(.plain)
+            .help("Click for a bigger picture")
+            .accessibilityIdentifier("guide-picture-\(part.picture)")
+            .sheet(isPresented: $big) {
+                VStack(spacing: 8) {
+                    Image(nsImage: img).resizable().scaledToFit().frame(maxWidth: 900, maxHeight: 640)
+                    Button("Close") { big = false }.keyboardShortcut(.cancelAction).buttonStyle(MainButtonStyle())
+                }
+                .padding(12)
+            }
+        } else {
+            RoundedRectangle(cornerRadius: 6).fill(part.colour.opacity(0.12))
+                .frame(height: 70)
+                .overlay(Image(systemName: part.symbol).font(.title2).foregroundStyle(part.colour))
+        }
+    }
+}
+
+struct QMGuideView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(QMGuideData.parts) { part in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
+                        QMGuidePicture(part: part)
+                        ForEach(Array(part.lines.enumerated()), id: \.offset) { i, line in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(i + 1)").font(.caption2.bold()).foregroundStyle(.white)
+                                    .frame(width: 16, height: 16).background(Circle().fill(QMPalette.badge))
+                                Text(line).font(.body)
+                            }
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Signs in this app", systemImage: "signpost.right").font(.headline).foregroundStyle(QMPalette.guide)
+                    ForEach(QMGuideData.signs) { sign in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            sample(sign.sample).frame(width: 24)
+                            Text(sign.meaning).font(.body)
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func sample(_ s: QMGuideSign.Sample) -> some View {
+        switch s {
+        case .symbol(let name, let c): Image(systemName: name).foregroundStyle(c)
+        case .dot(let c): Circle().fill(c).frame(width: 8, height: 8)
+        case .ring(let c): Circle().stroke(c, lineWidth: 2).frame(width: 14, height: 14)
+        case .square(let c): Rectangle().fill(.white).overlay(Rectangle().stroke(c, lineWidth: 1.5)).frame(width: 9, height: 9)
+        case .frame(let c): Rectangle().stroke(c, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).frame(width: 16, height: 12)
+        }
+    }
+}
+
+struct QMWhatsNewView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(QMGuideData.releases) { r in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Version \(r.version)  \u{00B7}  \(r.date)").font(.headline).foregroundStyle(QMPalette.news)
+                        ForEach(Array(r.sections.enumerated()), id: \.offset) { _, sec in
+                            Text(sec.heading).font(.subheadline.bold())
+                            ForEach(sec.items, id: \.self) { Text("\u{2022}  \($0)").font(.body) }
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

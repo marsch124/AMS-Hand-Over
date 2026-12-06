@@ -1,0 +1,477 @@
+import SwiftUI
+import AppKit
+import Combine
+import QuickMarkCore
+
+/// A text box typed in place. Enter = new line, ⌘Return commits, Escape drops it.
+final class MarkTextView: NSTextView {
+    var onCommit: () -> Void = {}
+    var onDrop: () -> Void = {}
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { onDrop(); return }
+        if (event.keyCode == 36 || event.keyCode == 76), event.modifierFlags.contains(.command) { onCommit(); return }
+        super.keyDown(with: event)
+    }
+}
+
+enum HandleKind: Equatable {
+    case end(Int)
+    case box(CropHandle)
+    case rotate
+    case scale
+}
+
+private enum Drag {
+    case move(start: CGPoint, original: Mark)
+    case handle(HandleKind, original: Mark, anchorStart: CGPoint)
+    case cropHandle(CropHandle)
+    case cropNew
+    case draw
+}
+
+final class EditorCanvas: NSView, NSTextViewDelegate {
+    let base: CGImage
+    let state: EditorState
+    private var draft: Mark?
+    private var cropDraft: CGRect?
+    private var drag: Drag?
+    private var didCheckpoint = false
+    private var start: CGPoint = .zero
+    private var textView: MarkTextView?
+    private var tick: String?
+    private var sink: AnyCancellable?
+
+    init(base: CGImage, size: CGSize, state: EditorState) {
+        self.base = base
+        self.state = state
+        super.init(frame: NSRect(origin: .zero, size: size))
+        sink = state.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.needsDisplay = true; self?.window?.invalidateCursorRects(for: self!) } }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    var isEditingText: Bool { textView != nil }
+    var pointSize: CGSize { bounds.size }
+    private var cropFrame: CGRect { state.crop ?? bounds }
+
+    override func resetCursorRects() {
+        switch state.tool {
+        case .text: addCursorRect(bounds, cursor: .iBeam)
+        case .select: addCursorRect(bounds, cursor: .arrow)
+        default: addCursorRect(bounds, cursor: .crosshair)
+        }
+    }
+
+    // MARK: Drawing
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSImage(cgImage: base, size: bounds.size).draw(in: bounds, from: .zero, operation: .copy, fraction: 1,
+                                                       respectFlipped: true, hints: nil)
+        MarkDrawing.draw(state.marks + (draft.map { [$0] } ?? []))
+        if let tv = textView {
+            NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
+            let p = NSBezierPath(rect: tv.frame.insetBy(dx: -3, dy: -2))
+            p.lineWidth = 1
+            p.setLineDash([3, 2], count: 2, phase: 0)
+            p.stroke()
+        }
+        drawCrop()
+        if let m = state.selectedMark, state.tool == .select { drawSelection(m) }
+        // A thin blue edge shows where the area ends (not part of the picture).
+        NSColor.systemBlue.setStroke()
+        let edge = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
+        edge.lineWidth = 1
+        edge.stroke()
+        if let t = tick { drawTick(t) }
+    }
+
+    private func drawCrop() {
+        let live = cropDraft ?? state.crop
+        guard live != nil || state.tool == .crop else { return }
+        let c = live ?? bounds
+        if live != nil {
+            let dim = NSBezierPath(rect: bounds)
+            dim.append(NSBezierPath(rect: c)); dim.windingRule = .evenOdd
+            NSColor.black.withAlphaComponent(0.55).setFill()
+            dim.fill()
+        }
+        let showFrame = state.tool == .crop || (state.tool == .select && state.crop != nil && state.selection == nil)
+        guard showFrame else { return }
+        NSColor.white.setStroke()
+        let p = NSBezierPath(rect: c.insetBy(dx: 0.5, dy: 0.5))
+        p.lineWidth = 1; p.stroke()
+        for h in CropHandle.allCases { drawSquare(at: handlePoint(h, in: c), colour: QMPalette.cropNS) }
+    }
+
+    private func drawSquare(at p: CGPoint, colour: NSColor) {
+        let r = CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)
+        NSColor.white.setFill(); NSBezierPath(rect: r).fill()
+        colour.setStroke(); let b = NSBezierPath(rect: r); b.lineWidth = 1.5; b.stroke()
+    }
+
+    private func drawCircle(at p: CGPoint, colour: NSColor) {
+        let r = CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)
+        NSColor.white.setFill(); NSBezierPath(ovalIn: r).fill()
+        colour.setStroke(); let b = NSBezierPath(ovalIn: r); b.lineWidth = 1.5; b.stroke()
+    }
+
+    private func drawSelection(_ m: Mark) {
+        let blue = NSColor.systemBlue
+        // Dashed frame round the mark (turned with it).
+        NSGraphicsContext.saveGraphicsState()
+        if m.angle != 0 {
+            let c = m.centre
+            let t = NSAffineTransform()
+            t.translateX(by: c.x, yBy: c.y); t.rotate(byRadians: m.angle); t.translateX(by: -c.x, yBy: -c.y)
+            t.concat()
+        }
+        blue.setStroke()
+        let f = NSBezierPath(rect: m.frame.insetBy(dx: -4, dy: -4))
+        f.lineWidth = 1; f.setLineDash([4, 3], count: 2, phase: 0); f.stroke()
+        NSGraphicsContext.restoreGraphicsState()
+        for (kind, p) in handles(of: m) {
+            switch kind {
+            case .box: drawSquare(at: p, colour: blue)
+            default: drawCircle(at: p, colour: kind == .rotate ? NSColor.systemGreen : blue)
+            }
+        }
+    }
+
+    private func drawTick(_ text: String) {
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.white]
+        let size = (text as NSString).size(withAttributes: attrs)
+        let w = size.width + 38, h = size.height + 10
+        let r = NSRect(x: bounds.midX - w / 2, y: 10, width: w, height: h)
+        QMPalette.appNS.setFill()
+        NSBezierPath(roundedRect: r, xRadius: h / 2, yRadius: h / 2).fill()
+        if let img = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) {
+            let tinted = img.copy() as! NSImage
+            tinted.lockFocus(); NSColor.white.set(); NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop); tinted.unlockFocus()
+            tinted.draw(in: NSRect(x: r.minX + 12, y: r.minY + (h - 12) / 2, width: 12, height: 12), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
+        (text as NSString).draw(at: NSPoint(x: r.minX + 28, y: r.minY + 5), withAttributes: attrs)
+    }
+
+    func clearTick() { tick = nil; needsDisplay = true }
+
+    func showTick(_ text: String) {
+        tick = text
+        needsDisplay = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in self?.tick = nil; self?.needsDisplay = true }
+    }
+
+    // MARK: Handles
+
+    private func handlePoint(_ h: CropHandle, in r: CGRect) -> CGPoint {
+        switch h {
+        case .topLeft: return CGPoint(x: r.minX, y: r.minY)
+        case .top: return CGPoint(x: r.midX, y: r.minY)
+        case .topRight: return CGPoint(x: r.maxX, y: r.minY)
+        case .right: return CGPoint(x: r.maxX, y: r.midY)
+        case .bottomRight: return CGPoint(x: r.maxX, y: r.maxY)
+        case .bottom: return CGPoint(x: r.midX, y: r.maxY)
+        case .bottomLeft: return CGPoint(x: r.minX, y: r.maxY)
+        case .left: return CGPoint(x: r.minX, y: r.midY)
+        }
+    }
+
+    private func turn(_ p: CGPoint, _ m: Mark) -> CGPoint {
+        guard m.angle != 0 else { return p }
+        let q = Geometry.rotate(MarkPoint(Double(p.x), Double(p.y)), around: MarkPoint(Double(m.centre.x), Double(m.centre.y)), by: Double(m.angle))
+        return CGPoint(x: q.x, y: q.y)
+    }
+
+    func handles(of m: Mark) -> [(HandleKind, CGPoint)] {
+        switch m.kind {
+        case .arrow(let a, let b), .line(let a, let b, _, _): return [(.end(0), a), (.end(1), b)]
+        case .rect(let r, _, _):
+            var out: [(HandleKind, CGPoint)] = CropHandle.allCases.map { (.box($0), turn(handlePoint($0, in: r), m)) }
+            out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m)))
+            return out
+        case .text:
+            let f = m.frame
+            return [(.rotate, turn(CGPoint(x: f.midX, y: f.minY - 24), m)), (.scale, turn(CGPoint(x: f.maxX + 4, y: f.maxY + 4), m))]
+        case .counter(let c, _, let r): return [(.scale, CGPoint(x: c.x + r + 4, y: c.y))]
+        case .pen: return []
+        }
+    }
+
+    private func handle(at p: CGPoint, of m: Mark) -> HandleKind? {
+        handles(of: m).first { hypot($0.1.x - p.x, $0.1.y - p.y) <= 8 }?.0
+    }
+
+    private func cropHandle(at p: CGPoint) -> CropHandle? {
+        let c = cropFrame
+        if let h = CropHandle.allCases.first(where: { let q = handlePoint($0, in: c); return hypot(q.x - p.x, q.y - p.y) <= 8 }) { return h }
+        // The picture's own edges can be dragged too.
+        let t: CGFloat = 5
+        guard c.insetBy(dx: -t, dy: -t).contains(p) else { return nil }
+        let l = abs(p.x - c.minX) <= t, r = abs(p.x - c.maxX) <= t, tp = abs(p.y - c.minY) <= t, bt = abs(p.y - c.maxY) <= t
+        if l && tp { return .topLeft }; if r && tp { return .topRight }; if l && bt { return .bottomLeft }; if r && bt { return .bottomRight }
+        if l { return .left }; if r { return .right }; if tp { return .top }; if bt { return .bottom }
+        return nil
+    }
+
+    // MARK: Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        if isEditingText { commitText(); return }   // a click outside commits
+        let p = convert(event.locationInWindow, from: nil)
+        start = p
+        didCheckpoint = false
+        switch state.tool {
+        case .select:
+            if let m = state.selectedMark, let h = handle(at: p, of: m) {
+                drag = .handle(h, original: m, anchorStart: p); return
+            }
+            if let m = state.marks.last(where: { $0.hit(p) }) {
+                state.selection = m.id
+                drag = .move(start: p, original: m)
+            } else if let h = cropHandle(at: p), state.tool == .select {
+                state.selection = nil
+                drag = .cropHandle(h)
+            } else { state.selection = nil; drag = nil }
+        case .crop:
+            if state.crop != nil, let h = cropHandle(at: p) { drag = .cropHandle(h) }
+            else { drag = .cropNew }
+        case .text: beginText(at: p)
+        case .counter:
+            state.checkpoint()
+            let label = state.counter.take()
+            let radius: CGFloat = state.thickness == .thin ? 10 : state.thickness == .medium ? 13 : 18
+            state.marks.append(Mark(kind: .counter(centre: p, label: label, radius: radius), colour: state.colour.ns))
+        case .arrow, .rectangle, .line, .pen:
+            drag = .draw
+            draft = makeDraft(from: p, to: p)
+        }
+        needsDisplay = true
+    }
+
+    private func makeDraft(from a: CGPoint, to b: CGPoint) -> Mark {
+        let w = CGFloat(state.thickness.points), c = state.colour.ns
+        switch state.tool {
+        case .arrow: return Mark(kind: .arrow(a, b), colour: c, width: w)
+        case .line: return Mark(kind: .line(a, b, dashed: state.lineDashed, cap: state.lineCap), colour: c, width: w)
+        case .rectangle:
+            let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
+            return Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
+        default:
+            var pts: [CGPoint] = []
+            if case .pen(let old)? = draft?.kind { pts = old }
+            if let last = pts.last { if hypot(last.x - b.x, last.y - b.y) >= 1.5 { pts.append(b) } } else { pts = [a] }
+            return Mark(kind: .pen(pts), colour: c, width: w)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let drag else { return }
+        func once() { if !didCheckpoint { state.checkpoint(); didCheckpoint = true } }
+        switch drag {
+        case .draw:
+            draft = state.tool == .pen ? makeDraft(from: start, to: p) : makeDraft(from: start, to: p)
+        case .move(let s, let original):
+            guard abs(p.x - s.x) + abs(p.y - s.y) > 2 || didCheckpoint else { return }
+            once()
+            replace(original.moved(by: CGSize(width: p.x - s.x, height: p.y - s.y)))
+        case .handle(let h, let original, _):
+            once()
+            replace(applyHandle(h, to: original, at: p))
+        case .cropHandle(let h):
+            once()
+            let r = CropRule.drag(h, current: tuple(cropFrame), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))
+            state.crop = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+        case .cropNew:
+            let r = CropRule.rect(from: MarkPoint(Double(start.x), Double(start.y)), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))
+            cropDraft = r.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+        }
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { drag = nil; draft = nil; cropDraft = nil; needsDisplay = true }
+        let p = convert(event.locationInWindow, from: nil)
+        switch drag {
+        case .draw?:
+            guard let d = draft else { return }
+            if state.tool == .pen {
+                if case .pen(let pts) = d.kind, pts.count >= 2 { state.add(d) }
+            } else if Geometry.isRealDrag(from: MarkPoint(Double(start.x), Double(start.y)), to: MarkPoint(Double(p.x), Double(p.y))) {
+                state.add(d)
+            }
+        case .cropNew?:
+            if let c = cropDraft { state.checkpoint(); state.crop = c }
+        default: break
+        }
+    }
+
+    private func tuple(_ r: CGRect) -> (x: Double, y: Double, width: Double, height: Double) { (Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)) }
+
+    private func replace(_ m: Mark) {
+        if let i = state.marks.firstIndex(where: { $0.id == m.id }) { state.marks[i] = m }
+    }
+
+    private func applyHandle(_ h: HandleKind, to original: Mark, at p: CGPoint) -> Mark {
+        var m = original
+        switch (h, original.kind) {
+        case (.end(let i), .arrow(let a, let b)): m.kind = i == 0 ? .arrow(p, b) : .arrow(a, p)
+        case (.end(let i), .line(let a, let b, let d, let c)): m.kind = i == 0 ? .line(p, b, dashed: d, cap: c) : .line(a, p, dashed: d, cap: c)
+        case (.rotate, _):
+            let c = original.centre
+            var a = atan2(p.x - c.x, -(p.y - c.y))
+            if abs(a) < 0.07 { a = 0 }
+            m.angle = a
+        case (.box(let ch), .rect(let r, let f, let ro)):
+            // Work in the rectangle's own (unturned) frame, then keep the opposite corner where it was.
+            let c = original.centre
+            let local = original.angle == 0 ? p : { let q = Geometry.rotate(MarkPoint(Double(p.x), Double(p.y)), around: MarkPoint(Double(c.x), Double(c.y)), by: -Double(original.angle)); return CGPoint(x: q.x, y: q.y) }()
+            var nr = r
+            let minS: CGFloat = 6
+            switch ch {
+            case .topLeft: nr = CGRect(x: min(local.x, r.maxX - minS), y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+            case .top: nr = CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+            case .topRight: nr = CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
+            case .right: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
+            case .bottomRight: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: max(local.y, r.minY + minS))
+            case .bottom: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
+            case .bottomLeft: nr = CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
+            case .left: nr = CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+            }
+            m.kind = .rect(nr, filled: f, rounded: ro)
+            if original.angle != 0 {
+                // The opposite corner (or side) must not move on the screen.
+                let anchor = handlePoint(opposite(ch), in: r)
+                let before = turn(anchor, original)
+                let after = turn(handlePoint(opposite(ch), in: nr), m)
+                m = m.moved(by: CGSize(width: before.x - after.x, height: before.y - after.y))
+            }
+        case (.scale, .text(let o, let s, let sz, let b, let bx)):
+            let c = original.centre
+            let startD = max(1, hypot(handles(of: original).first { $0.0 == .scale }!.1.x - c.x, handles(of: original).first { $0.0 == .scale }!.1.y - c.y))
+            let k = max(0.3, hypot(p.x - c.x, p.y - c.y) / startD)
+            let newSize = max(8, sz * k)
+            // Keep the middle where it was.
+            let newFrame = CGRect(origin: o, size: Mark.textSizeNeeded(s, size: newSize, bold: b, box: bx))
+            let no = CGPoint(x: c.x - newFrame.width / 2, y: c.y - newFrame.height / 2)
+            m.kind = .text(origin: no, s, size: newSize, bold: b, box: bx)
+        case (.scale, .counter(let c, let l, _)): m.kind = .counter(centre: c, label: l, radius: max(6, hypot(p.x - c.x, p.y - c.y) - 4))
+        default: break
+        }
+        return m
+    }
+
+    private func opposite(_ h: CropHandle) -> CropHandle {
+        switch h {
+        case .topLeft: return .bottomRight; case .top: return .bottom; case .topRight: return .bottomLeft; case .right: return .left
+        case .bottomRight: return .topLeft; case .bottom: return .top; case .bottomLeft: return .topRight; case .left: return .right
+        }
+    }
+
+    // MARK: Text
+
+    private func beginText(at p: CGPoint) {
+        let size = CGFloat(TextSizing.points(state.textSize, followsPicture: state.textFollows, pictureWidth: Double(bounds.width)))
+        let pad = Mark.textPad(box: state.textBox)
+        let width = max(60, bounds.width - p.x - 4)
+        let tv = MarkTextView(frame: NSRect(x: p.x, y: p.y, width: width, height: size * 1.3 + pad * 2))
+        tv.isRichText = false
+        tv.allowsUndo = true
+        let c = state.colour.ns
+        tv.font = Mark.textFont(size: size, bold: state.textBold)
+        tv.drawsBackground = state.textBox
+        if state.textBox { tv.backgroundColor = c }
+        tv.textColor = state.textBox ? MarkDrawing.contrast(c) : c
+        tv.insertionPointColor = tv.textColor ?? c
+        tv.textContainerInset = NSSize(width: pad, height: pad)
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.textContainer?.widthTracksTextView = false
+        tv.textContainer?.containerSize = NSSize(width: width, height: .greatestFiniteMagnitude)
+        tv.isVerticallyResizable = true
+        tv.isHorizontallyResizable = false
+        tv.delegate = self
+        tv.onCommit = { [weak self] in self?.commitText() }
+        tv.onDrop = { [weak self] in self?.dropText() }
+        pendingText = (size, state.textBold, state.textBox, c)
+        addSubview(tv)
+        textView = tv
+        window?.makeFirstResponder(tv)
+        needsDisplay = true
+    }
+    private var pendingText: (size: CGFloat, bold: Bool, box: Bool, colour: NSColor)?
+
+    func textDidChange(_ notification: Notification) {
+        guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
+        lm.ensureLayout(for: tc)
+        let pad = Mark.textPad(box: pendingText?.box ?? false)
+        let h = max(lm.usedRect(for: tc).height + pad * 2, (pendingText?.size ?? 18) * 1.3)
+        tv.setFrameSize(NSSize(width: tv.frame.width, height: h))
+        needsDisplay = true
+    }
+
+    func commitText() {
+        guard let tv = textView, let pt = pendingText else { return }
+        let s = tv.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let origin = tv.frame.origin
+        tv.removeFromSuperview()
+        textView = nil
+        window?.makeFirstResponder(self)
+        if !s.isEmpty { state.add(Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)) }
+        needsDisplay = true
+    }
+
+    func dropText() {
+        textView?.removeFromSuperview()
+        textView = nil
+        window?.makeFirstResponder(self)
+        needsDisplay = true
+    }
+
+    // MARK: Undo and keys
+
+    func undoLast() {
+        if isEditingText { dropText(); return }
+        state.undo()
+    }
+    func redoLast() { if !isEditingText { state.redo() } }
+
+    /// Esc, step by step: drop a text being typed; leave the tool; let go of the mark; then close.
+    func escape() {
+        if isEditingText { dropText(); return }
+        if state.finished { state.onCancel(); return }
+        if state.tool != .select { state.select(.select); return }
+        if state.selection != nil { state.selection = nil; return }
+        state.onCancel()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let mods = event.modifierFlags.intersection([.command, .control, .option])
+        if event.keyCode == 53 { escape(); return }
+        if event.keyCode == 36 || event.keyCode == 76 { state.onDone(); return }
+        if mods.isEmpty, event.keyCode == 51 || event.keyCode == 117 { state.removeSelected(); return }
+        if mods.isEmpty, [123, 124, 125, 126].contains(event.keyCode), let sel = state.selectedMark {
+            let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            let d: CGSize = event.keyCode == 123 ? CGSize(width: -step, height: 0) : event.keyCode == 124 ? CGSize(width: step, height: 0)
+                : event.keyCode == 125 ? CGSize(width: 0, height: step) : CGSize(width: 0, height: -step)
+            state.editSelected { $0 = sel.moved(by: d) }
+            return
+        }
+        if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
+            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select]
+            if let t = map[c] { state.select(t); return }
+        }
+        super.keyDown(with: event)
+    }
+
+    // The standard Edit menu items reach us through the responder chain.
+    @objc func copy(_ sender: Any?) { state.onDone() }
+    @objc func undo(_ sender: Any?) { undoLast() }
+    @objc func redo(_ sender: Any?) { redoLast() }
+}
+
+private extension CGRect {
+    /// A rectangle from this one's top left corner to the given bottom right corner.
+    func with(maxX: CGFloat, maxY: CGFloat) -> CGRect { CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY) }
+}

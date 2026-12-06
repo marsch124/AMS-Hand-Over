@@ -1,0 +1,117 @@
+import Foundation
+import AppKit
+import QuickMarkCore
+
+/// The settings of the app. Kept in the app's own preferences.
+enum AppSettings {
+    static let saveKey = "saveToFolder"
+    static let soundKey = "soundOnCopy"
+    static let aidSizeKey = "aidSize"
+    static let aidCrosshairKey = "aidCrosshair"
+    static let aidMagnifierKey = "aidMagnifier"
+    static let borderKey = "borderShadow"
+    static let languageKey = "textLanguage"
+    static let lastAreaKey = "lastArea"
+    /// Set after launch: false when macOS put the menu bar symbol off screen (a full menu bar or a hider).
+    static var iconVisible = true
+    static let showAtStartKey = "showAtStart"
+    static var showAtStart: Bool { UserDefaults.standard.bool(forKey: showAtStartKey) }
+
+    static func register() {
+        UserDefaults.standard.register(defaults: [
+            saveKey: false, soundKey: true, aidSizeKey: true, aidCrosshairKey: false, aidMagnifierKey: false,
+            borderKey: false, showAtStartKey: true, languageKey: TextLanguage.automatic.rawValue,
+        ])
+    }
+
+    /// Done also saves a PNG in the Quick Mark folder (off from the start since 0.2).
+    static var saveToFolder: Bool { UserDefaults.standard.bool(forKey: saveKey) }
+    static var sound: Bool { UserDefaults.standard.bool(forKey: soundKey) }
+    static var aidSize: Bool { UserDefaults.standard.bool(forKey: aidSizeKey) }
+    static var aidCrosshair: Bool { UserDefaults.standard.bool(forKey: aidCrosshairKey) }
+    static var aidMagnifier: Bool { UserDefaults.standard.bool(forKey: aidMagnifierKey) }
+    static var border: Bool { UserDefaults.standard.bool(forKey: borderKey) }
+    static var language: TextLanguage { TextLanguage(rawValue: UserDefaults.standard.string(forKey: languageKey) ?? "") ?? .automatic }
+
+    /// ~/Pictures/Quick Mark/
+    static var folder: URL {
+        // Real home (not the sandbox container), so the Pictures permission applies
+        URL(fileURLWithPath: String(cString: getpwuid(getuid()).pointee.pw_dir)).appendingPathComponent("Pictures/Quick Mark", isDirectory: true)
+    }
+
+    // MARK: Keys
+
+    static func combo(_ a: CaptureAction) -> KeyCombo {
+        if let s = UserDefaults.standard.string(forKey: "key.\(a.rawValue)") {
+            let p = s.split(separator: ",").compactMap { Int($0) }
+            if p.count == 2 { return KeyCombo(keyCode: p[0], modifiers: p[1]) }
+        }
+        return KeyRule.defaults[a]!
+    }
+    static func setCombo(_ c: KeyCombo, for a: CaptureAction) {
+        UserDefaults.standard.set("\(c.keyCode),\(c.modifiers)", forKey: "key.\(a.rawValue)")
+        NotificationCenter.default.post(name: .keysChanged, object: nil)
+    }
+    static func resetKeys() {
+        CaptureAction.allCases.forEach { UserDefaults.standard.removeObject(forKey: "key.\($0.rawValue)") }
+        NotificationCenter.default.post(name: .keysChanged, object: nil)
+    }
+    static var allCombos: [CaptureAction: KeyCombo] {
+        Dictionary(uniqueKeysWithValues: CaptureAction.allCases.map { ($0, combo($0)) })
+    }
+
+    // MARK: Last area and tool colours
+
+    static var lastArea: NSRect? {
+        get {
+            guard let s = UserDefaults.standard.string(forKey: lastAreaKey) else { return nil }
+            let n = s.split(separator: ",").compactMap { Double($0) }
+            return n.count == 4 ? NSRect(x: n[0], y: n[1], width: n[2], height: n[3]) : nil
+        }
+        set {
+            if let r = newValue { UserDefaults.standard.set("\(r.minX),\(r.minY),\(r.width),\(r.height)", forKey: lastAreaKey) }
+        }
+    }
+
+    static func colour(for tool: Tool) -> MarkColour {
+        MarkColour(rawValue: UserDefaults.standard.string(forKey: "colour.\(tool.rawValue)") ?? "") ?? tool.defaultColour
+    }
+    static func setColour(_ c: MarkColour, for tool: Tool) { UserDefaults.standard.set(c.rawValue, forKey: "colour.\(tool.rawValue)") }
+}
+
+extension Notification.Name {
+    static let keysChanged = Notification.Name("AMSQuickMarkKeysChanged")
+}
+
+/// How a key combination reads: "⌃ ⌥ Q".
+enum KeyWords {
+    static func name(_ c: KeyCombo) -> String {
+        var s = ""
+        if c.modifiers & KeyCombo.control != 0 { s += "⌃ " }
+        if c.modifiers & KeyCombo.option != 0 { s += "⌥ " }
+        if c.modifiers & KeyCombo.shift != 0 { s += "⇧ " }
+        if c.modifiers & KeyCombo.command != 0 { s += "⌘ " }
+        return s + keyName(c.keyCode)
+    }
+
+    static func keyName(_ code: Int) -> String {
+        let names: [Int: String] = [
+            0: "A", 11: "B", 8: "C", 2: "D", 14: "E", 3: "F", 5: "G", 4: "H", 34: "I", 38: "J", 40: "K", 37: "L", 46: "M",
+            45: "N", 31: "O", 35: "P", 12: "Q", 15: "R", 1: "S", 17: "T", 32: "U", 9: "V", 13: "W", 7: "X", 16: "Y", 6: "Z",
+            18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9", 29: "0",
+            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
+            49: "Space", 36: "Return", 48: "Tab", 24: "=", 27: "-", 33: "[", 30: "]", 41: ";", 39: "'", 43: ",", 47: ".", 44: "/", 42: "\\", 50: "`",
+        ]
+        return names[code] ?? "Key \(code)"
+    }
+
+    static func combo(from event: NSEvent) -> KeyCombo {
+        var m = 0
+        let f = event.modifierFlags
+        if f.contains(.control) { m |= KeyCombo.control }
+        if f.contains(.option) { m |= KeyCombo.option }
+        if f.contains(.command) { m |= KeyCombo.command }
+        if f.contains(.shift) { m |= KeyCombo.shift }
+        return KeyCombo(keyCode: Int(event.keyCode), modifiers: m)
+    }
+}

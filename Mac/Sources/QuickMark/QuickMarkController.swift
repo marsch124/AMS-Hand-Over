@@ -1,0 +1,167 @@
+import SwiftUI
+import AppKit
+import QuickMarkCore
+
+final class QuickMarkController: NSObject {
+    private var hotKeys: HotKeyCenter?
+    let capture = CaptureController()
+    private let textCapture = TextCaptureController()
+    var editor: EditorController?
+    /// Set by the app: hands a finished picture to the iPhone through Hand Over.
+    static var sendHook: (URL) -> Void = { _ in }
+
+    func start() {
+        AppSettings.register()
+        installMainMenu()
+        hotKeys = HotKeyCenter { [weak self] in self?.run($0) }
+        capture.onCaptured = { [weak self] image, rect in self?.edit(image, rect) }
+        capture.onTextCaptured = { [weak self] image, rect in self?.textCapture.show(image: image, near: rect, language: AppSettings.language) }
+    }
+
+    private func addAction(_ menu: NSMenu, _ a: CaptureAction, symbol: String) {
+        let item = NSMenuItem(title: a.title, action: #selector(menuAction(_:)), keyEquivalent: "")
+        item.representedObject = a.rawValue
+        item.target = self
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        let c = AppSettings.combo(a)
+        let name = KeyWords.keyName(c.keyCode).lowercased()
+        if name.count == 1 {
+            item.keyEquivalent = name
+            var m: NSEvent.ModifierFlags = []
+            if c.modifiers & KeyCombo.control != 0 { m.insert(.control) }
+            if c.modifiers & KeyCombo.option != 0 { m.insert(.option) }
+            if c.modifiers & KeyCombo.command != 0 { m.insert(.command) }
+            if c.modifiers & KeyCombo.shift != 0 { m.insert(.shift) }
+            item.keyEquivalentModifierMask = m
+        }
+        menu.addItem(item)
+    }
+
+    /// The Quick Mark part of the menu bar menu (the app adds its own items around it).
+    func addMenuItems(to menu: NSMenu) {
+        addAction(menu, .area, symbol: "camera.viewfinder")
+        addAction(menu, .window, symbol: "macwindow")
+        addAction(menu, .fullScreen, symbol: "rectangle.dashed")
+        addAction(menu, .text, symbol: "text.viewfinder")
+        addAction(menu, .repeatArea, symbol: "arrow.counterclockwise")
+        menu.addItem(.separator())
+        let open = NSMenuItem(title: "Open picture…", action: #selector(openPictureFromMenu), keyEquivalent: "o")
+        open.target = self
+        open.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        menu.addItem(open)
+        let recents = Recents.list()
+        let recentItem = NSMenuItem(title: "Recent pictures", action: nil, keyEquivalent: "")
+        recentItem.image = NSImage(systemSymbolName: "clock", accessibilityDescription: nil)
+        let sub = NSMenu()
+        if recents.isEmpty {
+            let none = NSMenuItem(title: "No pictures yet", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            sub.addItem(none)
+        }
+        let df = DateFormatter(); df.dateFormat = "d MMM HH:mm"
+        for r in recents {
+            let mi = NSMenuItem(title: df.string(from: r.date), action: #selector(openRecent(_:)), keyEquivalent: "")
+            mi.representedObject = r.url
+            mi.target = self
+            if let img = NSImage(contentsOf: r.url) {
+                let k = 28 / max(img.size.width, img.size.height)
+                img.size = NSSize(width: img.size.width * k, height: img.size.height * k)
+                mi.image = img
+            }
+            sub.addItem(mi)
+        }
+        recentItem.submenu = sub
+        menu.addItem(recentItem)
+    }
+
+    /// An accessory app shows no menu bar, but the Edit keys (⌘C, ⌘V, ⌘Z …) need these items to work.
+    private func installMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "Quit AMS Hand Over", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appItem.submenu = appMenu
+        let editItem = NSMenuItem()
+        main.addItem(editItem)
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z"))
+        let redo = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(redo)
+        edit.addItem(.separator())
+        edit.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        edit.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        edit.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editItem.submenu = edit
+        NSApp.mainMenu = main
+    }
+
+    @objc private func menuAction(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let a = CaptureAction(rawValue: raw) else { return }
+        // Let the menu close first so it is not in the picture.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.run(a) }
+    }
+    @objc private func openRecent(_ sender: NSMenuItem) { if let url = sender.representedObject as? URL { openPicture(url) } }
+
+    @objc private func openPictureFromMenu() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            NSApp.activate(ignoringOtherApps: true)
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [.image]
+            panel.allowsMultipleSelection = false
+            panel.title = "Open a picture to mark"
+            if panel.runModal() == .OK, let url = panel.url { self.openPicture(url) }
+        }
+    }
+
+    // MARK: Capture and edit
+
+    func run(_ a: CaptureAction) {
+        if !readyForNewPicture() { return }
+        switch a {
+        case .area: capture.begin(.area)
+        case .window: capture.begin(.window)
+        case .fullScreen: capture.captureFullScreen()
+        case .text: capture.begin(.text)
+        case .repeatArea: capture.repeatLast()
+        }
+    }
+
+    /// A finished (or untouched) editor makes room for the next picture; one with marks not yet copied is brought to the front instead.
+    private func readyForNewPicture() -> Bool {
+        guard let e = editor else { return true }
+        if e.state.finished || e.state.marks.isEmpty { e.cancel(); return true }
+        e.window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        return false
+    }
+
+    func edit(_ image: CGImage, _ rect: NSRect) {
+        let e = EditorController(image: image, screenRect: rect)
+        e.onClose = { [weak self, weak e] in if self?.editor === e { self?.editor = nil } }
+        editor = e
+        e.show()
+    }
+
+    /// Opens a picture from the disk: shown at its natural size (Retina pictures at half the pixels), or smaller to fit the screen.
+    func openPicture(_ url: URL) {
+        guard readyForNewPicture() else { return }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+            NSApp.activate(ignoringOtherApps: true)
+            let a = NSAlert()
+            a.messageText = "That file is not a picture Hand Over can open"
+            a.runModal()
+            return
+        }
+        let screen = NSScreen.main ?? NSScreen.screens[0]
+        let k = screen.backingScaleFactor
+        var w = CGFloat(image.width) / k, h = CGFloat(image.height) / k
+        let vis = screen.visibleFrame
+        let fit = min(1, (vis.width * 0.9) / w, (vis.height * 0.8) / h)
+        w *= fit; h *= fit
+        let rect = NSRect(x: vis.midX - w / 2, y: vis.midY - h / 2 + 30, width: w, height: h)
+        edit(image, rect)
+    }
+}

@@ -1,0 +1,173 @@
+import SwiftUI
+import AppKit
+import QuickMarkCore
+
+extension Mark {
+    /// The tool that made this mark (its options show in the bar when the mark is selected).
+    var tool: Tool {
+        switch kind {
+        case .arrow: return .arrow
+        case .rect: return .rectangle
+        case .line: return .line
+        case .pen: return .pen
+        case .text: return .text
+        case .counter: return .counter
+        }
+    }
+}
+
+struct Snapshot {
+    var marks: [Mark]
+    var crop: CGRect?
+    var counter: CounterSequence
+}
+
+/// Everything the editor knows: the marks, the crop, the choices in the bar and the undo steps.
+final class EditorState: ObservableObject {
+    @Published var tool: Tool = .arrow
+    @Published var colours: [Tool: MarkColour] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, AppSettings.colour(for: $0)) })
+    @Published var thickness: Thickness = .medium
+    @Published var rectFilled = false
+    @Published var rectRounded = false
+    @Published var lineDashed = false
+    @Published var lineCap: LineCap = .none
+    @Published var textBox = false
+    @Published var textBold = true
+    @Published var textFollows = false
+    @Published var textSize: TextSize = .medium
+    @Published var counter = CounterSequence()
+
+    @Published var marks: [Mark] = []
+    @Published var crop: CGRect?
+    @Published var selection: UUID?
+    @Published private(set) var undoCount = 0
+    @Published private(set) var redoCount = 0
+    /// After Done the window stays open; the next Esc closes it.
+    @Published var finished = false
+
+    private var undoStack: [Snapshot] = []
+    private var redoStack: [Snapshot] = []
+
+    var onToolChange: () -> Void = {}
+    var onUndo: () -> Void = {}
+    var onRedo: () -> Void = {}
+    var onCancel: () -> Void = {}
+    var onDone: () -> Void = {}
+    var onSend: () -> Void = {}
+    var onSave: () -> Void = {}
+    var dragPayload: () -> (png: Data, name: String)? = { nil }
+
+    var canUndo: Bool { undoCount > 0 }
+    var canRedo: Bool { redoCount > 0 }
+
+    func select(_ t: Tool) {
+        selection = nil
+        tool = t
+        onToolChange()
+    }
+
+    // MARK: Undo
+
+    private var snapshot: Snapshot { Snapshot(marks: marks, crop: crop, counter: counter) }
+    /// Call before every change the user can undo.
+    func checkpoint() {
+        undoStack.append(snapshot)
+        if undoStack.count > 200 { undoStack.removeFirst() }
+        redoStack.removeAll()
+        sync()
+    }
+    func undo() {
+        guard let s = undoStack.popLast() else { return }
+        redoStack.append(snapshot)
+        restore(s)
+    }
+    func redo() {
+        guard let s = redoStack.popLast() else { return }
+        undoStack.append(snapshot)
+        restore(s)
+    }
+    private func restore(_ s: Snapshot) {
+        marks = s.marks; crop = s.crop; counter = s.counter
+        if let sel = selection, !marks.contains(where: { $0.id == sel }) { selection = nil }
+        sync()
+    }
+    private func sync() { undoCount = undoStack.count; redoCount = redoStack.count }
+
+    // MARK: Marks
+
+    func add(_ m: Mark) { checkpoint(); marks.append(m) }
+    var selectedMark: Mark? { selection.flatMap { id in marks.first { $0.id == id } } }
+    func editSelected(_ f: (inout Mark) -> Void) {
+        guard let id = selection, let i = marks.firstIndex(where: { $0.id == id }) else { return }
+        checkpoint()
+        f(&marks[i])
+    }
+    func removeSelected() {
+        guard let id = selection else { return }
+        checkpoint()
+        marks.removeAll { $0.id == id }
+        selection = nil
+    }
+
+    /// The tool whose options the bar shows: the selected mark's, or the current tool's.
+    var barTool: Tool { tool == .select ? (selectedMark?.tool ?? .select) : tool }
+
+    var colour: MarkColour { colours[tool] ?? tool.defaultColour }
+
+    func chosenColour(for t: Tool) -> NSColor? {
+        if tool == .select, let m = selectedMark { return m.colour }
+        return (colours[t] ?? t.defaultColour).ns
+    }
+
+    func setColour(_ c: MarkColour) {
+        if tool == .select {
+            if selection != nil { editSelected { $0.colour = c.ns } }
+        } else {
+            colours[tool] = c
+            AppSettings.setColour(c, for: tool)
+        }
+    }
+
+    func setThickness(_ t: Thickness) {
+        if tool == .select, selection != nil { editSelected { $0.width = CGFloat(t.points) } } else { thickness = t }
+    }
+    var shownThickness: Thickness {
+        if tool == .select, let m = selectedMark { return Thickness.allCases.min { abs($0.points - Double(m.width)) < abs($1.points - Double(m.width)) } ?? .medium }
+        return thickness
+    }
+
+    // MARK: Option bindings (they change the selected mark, or the default for the next one)
+
+    private func b<T>(_ get: @escaping () -> T, _ set: @escaping (T) -> Void) -> Binding<T> { Binding(get: get, set: set) }
+
+    var filledB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .rect(_, let f, _) = m.kind { return f }; return self.rectFilled }, { v in
+            if self.selection == nil { self.rectFilled = v }
+            self.editSelected { if case .rect(let r, _, let ro) = $0.kind { $0.kind = .rect(r, filled: v, rounded: ro) } } })
+    }
+    var roundedB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .rect(_, _, let ro) = m.kind { return ro }; return self.rectRounded }, { v in
+            if self.selection == nil { self.rectRounded = v }
+            self.editSelected { if case .rect(let r, let f, _) = $0.kind { $0.kind = .rect(r, filled: f, rounded: v) } } })
+    }
+    var dashedB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .line(_, _, let d, _) = m.kind { return d }; return self.lineDashed }, { v in
+            if self.selection == nil { self.lineDashed = v }
+            self.editSelected { if case .line(let a, let bb, _, let c) = $0.kind { $0.kind = .line(a, bb, dashed: v, cap: c) } } })
+    }
+    var capB: Binding<LineCap> {
+        b({ if let m = self.selectedMark, case .line(_, _, _, let c) = m.kind { return c }; return self.lineCap }, { v in
+            if self.selection == nil { self.lineCap = v }
+            self.editSelected { if case .line(let a, let bb, let d, _) = $0.kind { $0.kind = .line(a, bb, dashed: d, cap: v) } } })
+    }
+    var boxB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .text(_, _, _, _, let bx) = m.kind { return bx }; return self.textBox }, { v in
+            if self.selection == nil { self.textBox = v }
+            self.editSelected { if case .text(let o, let s, let sz, let bo, _) = $0.kind { $0.kind = .text(origin: o, s, size: sz, bold: bo, box: v) } } })
+    }
+    var boldB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .text(_, _, _, let bo, _) = m.kind { return bo }; return self.textBold }, { v in
+            if self.selection == nil { self.textBold = v }
+            self.editSelected { if case .text(let o, let s, let sz, _, let bx) = $0.kind { $0.kind = .text(origin: o, s, size: sz, bold: v, box: bx) } } })
+    }
+}

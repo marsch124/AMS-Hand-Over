@@ -1,0 +1,311 @@
+import AppKit
+import SwiftUI
+import QuickMarkCore
+
+enum Tool: String, CaseIterable, Identifiable {
+    case select, arrow, rectangle, line, pen, text, counter, crop
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .select: return "Select"
+        default: return rawValue.capitalized
+        }
+    }
+    /// The key that picks the tool. Select is picked by Esc (and V).
+    var key: String {
+        switch self {
+        case .select: return "V"
+        case .arrow: return "A"
+        case .rectangle: return "R"
+        case .line: return "L"
+        case .pen: return "P"
+        case .text: return "T"
+        case .counter: return "N"
+        case .crop: return "C"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .select: return "cursorarrow"
+        case .arrow: return "arrow.up.right"
+        case .rectangle: return "rectangle"
+        case .line: return "line.diagonal"
+        case .pen: return "scribble"
+        case .text: return "textformat"
+        case .counter: return "1.circle"
+        case .crop: return "crop"
+        }
+    }
+    /// Tools that draw a mark have a colour of their own.
+    var hasColour: Bool { self != .select && self != .crop }
+    var hasThickness: Bool { [.arrow, .rectangle, .line, .pen].contains(self) }
+    var defaultColour: MarkColour {
+        switch self {
+        case .arrow: return .red
+        case .rectangle: return .orange
+        case .text: return .blue
+        case .line: return .black
+        case .pen: return .green
+        case .counter: return .red
+        default: return .red
+        }
+    }
+    var paletteColour: Color {
+        switch self {
+        case .arrow: return QMPalette.arrow
+        case .rectangle: return QMPalette.box
+        case .text: return QMPalette.text
+        case .line: return QMPalette.line
+        case .pen: return QMPalette.pen
+        case .counter: return QMPalette.counter
+        case .crop: return QMPalette.crop
+        case .select: return Color.primary
+        }
+    }
+}
+
+/// One thing drawn on the picture. Positions are in points from the top left of the picture.
+struct Mark: Identifiable {
+    enum Kind {
+        case arrow(CGPoint, CGPoint)
+        case rect(CGRect, filled: Bool, rounded: Bool)
+        case line(CGPoint, CGPoint, dashed: Bool, cap: LineCap)
+        case pen([CGPoint])
+        case text(origin: CGPoint, String, size: CGFloat, bold: Bool, box: Bool)
+        case counter(centre: CGPoint, label: String, radius: CGFloat)
+    }
+    var id = UUID()
+    var kind: Kind
+    var colour: NSColor
+    var width: CGFloat = 4
+    /// Turn in radians round the middle (rectangles and text only).
+    var angle: CGFloat = 0
+
+    // MARK: Shape facts
+
+    static func textFont(size: CGFloat, bold: Bool) -> NSFont { NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular) }
+    static func textPad(box: Bool) -> CGFloat { box ? 4 : 0 }
+
+    static func textSizeNeeded(_ s: String, size: CGFloat, bold: Bool, box: Bool) -> CGSize {
+        let r = (s as NSString).boundingRect(with: CGSize(width: 10_000, height: 10_000), options: [.usesLineFragmentOrigin],
+                                             attributes: [.font: textFont(size: size, bold: bold)])
+        let pad = textPad(box: box) * 2
+        return CGSize(width: ceil(r.width) + pad, height: ceil(r.height) + pad)
+    }
+
+    /// The frame before turning. Pen and lines: the box round the points.
+    var frame: CGRect {
+        switch kind {
+        case .arrow(let a, let b), .line(let a, let b, _, _):
+            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+        case .rect(let r, _, _): return r
+        case .pen(let pts):
+            guard let f = pts.first else { return .zero }
+            var minX = f.x, maxX = f.x, minY = f.y, maxY = f.y
+            for p in pts { minX = min(minX, p.x); maxX = max(maxX, p.x); minY = min(minY, p.y); maxY = max(maxY, p.y) }
+            return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+        case .text(let o, let s, let size, let bold, let box):
+            return CGRect(origin: o, size: Self.textSizeNeeded(s, size: size, bold: bold, box: box))
+        case .counter(let c, _, let r): return CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+        }
+    }
+    var centre: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
+    var canRotate: Bool {
+        switch kind { case .rect, .text: return true; default: return false }
+    }
+
+    func moved(by d: CGSize) -> Mark {
+        var m = self
+        func mv(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + d.width, y: p.y + d.height) }
+        switch kind {
+        case .arrow(let a, let b): m.kind = .arrow(mv(a), mv(b))
+        case .rect(let r, let f, let ro): m.kind = .rect(r.offsetBy(dx: d.width, dy: d.height), filled: f, rounded: ro)
+        case .line(let a, let b, let da, let c): m.kind = .line(mv(a), mv(b), dashed: da, cap: c)
+        case .pen(let pts): m.kind = .pen(pts.map(mv))
+        case .text(let o, let s, let sz, let b, let bx): m.kind = .text(origin: mv(o), s, size: sz, bold: b, box: bx)
+        case .counter(let c, let l, let r): m.kind = .counter(centre: mv(c), label: l, radius: r)
+        }
+        return m
+    }
+
+    // MARK: Clicking
+
+    /// Is the point on this mark? Lines and outlines by their stroke (a few points either side), filled shapes, text and circles by area.
+    func hit(_ point: CGPoint, tolerance t: CGFloat = 5) -> Bool {
+        let p: CGPoint = angle == 0 ? point : {
+            let q = Geometry.rotate(MarkPoint(Double(point.x), Double(point.y)), around: MarkPoint(Double(centre.x), Double(centre.y)), by: -Double(angle))
+            return CGPoint(x: q.x, y: q.y)
+        }()
+        let mp = MarkPoint(Double(p.x), Double(p.y))
+        func near(_ a: CGPoint, _ b: CGPoint) -> Bool {
+            Geometry.distance(from: mp, toSegment: MarkPoint(Double(a.x), Double(a.y)), MarkPoint(Double(b.x), Double(b.y))) <= Double(t + width / 2)
+        }
+        switch kind {
+        case .arrow(let a, let b), .line(let a, let b, _, _): return near(a, b)
+        case .rect(let r, let filled, _):
+            if filled { return r.insetBy(dx: -t, dy: -t).contains(p) }
+            return r.insetBy(dx: -(t + width / 2), dy: -(t + width / 2)).contains(p) && !r.insetBy(dx: t + width / 2, dy: t + width / 2).contains(p)
+        case .pen(let pts):
+            if pts.count == 1 { return near(pts[0], pts[0]) }
+            for i in 1..<max(pts.count, 1) where near(pts[i - 1], pts[i]) { return true }
+            return false
+        case .text: return frame.insetBy(dx: -t, dy: -t).contains(p)
+        case .counter(let c, _, let r): return hypot(p.x - c.x, p.y - c.y) <= r + t
+        }
+    }
+}
+
+enum MarkDrawing {
+    /// Black on light colours, white on dark ones: what is written on a coloured background.
+    static func contrast(_ c: NSColor) -> NSColor {
+        let s = c.usingColorSpace(.sRGB) ?? c
+        let lum = 0.299 * s.redComponent + 0.587 * s.greenComponent + 0.114 * s.blueComponent
+        return lum > 0.62 ? NSColor(srgbRed: 0.05, green: 0.05, blue: 0.05, alpha: 1) : .white
+    }
+
+    private static func penPath(_ pts: [CGPoint]) -> NSBezierPath {
+        let p = NSBezierPath()
+        guard let first = pts.first else { return p }
+        p.move(to: first)
+        if pts.count == 1 { p.line(to: CGPoint(x: first.x + 0.01, y: first.y)); return p }
+        if pts.count == 2 { p.line(to: pts[1]); return p }
+        // Smoothed: curves through the middle of each pair, pulled towards the points.
+        for i in 1..<(pts.count - 1) {
+            let mid = CGPoint(x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2)
+            let from = p.currentPoint
+            p.curve(to: mid,
+                    controlPoint1: CGPoint(x: from.x + (pts[i].x - from.x) * 2 / 3, y: from.y + (pts[i].y - from.y) * 2 / 3),
+                    controlPoint2: CGPoint(x: mid.x + (pts[i].x - mid.x) * 2 / 3, y: mid.y + (pts[i].y - mid.y) * 2 / 3))
+        }
+        p.line(to: pts[pts.count - 1])
+        return p
+    }
+
+    private static func strokeLine(_ a: CGPoint, _ b: CGPoint, width w: CGFloat, dashed: Bool) {
+        let p = NSBezierPath()
+        p.lineWidth = w
+        p.lineCapStyle = dashed ? .butt : .round
+        if dashed { p.setLineDash([w * 2.2, w * 1.8], count: 2, phase: 0) }
+        p.move(to: a); p.line(to: b); p.stroke()
+    }
+
+    private static func drawCap(_ cap: LineCap, end: CGPoint, other: CGPoint, width w: CGFloat) {
+        switch Geometry.capShape(cap, end: MarkPoint(Double(end.x), Double(end.y)), other: MarkPoint(Double(other.x), Double(other.y)), strokeWidth: Double(w)) {
+        case .none: break
+        case .dot(let c, let r): NSBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
+        case .bar(let a, let b): strokeLine(CGPoint(x: a.x, y: a.y), CGPoint(x: b.x, y: b.y), width: w, dashed: false)
+        }
+    }
+
+    /// Draws marks into the current graphics context, which must be flipped (origin top left).
+    static func draw(_ marks: [Mark]) {
+        for mark in marks {
+            NSGraphicsContext.saveGraphicsState()
+            if mark.angle != 0 {
+                let c = mark.centre
+                let t = NSAffineTransform()
+                t.translateX(by: c.x, yBy: c.y); t.rotate(byRadians: mark.angle); t.translateX(by: -c.x, yBy: -c.y)
+                t.concat()
+            }
+            mark.colour.set()
+            let w = mark.width
+            switch mark.kind {
+            case .rect(let r, let filled, let rounded):
+                let radius: CGFloat = rounded ? min(18, min(r.width, r.height) / 4 + 6) : 0
+                let p = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
+                p.lineJoinStyle = .round
+                if filled { mark.colour.withAlphaComponent(0.25).setFill(); p.fill() }
+                p.lineWidth = w
+                p.stroke()
+            case .arrow(let a, let b):
+                let line = NSBezierPath()
+                line.lineWidth = w; line.lineCapStyle = .round; line.lineJoinStyle = .round
+                line.move(to: a)
+                if let (l, r) = Geometry.arrowHead(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)), strokeWidth: Double(w)) {
+                    // The shaft stops at the middle of the head so the tip stays sharp.
+                    line.line(to: CGPoint(x: (l.x + r.x) / 2, y: (l.y + r.y) / 2))
+                    line.stroke()
+                    let head = NSBezierPath()
+                    head.move(to: b)
+                    head.line(to: CGPoint(x: l.x, y: l.y)); head.line(to: CGPoint(x: r.x, y: r.y)); head.close()
+                    head.lineWidth = w * 0.5; head.lineJoinStyle = .round
+                    head.fill(); head.stroke()
+                } else { line.line(to: b); line.stroke() }
+            case .line(let a, let b, let dashed, let cap):
+                strokeLine(a, b, width: w, dashed: dashed)
+                drawCap(cap, end: b, other: a, width: w)
+                drawCap(cap, end: a, other: b, width: w)
+            case .pen(let pts):
+                let p = penPath(pts)
+                p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round
+                p.stroke()
+            case .text(let o, let s, let size, let bold, let box):
+                let pad = Mark.textPad(box: box)
+                var fg = mark.colour
+                if box {
+                    let sz = Mark.textSizeNeeded(s, size: size, bold: bold, box: true)
+                    mark.colour.setFill()
+                    NSBezierPath(roundedRect: CGRect(origin: o, size: sz), xRadius: 4, yRadius: 4).fill()
+                    fg = contrast(mark.colour)
+                }
+                (s as NSString).draw(at: CGPoint(x: o.x + pad, y: o.y + pad), withAttributes: [.font: Mark.textFont(size: size, bold: bold), .foregroundColor: fg])
+            case .counter(let c, let label, let r):
+                NSBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
+                let font = NSFont.systemFont(ofSize: r * (label.count > 1 ? 0.95 : 1.15), weight: .bold)
+                let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: contrast(mark.colour)]
+                let sz = (label as NSString).size(withAttributes: attrs)
+                (label as NSString).draw(at: CGPoint(x: c.x - sz.width / 2, y: c.y - sz.height / 2), withAttributes: attrs)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+
+    /// The captured picture plus the marks as one picture, as sharp as the screen was.
+    /// `crop` (points) cuts the picture down; `border` puts a thin edge and a soft shadow round it.
+    static func flatten(base: CGImage, pointSize: CGSize, marks: [Mark], crop: CGRect? = nil, border: Bool = false) -> CGImage? {
+        let full = CGRect(origin: .zero, size: pointSize)
+        let cropPt = crop.map { $0.intersection(full) } ?? full
+        let px = CropRule.pixelRect((Double(cropPt.minX), Double(cropPt.minY), Double(cropPt.width), Double(cropPt.height)),
+                                    pointSize: (Double(pointSize.width), Double(pointSize.height)), pixelSize: (base.width, base.height))
+        let sx = CGFloat(base.width) / pointSize.width, sy = CGFloat(base.height) / pointSize.height
+        let space = base.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        let ctx = CGContext(data: nil, width: px.width, height: px.height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info)
+            ?? CGContext(data: nil, width: px.width, height: px.height, bitsPerComponent: 8, bytesPerRow: 0,
+                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info)
+        guard let ctx else { return nil }
+        // The picture, shifted so the crop's top left sits at the corner.
+        ctx.draw(base, in: CGRect(x: -px.x, y: -(base.height - px.y - px.height), width: base.width, height: base.height))
+        ctx.translateBy(x: 0, y: CGFloat(px.height))
+        ctx.scaleBy(x: sx, y: -sy)
+        ctx.translateBy(x: -CGFloat(px.x) / sx, y: -CGFloat(px.y) / sy)
+        ctx.setShouldAntialias(true)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+        draw(marks)
+        NSGraphicsContext.restoreGraphicsState()
+        guard let out = ctx.makeImage() else { return nil }
+        return border ? withBorderAndShadow(out, scale: sx) : out
+    }
+
+    /// A hairline and a soft shadow round the picture, on a see-through margin.
+    static func withBorderAndShadow(_ image: CGImage, scale: CGFloat) -> CGImage? {
+        let m = Int((18 * scale).rounded())
+        let w = image.width + m * 2, h = image.height + m * 2
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+        let rect = CGRect(x: m, y: m, width: image.width, height: image.height)
+        ctx.setShadow(offset: CGSize(width: 0, height: -3 * scale), blur: 10 * scale, color: NSColor.black.withAlphaComponent(0.35).cgColor)
+        ctx.draw(image, in: rect)
+        ctx.setShadow(offset: .zero, blur: 0, color: nil)
+        ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.25).cgColor)
+        ctx.setLineWidth(max(1, scale * 0.5))
+        ctx.stroke(rect.insetBy(dx: 0.25, dy: 0.25))
+        return ctx.makeImage()
+    }
+
+    static func pngData(_ image: CGImage) -> Data? {
+        NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+    }
+}

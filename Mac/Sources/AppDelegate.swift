@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     private let model = MacModel.shared
+    private let quickMark = QuickMarkController()
     private var item: NSStatusItem!
     private var watcher: InboxWatcher?
     private var receiver: Receiver?
@@ -22,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var beat: Timer?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        quickMark.start()
+        QuickMarkController.sendHook = { [weak self] url in self?.sendToPhone([url]) }
         let placeKey = "NSStatusItem Preferred Position handOver"
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -165,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             menu.addItem(m)
             menu.addItem(.separator())
         }
+        quickMark.addMenuItems(to: menu)
+        menu.addItem(.separator())
         let head = NSMenuItem(title: "Last received", action: nil, keyEquivalent: "")
         head.isEnabled = false
         menu.addItem(head)

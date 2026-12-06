@@ -19,7 +19,7 @@ enum GuideData {
         ]),
         GuidePart(title: "Send to iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.waiting, lines: [
             GuideLine("Drop files on the menu bar icon, or choose Send to iPhone in the menu."),
-            GuideLine("Files opened with the app (for example from AMS Quick Mark) go the same way."),
+            GuideLine("In the Quick Mark editor, Send to iPhone carries the marked picture the same way."),
             GuideLine("They wait in iCloud; the iPhone app lists them to open or share."),
         ]),
         GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
@@ -39,6 +39,19 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.4", date: "6 December 2026", sections: [
+            ("New", [
+                "AMS Quick Mark is now part of AMS Hand Over. One Mac app, one menu bar symbol: take a screenshot of an area, a window or the whole screen, mark it with Arrow, Rectangle, Line, Pen, Text, Counter and Crop, then Copy, Save, drag it out or Send to iPhone.",
+                "Send to iPhone in the marking window now goes straight from the same app. Before, Quick Mark had to hand the picture to a second app, AMS Hand Over Mac.",
+                "The menu has the screenshot choices at the top (area, window, full screen, read text, repeat last area, open a picture, recent pictures); Settings has two new pages, Quick Mark and Keys.",
+                "The keys are the same as before: \u{2303}\u{2325}Q area, W window, F full screen, T read text, R repeat.",
+            ]),
+            ("Changed", [
+                "How it works has a switch at the top: Hand Over, or Quick Mark. What's new lists the Quick Mark versions 0.1 to 0.3 below Hand Over's.",
+                "The Start page now covers both: receiving from the iPhone and marking screenshots.",
+                "The separate AMS Quick Mark app is no longer needed; remove it from the Mac so the two do not both listen to the same keys.",
+            ]),
+        ]),
         Release(version: "0.3", date: "6 December 2026", sections: [
             ("New", [
                 "A welcome window with a Start page opens once after each update: what Hand Over does and what to do if you cannot see the menu bar symbol. Before, the app opened nothing and gave no hint.",

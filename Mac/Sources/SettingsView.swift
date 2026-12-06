@@ -1,13 +1,14 @@
 import SwiftUI
 import AppKit
 import HandOverCore
+import QuickMarkCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case start, general, guide, news
+    case start, general, mark, keys, guide, news
     var id: String { rawValue }
-    var title: String { switch self { case .start: "Start"; case .general: "General"; case .guide: "How it works"; case .news: "What's new" } }
-    var symbol: String { switch self { case .start: "play.circle"; case .general: "gearshape"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
-    var colour: Color { switch self { case .start: Palette.guide; case .general: Palette.folder; case .guide: Palette.guide; case .news: Palette.news } }
+    var title: String { switch self { case .start: "Start"; case .general: "General"; case .mark: "Quick Mark"; case .keys: "Keys"; case .guide: "How it works"; case .news: "What's new" } }
+    var symbol: String { switch self { case .start: "play.circle"; case .general: "gearshape"; case .mark: "viewfinder"; case .keys: "keyboard"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
+    var colour: Color { switch self { case .start: Palette.guide; case .general: Palette.folder; case .mark: QMPalette.app; case .keys: QMPalette.arrow; case .guide: Palette.guide; case .news: Palette.news } }
 }
 
 struct FullColourStyle: ButtonStyle {
@@ -53,8 +54,10 @@ struct SettingsView: View {
                     switch page {
                     case .start: start
                     case .general: general
-                    case .guide: HowItWorksView(parts: GuideData.parts, signs: GuideData.signs)
-                    case .news: WhatsNewView(releases: GuideData.releases)
+                    case .mark: QMGeneralPage()
+                    case .keys: QMKeysPage()
+                    case .guide: GuideSwitch()
+                    case .news: WhatsNewView(releases: GuideData.releases + QMGuideData.releases.map { Release(version: "Quick Mark \($0.version)", date: $0.date, sections: $0.sections) })
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -74,13 +77,13 @@ struct SettingsView: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Hand Over lives in the menu bar at the top right of your screen, as a small tray symbol. It has no window of its own.").font(.body)
+            Text("Hand Over lives in the menu bar at the top right of your screen, as a small tray symbol. It receives files from your iPhone, and it marks screenshots.").font(.body)
             VStack(alignment: .leading, spacing: 8) {
-                startStep("1", "On the iPhone, share a picture or file and choose AMS Hand Over.")
-                startStep("2", "It lands here in a folder for the day, under Downloads, Hand Over.")
-                startStep("3", "Click the tray symbol to see the last files; drop a file on it to send it to the iPhone.")
+                startStep("1", "On the iPhone, share a picture or file and choose AMS Hand Over. It lands here in a folder for the day, under Downloads, Hand Over.")
+                startStep("2", "Press \(KeyWords.name(AppSettings.combo(.area))) to take a screenshot of an area, then mark it with arrows, boxes, text or numbers.")
+                startStep("3", "Press Copy to paste it anywhere, or Send to iPhone to carry it to the phone.")
             }
-            Text("Can you not see the symbol? A crowded menu bar or a menu bar hider can cover it. Hand Over keeps working: files still arrive.")
+            Text("Can you not see the symbol? A crowded menu bar or a menu bar hider can cover it. Files still arrive, and the screenshot key still works. The first screenshot asks the Mac once for Screen Recording permission.")
                 .font(.callout).foregroundStyle(.secondary)
             Spacer()
         }
@@ -160,5 +163,21 @@ enum SettingsWindowController {
         }
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// How it works: Hand Over's parts and Quick Mark's parts, one button each.
+struct GuideSwitch: View {
+    @State private var which = 0
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $which) {
+                Text("Hand Over").tag(0)
+                Text("Quick Mark").tag(1)
+            }
+            .pickerStyle(.segmented).labelsHidden().padding(8)
+            Divider()
+            if which == 0 { HowItWorksView(parts: GuideData.parts, signs: GuideData.signs) } else { QMGuideView() }
+        }
     }
 }

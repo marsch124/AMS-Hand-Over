@@ -1,0 +1,345 @@
+import AppKit
+import CoreGraphics
+import ScreenCaptureKit
+import QuickMarkCore
+
+enum CaptureMode { case area, window, text }
+
+/// A window on the screen that can be picked whole (front to back order).
+struct PickableWindow {
+    let id: CGWindowID
+    let rect: NSRect   // Mac screen coordinates (origin bottom left of the main screen)
+}
+
+/// The dimmed screen where you drag the rectangle (or click a window).
+final class OverlayView: NSView {
+    var mode: CaptureMode = .area
+    var screenFrame: NSRect = .zero
+    var scale: CGFloat = 2
+    /// A still picture of this screen, only when the magnifier is on.
+    var snapshot: CGImage?
+    var windows: [PickableWindow] = []
+    var onPick: (NSRect) -> Void = { _ in }            // area, in this view's coordinates
+    var onPickWindow: (PickableWindow) -> Void = { _ in }
+    var onCancel: () -> Void = {}
+    var start: NSPoint?
+    var current: NSPoint?
+    var mouse: NSPoint?
+    var hover: PickableWindow?
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: mode == .window ? .pointingHand : .crosshair) }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+    }
+
+    var selection: NSRect? {
+        guard let s = start, let c = current else { return nil }
+        return NSRect(x: min(s.x, c.x), y: min(s.y, c.y), width: abs(c.x - s.x), height: abs(c.y - s.y))
+    }
+
+    var hint: String {
+        switch mode {
+        case .area: return "Drag over the area to mark. Esc cancels."
+        case .window: return "Click a window to take it whole. Esc cancels."
+        case .text: return "Drag over the text to read. Esc cancels."
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dim = NSBezierPath(rect: bounds)
+        var clear: NSRect?
+        if mode == .window, let h = hover { clear = h.rect.offsetBy(dx: -screenFrame.minX, dy: -screenFrame.minY) }
+        else if let sel = selection { clear = sel }
+        if let c = clear { dim.append(NSBezierPath(rect: c)); dim.windingRule = .evenOdd }
+        NSColor.black.withAlphaComponent(0.35).setFill()
+        dim.fill()
+
+        if AppSettings.aidCrosshair, let m = mouse {
+            NSColor.white.withAlphaComponent(0.6).setStroke()
+            let p = NSBezierPath()
+            p.lineWidth = 0.5
+            p.move(to: NSPoint(x: 0, y: m.y)); p.line(to: NSPoint(x: bounds.maxX, y: m.y))
+            p.move(to: NSPoint(x: m.x, y: 0)); p.line(to: NSPoint(x: m.x, y: bounds.maxY))
+            p.stroke()
+        }
+        if let c = clear {
+            (mode == .window ? QMPalette.appNS : NSColor.white).setStroke()
+            let edge = NSBezierPath(rect: c)
+            edge.lineWidth = mode == .window ? 3 : 1
+            edge.stroke()
+            if AppSettings.aidSize { label("\(Int((c.width * scale).rounded())) × \(Int((c.height * scale).rounded())) px", near: c) }
+        } else {
+            let text = hint
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 15, weight: .medium), .foregroundColor: NSColor.white]
+            let size = (text as NSString).size(withAttributes: attrs)
+            (text as NSString).draw(at: NSPoint(x: bounds.midX - size.width / 2, y: bounds.midY), withAttributes: attrs)
+        }
+        if AppSettings.aidMagnifier, let m = mouse, let snap = snapshot { drawMagnifier(at: m, snap) }
+    }
+
+    private func label(_ text: String, near sel: NSRect) {
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white]
+        let size = (text as NSString).size(withAttributes: attrs)
+        let box = NSRect(x: sel.minX, y: max(sel.minY - size.height - 8, 2), width: size.width + 10, height: size.height + 4)
+        NSColor.black.withAlphaComponent(0.7).setFill()
+        NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
+        (text as NSString).draw(at: NSPoint(x: box.minX + 5, y: box.minY + 2), withAttributes: attrs)
+    }
+
+    /// A round loupe next to the pointer: 24 × 24 points, shown 4 × bigger, with a small cross in the middle.
+    private func drawMagnifier(at m: NSPoint, _ snap: CGImage) {
+        let span: CGFloat = 24, size: CGFloat = 96
+        let crop = CGRect(x: (m.x - span / 2) * scale, y: (bounds.height - m.y - span / 2) * scale, width: span * scale, height: span * scale)
+        guard let part = snap.cropping(to: crop.integral) else { return }
+        var origin = NSPoint(x: m.x + 22, y: m.y - size - 22)
+        if origin.x + size > bounds.maxX { origin.x = m.x - size - 22 }
+        if origin.y < 0 { origin.y = m.y + 22 }
+        let r = NSRect(origin: origin, size: NSSize(width: size, height: size))
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(ovalIn: r).addClip()
+        NSGraphicsContext.current?.imageInterpolation = .none
+        NSImage(cgImage: part, size: NSSize(width: span, height: span)).draw(in: r)
+        NSGraphicsContext.restoreGraphicsState()
+        NSColor.white.setStroke()
+        let ring = NSBezierPath(ovalIn: r); ring.lineWidth = 2; ring.stroke()
+        NSColor.black.withAlphaComponent(0.6).setStroke()
+        let cross = NSBezierPath()
+        cross.move(to: NSPoint(x: r.midX - 6, y: r.midY)); cross.line(to: NSPoint(x: r.midX + 6, y: r.midY))
+        cross.move(to: NSPoint(x: r.midX, y: r.midY - 6)); cross.line(to: NSPoint(x: r.midX, y: r.midY + 6))
+        cross.lineWidth = 1; cross.stroke()
+    }
+
+    private func windowAt(_ global: NSPoint) -> PickableWindow? { windows.first { $0.rect.contains(global) } }
+
+    override func mouseMoved(with event: NSEvent) {
+        mouse = convert(event.locationInWindow, from: nil)
+        if mode == .window { hover = windowAt(NSEvent.mouseLocation) }
+        needsDisplay = true
+    }
+    override func mouseDown(with event: NSEvent) {
+        if mode == .window { return }
+        start = convert(event.locationInWindow, from: nil)
+        current = start
+        needsDisplay = true
+    }
+    override func mouseDragged(with event: NSEvent) {
+        mouse = convert(event.locationInWindow, from: nil)
+        current = mouse
+        needsDisplay = true
+    }
+    override func mouseUp(with event: NSEvent) {
+        if mode == .window {
+            if let w = windowAt(NSEvent.mouseLocation) { onPickWindow(w) } else { onCancel() }
+            return
+        }
+        current = convert(event.locationInWindow, from: nil)
+        if let sel = selection, sel.width >= 5, sel.height >= 5 { onPick(sel) } else { onCancel() }
+    }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { onCancel() } else { super.keyDown(with: event) }
+    }
+}
+
+final class OverlayWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+}
+
+enum ScreenAccess {
+    static var allowed: Bool { CGPreflightScreenCaptureAccess() }
+
+    static func openSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Plain words when the Mac does not let the app see the screen.
+    static func explain() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Quick Mark cannot see the screen yet"
+        alert.informativeText = "The Mac must allow it once. Open System Settings, Privacy & Security, Screen & System Audio Recording, and switch on AMS Quick Mark. Then press the key again."
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { openSettings() }
+    }
+}
+
+/// Dim the screen, let the user drag a rectangle (or click a window), take the picture of it.
+final class CaptureController {
+    private var windows: [OverlayWindow] = []
+    var onCaptured: (CGImage, NSRect) -> Void = { _, _ in }
+    var onTextCaptured: (CGImage, NSRect) -> Void = { _, _ in }
+    var busy: Bool { !windows.isEmpty }
+    private var starting = false
+
+    // MARK: Starting
+
+    func begin(_ mode: CaptureMode) {
+        guard !busy, !starting else { return }
+        guard checkAccess() else { return }
+        starting = true
+        NSApp.activate(ignoringOtherApps: true)
+        let screens = NSScreen.screens
+        if AppSettings.aidMagnifier {
+            // A still picture of each screen first, for the magnifier.
+            var snaps: [Int: CGImage] = [:]
+            let group = DispatchGroup()
+            for (i, s) in screens.enumerated() {
+                group.enter()
+                Self.grab(s.frame) { img in snaps[i] = img; group.leave() }
+            }
+            group.notify(queue: .main) { self.showOverlays(mode, snaps) }
+        } else {
+            showOverlays(mode, [:])
+        }
+    }
+
+    private func checkAccess() -> Bool {
+        if ScreenAccess.allowed { return true }
+        _ = CGRequestScreenCaptureAccess()   // puts the app in the Mac's list
+        ScreenAccess.explain()
+        return false
+    }
+
+    private func showOverlays(_ mode: CaptureMode, _ snaps: [Int: CGImage]) {
+        starting = false
+        let mouse = NSEvent.mouseLocation
+        let pickable = mode == .window ? Self.pickableWindows() : []
+        for (i, screen) in NSScreen.screens.enumerated() {
+            let w = OverlayWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            w.setFrame(screen.frame, display: false)
+            w.level = .screenSaver
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.hasShadow = false
+            w.isReleasedWhenClosed = false
+            w.acceptsMouseMovedEvents = true
+            let v = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            v.mode = mode
+            v.screenFrame = screen.frame
+            v.scale = screen.backingScaleFactor
+            v.snapshot = snaps[i]
+            v.windows = pickable
+            v.onCancel = { [weak self] in self?.end() }
+            v.onPick = { [weak self, weak w, weak v] sel in
+                guard let self, let w, let v else { return }
+                let global = w.convertToScreen(v.convert(sel, to: nil))
+                self.end()
+                // A moment for the dimming to leave the screen, then the picture.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.capture(global, mode: mode) }
+            }
+            v.onPickWindow = { [weak self] win in
+                guard let self else { return }
+                self.end()
+                self.captureWindow(win)
+            }
+            w.contentView = v
+            windows.append(w)
+            w.orderFrontRegardless()
+            if NSMouseInRect(mouse, screen.frame, false) { w.makeKeyAndOrderFront(nil); w.makeFirstResponder(v) }
+        }
+    }
+
+    func end() {
+        windows.forEach { $0.orderOut(nil) }
+        windows.removeAll()
+    }
+
+    /// The whole screen the pointer is on.
+    func captureFullScreen() {
+        guard !busy, checkAccess() else { return }
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
+        capture(screen.frame, mode: .area)
+    }
+
+    /// The same area as last time.
+    func repeatLast() {
+        guard !busy, checkAccess() else { return }
+        guard let r = AppSettings.lastArea else { NSSound.beep(); return }
+        capture(r, mode: .area)
+    }
+
+    // MARK: Taking the picture
+
+    /// `rect` is in the Mac's screen coordinates (origin bottom left of the main screen).
+    func capture(_ rect: NSRect, mode: CaptureMode) {
+        if mode != .text { AppSettings.lastArea = rect }
+        Self.grab(rect) { [weak self] image in
+            guard let self else { return }
+            guard let image else { ScreenAccess.explain(); return }
+            if mode == .text { self.onTextCaptured(image, rect) } else { self.onCaptured(image, rect) }
+        }
+    }
+
+    /// The windows on the screen, front to back, as the pointer can pick them. This app's own windows are left out.
+    static func pickableWindows() -> [PickableWindow] {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
+        let mainHeight = NSScreen.screens.first?.frame.height ?? 0
+        let me = ProcessInfo.processInfo.processIdentifier
+        return list.compactMap { d in
+            guard (d[kCGWindowLayer as String] as? Int) == 0,
+                  (d[kCGWindowOwnerPID as String] as? Int32) != me,
+                  (d[kCGWindowAlpha as String] as? Double ?? 1) > 0.05,
+                  let id = d[kCGWindowNumber as String] as? UInt32,
+                  let b = d[kCGWindowBounds as String] as? [String: CGFloat],
+                  let x = b["X"], let y = b["Y"], let w = b["Width"], let h = b["Height"], w >= 40, h >= 30 else { return nil }
+            return PickableWindow(id: id, rect: NSRect(x: x, y: mainHeight - y - h, width: w, height: h))
+        }
+    }
+
+    func captureWindow(_ win: PickableWindow) {
+        let scale = NSScreen.screens.first { $0.frame.intersects(win.rect) }?.backingScaleFactor ?? 2
+        AppSettings.lastArea = win.rect
+        Task {
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                guard let w = content.windows.first(where: { $0.windowID == win.id }) else { await MainActor.run { ScreenAccess.explain() }; return }
+                let filter = SCContentFilter(desktopIndependentWindow: w)
+                let config = SCStreamConfiguration()
+                config.width = Int((win.rect.width * scale).rounded())
+                config.height = Int((win.rect.height * scale).rounded())
+                config.showsCursor = false
+                config.ignoreShadowsSingleWindow = true
+                let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+                await MainActor.run { self.onCaptured(image, win.rect) }
+            } catch {
+                NSLog("Quick Mark: window capture failed: \(error)")
+                await MainActor.run { ScreenAccess.explain() }
+            }
+        }
+    }
+
+    /// The picture of a screen area, as sharp as the screen (Retina pixels), with no cursor.
+    static func grab(_ rect: NSRect, completion: @escaping (CGImage?) -> Void) {
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(NSPoint(x: rect.midX, y: rect.midY), $0.frame, false) }),
+              let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+            completion(nil); return
+        }
+        let scale = screen.backingScaleFactor
+        // Inside the display, from its top left corner.
+        let local = CGRect(x: rect.minX - screen.frame.minX, y: screen.frame.maxY - rect.maxY, width: rect.width, height: rect.height)
+        Task {
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                guard let display = content.displays.first(where: { $0.displayID == number }) else { completion(nil); return }
+                let filter = SCContentFilter(display: display, excludingWindows: [])
+                let config = SCStreamConfiguration()
+                config.sourceRect = local
+                config.width = Int((rect.width * scale).rounded())
+                config.height = Int((rect.height * scale).rounded())
+                config.showsCursor = false
+                let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+                await MainActor.run { completion(image) }
+            } catch {
+                NSLog("Quick Mark: capture failed: \(error)")
+                await MainActor.run { completion(nil) }
+            }
+        }
+    }
+}
