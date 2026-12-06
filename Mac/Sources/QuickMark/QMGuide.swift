@@ -66,6 +66,21 @@ enum QMGuideData {
             "Drag the orange handle in the middle to bend it more, the other way, or flat.",
             "The blue handles at the ends move the tail and the tip.",
         ]),
+        QMGuidePart(title: "Copies, straight lines, style", symbol: "square.on.square", colour: QMPalette.pen, picture: "guide-copies", lines: [
+            "Option-drag a mark to copy it; \u{2318}D duplicates the selected mark.",
+            "Hold Shift while drawing an arrow or line: straight, in 45\u{00B0} steps.",
+            "Style menu: save the colours and options under a name and put them back in one click.",
+        ]),
+        QMGuidePart(title: "Timer, scrolling, recording", symbol: "timer", colour: QMPalette.crop, picture: "guide-capture-more", lines: [
+            "Timer capture (menu): area or full screen after 3 or 5 seconds.",
+            "Scrolling capture: drag an area, scroll slowly, press Done for one tall picture.",
+            "Record an area: a video until Stop; it lands in Movies, Hand Over.",
+        ]),
+        QMGuidePart(title: "Beautify, history, sending", symbol: "sparkles", colour: QMPalette.app, picture: "guide-send-more", lines: [
+            "Tick Beautify: background, rounded corners and a soft shadow round the picture.",
+            "Recent pictures (menu): the last 20, with their marks still editable.",
+            "To iPhone Photos saves it on the phone; Send to Anna opens Messages with the picture.",
+        ]),
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
             "Press ⌃ ⌥ T and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
@@ -88,6 +103,8 @@ enum QMGuideData {
         QMGuideSign(sample: .ring(.primary), meaning: "A ring round a colour: the colour used for the next mark (or the selected mark)."),
         QMGuideSign(sample: .frame(.blue), meaning: "A dashed blue frame with handles: the selected mark."),
         QMGuideSign(sample: .ring(.orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
+        QMGuideSign(sample: .symbol("record.circle", .red), meaning: "Red dot with a time: an area is being recorded; Stop ends it."),
+        QMGuideSign(sample: .symbol("checkmark.square", .primary), meaning: "Beautify ticked: the copied picture gets a background, rounded corners and a shadow."),
         QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),

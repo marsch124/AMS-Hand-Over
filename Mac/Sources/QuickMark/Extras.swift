@@ -71,7 +71,7 @@ enum History {
 
     static let keep = 20
     static var root: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("History", isDirectory: true)
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AMS Hand Over/History", isDirectory: true)
     }
 
     static func list() -> [Item] {

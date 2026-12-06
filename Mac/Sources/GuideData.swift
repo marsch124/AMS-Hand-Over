@@ -39,6 +39,26 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.5", date: "6 December 2026", sections: [
+            ("New in marking", [
+                "Straight help: hold Shift while you draw or drag an end of an arrow or line, and it snaps straight or to 45° steps. A Shift-drawn arrow comes out straight.",
+                "Straighten: a button in the bar while an arrow is selected makes it straight again.",
+                "Copies of marks: Option-drag a mark to move a copy (the original stays), or press \u{2318}D to duplicate the selected mark.",
+                "A zoom slider in the bar (100% to 800%) with the zoom shown in per cent, and a Fit button that shows the whole picture again.",
+                "Style sets: the Style menu saves the tool colours, the thickness and the options under a name (for example \u{201C}Bug report\u{201D}) and puts them back with one click; Remove deletes one.",
+                "Beautify: a tick in the bar puts the finished picture on a calm background with rounded corners and a soft shadow. Choose the background (grey, white, blue, violet, sand) in Settings, Quick Mark.",
+                "History: Recent pictures in the menu now keeps the last 20 marked pictures, and they open with their marks still editable. Before, it kept 5 finished pictures that opened without editable marks.",
+            ]),
+            ("New in capture", [
+                "Timer capture: area or full screen in 3 or 5 seconds, so you can open a menu or a tooltip first. For an area you drag the frame first, then the countdown runs.",
+                "Scrolling capture: drag an area, scroll the page slowly yourself, press Done: one tall picture of the whole page.",
+                "Record an area: drag an area and it records a video (MP4) until you choose Stop recording in the menu or press Stop; it is saved in Movies, Hand Over.",
+            ]),
+            ("New in sending", [
+                "To iPhone Photos: a button in the marking bar; the iPhone saves the picture straight into Photos.",
+                "Send to Anna: a button that opens Messages with the marked picture and her filled in; you press Send there. Set the name and the phone number or email in Settings, Quick Mark, Quick send.",
+            ]),
+        ]),
         Release(version: "0.4", date: "6 December 2026", sections: [
             ("New", [
                 "AMS Quick Mark is now part of AMS Hand Over. One Mac app, one menu bar symbol: take a screenshot of an area, a window or the whole screen, mark it with Arrow, Rectangle, Line, Pen, Text, Counter and Crop, then Copy, Save, drag it out or Send to iPhone.",

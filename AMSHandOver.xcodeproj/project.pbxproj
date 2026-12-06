@@ -36,6 +36,7 @@
 		694E745EEAFF19302248A02C /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		71B7665BA3616CFC098CED97 /* TextCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C019705E08EF15FAE8C9064C /* TextCapture.swift */; };
 		73E2A6759620914088FFEA59 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */; };
+		76758AF2C13605EE12117370 /* CaptureExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9B04401DB441D7C5DC7A421 /* CaptureExtras.swift */; };
 		790253DB0FE1720A84BC403B /* QMPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3ED975837C4E4B35EA5F38 /* QMPalette.swift */; };
 		7A81CFD18685A0C710CA05C7 /* guide-window-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 65593459733EC7676699BACC /* guide-window-night.png */; };
 		7AF91F1B85D889B52D2A69CF /* EditorCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */; };
@@ -125,6 +126,7 @@
 		A3B56AF84FC4790D113807A3 /* QuickMarkController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickMarkController.swift; sourceTree = "<group>"; };
 		B2CFF712BEDAC9181E2A3020 /* guide-after-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-after-night.png"; sourceTree = "<group>"; };
 		B6D25F28A6EC9171055A5915 /* QMGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QMGuide.swift; sourceTree = "<group>"; };
+		B9B04401DB441D7C5DC7A421 /* CaptureExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureExtras.swift; sourceTree = "<group>"; };
 		BB3684B85119221407BE45B7 /* MarkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkModel.swift; sourceTree = "<group>"; };
 		BF8080719D1EC6EBA1A0C599 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
 		C019705E08EF15FAE8C9064C /* TextCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextCapture.swift; sourceTree = "<group>"; };
@@ -218,6 +220,7 @@
 			children = (
 				743CE766B4A7E577EA65F67C /* AppSettings.swift */,
 				2AD0E2D3B4B9BACC9686D2EA /* Capture.swift */,
+				B9B04401DB441D7C5DC7A421 /* CaptureExtras.swift */,
 				28019C7444E89FA627DA8C06 /* Editor.swift */,
 				4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */,
 				9FF45ECDCF7ED5504AB574AB /* EditorState.swift */,
@@ -508,6 +511,7 @@
 				9D462FDBA4E8048DB3D5F4F6 /* AppDelegate.swift in Sources */,
 				99F17E9B5C75061838D9E9C3 /* AppSettings.swift in Sources */,
 				289EB689F9989D33B6139601 /* Capture.swift in Sources */,
+				76758AF2C13605EE12117370 /* CaptureExtras.swift in Sources */,
 				0B0A29F5FB4C089E8F06C02C /* Editor.swift in Sources */,
 				7AF91F1B85D889B52D2A69CF /* EditorCanvas.swift in Sources */,
 				FBE765ACFD9C187CDA6861D7 /* EditorState.swift in Sources */,
@@ -576,7 +580,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -597,7 +601,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -701,7 +705,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -716,7 +720,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -769,14 +773,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Mac/Config/AMSHandOverMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Mac/Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSHandOverMac;
 				PRODUCT_NAME = "AMS Hand Over";
 				SDKROOT = macosx;
@@ -789,14 +791,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Mac/Config/Local.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Mac/Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSHandOverMac;
 				PRODUCT_NAME = "AMS Hand Over";
 				SDKROOT = macosx;
@@ -858,7 +858,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -873,7 +873,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -889,14 +889,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Mac/Config/Local.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = Mac/Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSHandOverMac;
 				PRODUCT_NAME = "AMS Hand Over";
 				SDKROOT = macosx;

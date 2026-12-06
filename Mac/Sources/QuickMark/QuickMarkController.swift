@@ -44,6 +44,24 @@ final class QuickMarkController: NSObject {
         addAction(menu, .fullScreen, symbol: "rectangle.dashed")
         addAction(menu, .text, symbol: "text.viewfinder")
         addAction(menu, .repeatArea, symbol: "arrow.counterclockwise")
+        let timer = NSMenuItem(title: "Timer capture", action: nil, keyEquivalent: "")
+        timer.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
+        let tsub = NSMenu()
+        for (title, tag) in [("Area in 3 seconds", 103), ("Area in 5 seconds", 105), ("Full screen in 3 seconds", 203), ("Full screen in 5 seconds", 205)] {
+            let mi = NSMenuItem(title: title, action: #selector(timerAction(_:)), keyEquivalent: "")
+            mi.tag = tag; mi.target = self
+            tsub.addItem(mi)
+        }
+        timer.submenu = tsub
+        menu.addItem(timer)
+        let scroll = NSMenuItem(title: "Scrolling capture\u{2026}", action: #selector(scrollAction), keyEquivalent: "")
+        scroll.target = self
+        scroll.image = NSImage(systemSymbolName: "arrow.down.doc", accessibilityDescription: nil)
+        menu.addItem(scroll)
+        let rec = NSMenuItem(title: capture.isRecording ? "Stop recording" : "Record an area\u{2026}", action: #selector(recordAction), keyEquivalent: "")
+        rec.target = self
+        rec.image = NSImage(systemSymbolName: capture.isRecording ? "stop.circle" : "record.circle", accessibilityDescription: nil)
+        menu.addItem(rec)
         menu.addItem(.separator())
         let open = NSMenuItem(title: "Open picture…", action: #selector(openPictureFromMenu), keyEquivalent: "o")
         open.target = self
@@ -107,6 +125,22 @@ final class QuickMarkController: NSObject {
         // Let the menu close first so it is not in the picture.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.run(a) }
     }
+    @objc private func timerAction(_ sender: NSMenuItem) {
+        guard readyForNewPicture() else { return }
+        let secs = sender.tag % 100
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            if sender.tag >= 200 { self.capture.beginTimedFullScreen(seconds: secs) } else { self.capture.beginTimed(seconds: secs, mode: .area) }
+        }
+    }
+    @objc private func scrollAction() {
+        guard readyForNewPicture() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.capture.beginScrolling() }
+    }
+    @objc private func recordAction() {
+        if capture.isRecording { capture.stopRecording(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.capture.beginRecording() }
+    }
+
     @objc private func openRecent(_ sender: NSMenuItem) {
         guard let folder = sender.representedObject as? URL else { return }
         openHistory(History.Item(folder: folder, date: Date()))
