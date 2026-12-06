@@ -354,13 +354,13 @@ struct MarkView: View {
             HStack(spacing: 6) {
                 if tool == .crop {
                     Button { if state.crop != nil { push(); state.crop = nil } } label: { Label("Reset crop", systemImage: "arrow.counterclockwise") }
-                        .buttonStyle(.bordered).tint(MarkPalette.colours[tool.defaultColour])
+                        .buttonStyle(.bordered).tint(MarkPalette.chrome(tool.defaultColour))
                         .disabled(state.crop == nil).accessibilityIdentifier("mark.resetcrop")
                     Spacer()
                 } else {
                     ForEach(MarkPalette.colours.indices, id: \.self) { i in
                         Button { colours[tool] = i } label: {
-                            Circle().fill(MarkPalette.colours[i]).frame(width: 24, height: 24)
+                            Circle().fill(MarkPalette.colours[i]).frame(width: 24, height: 24).overlay(Circle().strokeBorder(Color.secondary.opacity(i == 6 ? 0.8 : 0), lineWidth: 1))
                                 .overlay(Circle().strokeBorder(Color.primary, lineWidth: i == colour ? 3 : 0).padding(-3))
                         }
                         .buttonStyle(.plain).padding(2)
@@ -369,7 +369,7 @@ struct MarkView: View {
                     Spacer(minLength: 4)
                     ForEach(0..<3, id: \.self) { t in
                         Button { thickness = t } label: {
-                            Capsule().fill(MarkPalette.colours[colour]).frame(width: 22, height: CGFloat(3 + t * 3))
+                            Capsule().fill(MarkPalette.chrome(colour)).frame(width: 22, height: CGFloat(3 + t * 3))
                                 .frame(width: 34, height: 30)
                                 .background(RoundedRectangle(cornerRadius: 7).fill(t == thickness ? Color.secondary.opacity(0.25) : Color.clear))
                         }
@@ -385,9 +385,9 @@ struct MarkView: View {
                         ForEach(1...20, id: \.self) { n in Button(letters ? MarkDrawing.label(index: 0, start: n, letters: true) : "\(n)") { start = n } }
                     } label: {
                         Text(MarkDrawing.label(index: 0, start: start, letters: letters)).font(.subheadline.weight(.semibold))
-                            .foregroundStyle(MarkPalette.colours[colour])
+                            .foregroundStyle(MarkPalette.chrome(colour))
                             .padding(.horizontal, 10).padding(.vertical, 3)
-                            .background(Capsule().fill(MarkPalette.colours[colour].opacity(0.25)))
+                            .background(Capsule().fill(MarkPalette.chrome(colour).opacity(0.25)))
                     }
                     .accessibilityIdentifier("mark.start")
                     Spacer()
@@ -403,8 +403,8 @@ struct MarkView: View {
                             Text(t.title).font(.caption2)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        .foregroundStyle(t == tool ? Color.white : MarkPalette.colours[colours[t] ?? t.defaultColour])
-                        .background(RoundedRectangle(cornerRadius: 9).fill(t == tool ? MarkPalette.colours[colours[t] ?? t.defaultColour] : Color.clear))
+                        .foregroundStyle(t == tool ? MarkPalette.onChrome(colours[t] ?? t.defaultColour) : MarkPalette.chrome(colours[t] ?? t.defaultColour))
+                        .background(RoundedRectangle(cornerRadius: 9).fill(t == tool ? MarkPalette.chrome(colours[t] ?? t.defaultColour) : Color.clear))
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("mark.tool.\(t.rawValue)")
                 }

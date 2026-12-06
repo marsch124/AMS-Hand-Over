@@ -12,6 +12,11 @@ enum GuideData {
             GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
             GuideLine("Undo, or shake the phone. Send to Mac sends it in one tap."),
         ]),
+        GuidePart(title: "Curved arrow, zoom", symbol: "arrow.up.right", colour: Palette.send, lines: [
+            GuideLine("Every arrow is curved; tap it and drag the orange middle handle to bend it."),
+            GuideLine("Straighten makes the selected arrow straight again."),
+            GuideLine("Pinch to zoom, two fingers to move; Fit shows the whole picture."),
+        ]),
         GuidePart(title: "Last screenshots", symbol: "photo.on.rectangle", colour: Palette.news, lines: [
             GuideLine("The strip shows your 5 newest screenshots."),
             GuideLine("Tap one to mark it and send it."),
@@ -19,7 +24,7 @@ enum GuideData {
         ]),
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
             GuideLine("In any app, tap Share and choose Hand Over."),
-            GuideLine("It is sent at once; there is no extra screen."),
+            GuideLine("One picture: choose Mark to mark it first, or Send to send it as it is."),
             GuideLine("Text and web links land on the Mac clipboard."),
         ]),
         GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, lines: [
@@ -40,6 +45,8 @@ enum GuideData {
     ]
 
     static let signs: [GuideSign] = [
+        GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
+        GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
         GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
@@ -50,6 +57,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.5", date: "6 December 2026", sections: [
+            ("New", [
+                "Arrows are now always curved, like on the Mac. Tap an arrow: an orange handle in the middle bends it, the blue handles move the ends. Before, arrows were straight only.",
+                "Straighten: a button that makes the selected arrow straight again.",
+                "Pinch to zoom (up to 8 times) and move the picture with two fingers; Fit shows the whole picture again. One finger still draws. The sent picture is always the whole picture.",
+                "Mark from the share sheet: share one picture to Hand Over and choose Mark to mark it first, then Send. Before, the share sheet always sent at once. Other shares still go at once.",
+                "Pictures the Mac sends with \u{201C}To iPhone Photos\u{201D} are saved straight into your Photos; the list says \u{201C}Saved to Photos\u{201D}. The first time, the iPhone asks once to allow adding to Photos.",
+            ]),
+        ]),
         Release(version: "0.2", date: "5 December 2026", sections: [
             ("New", [
                 "Mark, then send in one go: pick a picture and a Mark screen opens with Arrow, Box, Line, Pen (smoothed), Text, Number and Crop. Each tool has its own colour, 3 thicknesses, Undo (button, shake or Command-Z). Send to Mac sends it in one tap.",

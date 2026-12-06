@@ -50,6 +50,10 @@ enum MarkPalette {
     static let names = ["Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Black"]
     /// Text on top of a colour: dark on yellow, white on the rest.
     static func ink(on index: Int) -> Color { index == 2 ? Color.black : Color.white }
+    /// The colour for buttons and labels: black becomes the text colour, so it shows by night too.
+    static func chrome(_ index: Int) -> Color { index == 6 ? Color(uiColor: .label) : colours[index] }
+    /// Text on a selected tool button.
+    static func onChrome(_ index: Int) -> Color { index == 6 ? Color(uiColor: .systemBackground) : (index == 2 ? .black : .white) }
     static let thickness: [CGFloat] = [0.0045, 0.008, 0.0135]       // of the picture width
     static let textSize: [CGFloat] = [0.034, 0.048, 0.065]
     static let counterSize: [CGFloat] = [0.050, 0.068, 0.090]
