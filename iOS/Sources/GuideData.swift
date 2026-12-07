@@ -73,6 +73,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.10", date: "7 December 2026", sections: [
+            ("Changed", [
+                "Nothing new on the iPhone. The version number follows the Mac app, which now shows a small green dot when something has arrived.",
+            ]),
+        ]),
         Release(version: "0.9", date: "7 December 2026", sections: [
             ("New icon", [
                 "The app icon now shows a pen in the tray. Before, it showed an arrow going down into the tray. Nothing else changed.",

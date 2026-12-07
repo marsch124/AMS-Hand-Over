@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "handOver"
-        item.button?.image = NSImage(named: "TrayPen"); item.button?.image?.accessibilityDescription = "AMS Hand Over Mac"
+        setBarImage(arrived: false)
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 let result = receiver.scan()
                 DispatchQueue.main.async {
                     self.scanning = false
-                    if !result.received.isEmpty { self.model.addRecent(result.received); self.notify(result.received); self.playArrival() }
+                    if !result.received.isEmpty { self.model.addRecent(result.received); self.notify(result.received); self.playArrival(); self.setBarImage(arrived: true) }
                     self.model.problem = result.errors.first
                     if self.again { self.again = false; self.scan() }
                 }
@@ -159,7 +159,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     // MARK: Menu
 
+    /// The menu bar sign: pen in a tray; a small green dot sits on it from an arrival until the menu is opened.
+    private func setBarImage(arrived: Bool) {
+        guard let base = NSImage(named: "TrayPen") else { return }
+        let size = NSSize(width: 18, height: 18)
+        let img = NSImage(size: size, flipped: false) { rect in
+            if let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil), let ctx = NSGraphicsContext.current?.cgContext {
+                ctx.saveGState()
+                ctx.clip(to: rect, mask: cg)
+                NSColor.labelColor.setFill(); rect.fill()
+                ctx.restoreGState()
+            }
+            if arrived {
+                let dot = NSRect(x: rect.maxX - 7, y: rect.maxY - 7, width: 7, height: 7)
+                NSColor.systemGreen.setFill(); NSBezierPath(ovalIn: dot).fill()
+            }
+            return true
+        }
+        img.isTemplate = false
+        img.accessibilityDescription = "AMS Hand Over Mac"
+        item.button?.image = img
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        setBarImage(arrived: false)
         menu.removeAllItems()
         if let p = model.problem {
             let m = NSMenuItem(title: p, action: nil, keyEquivalent: "")

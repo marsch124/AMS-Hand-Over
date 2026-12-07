@@ -31,6 +31,7 @@ enum GuideData {
 
     static let signs: [GuideSign] = [
         GuideSign(sample: .asset("TrayPen", Palette.send), meaning: "The menu bar sign, a pen in a tray: AMS Hand Over is watching the inbox, and marks pictures."),
+        GuideSign(sample: .symbol("circle.fill", Palette.delivered), meaning: "Small green dot on the menu bar sign: something has arrived. It goes away when you open the menu."),
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
@@ -39,6 +40,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.10", date: "7 December 2026", sections: [
+            ("New", [
+                "A small green dot now sits on the menu bar sign when a file or text has arrived. It goes away when you open the menu. Before, only a sound and a notice told you.",
+            ]),
+            ("Changed", [
+                "The pen-in-tray sign is drawn with a thicker line for the menu bar and the smallest icon sizes, so it stays clear when small. Before, the line was the same thin weight as the big icon.",
+            ]),
+        ]),
         Release(version: "0.9", date: "7 December 2026", sections: [
             ("New icon", [
                 "The app icon and the menu bar sign now show a pen in the tray. Before, they showed an arrow going down into the tray. Nothing else changed.",

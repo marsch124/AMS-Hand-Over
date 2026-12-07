@@ -61,7 +61,7 @@ def render(stroke, bg=BLUE, mode='RGB', scale_px=560):
     return img.resize((1024, 1024), Image.LANCZOS)
 
 img = render(1.9)
-heavy = render(2.5)
+heavy = render(2.9)
 
 def catalog(path, images):
     os.makedirs(path, exist_ok=True)
@@ -91,7 +91,7 @@ print("ok")
 # Mac menu bar symbol: same tray + pen, black on clear, used as a template image
 mb = os.path.join(ROOT, "Mac", "Resources", "Assets.xcassets", "TrayPen.imageset")
 os.makedirs(mb, exist_ok=True)
-big = render(2.1, (0, 0, 0, 0), 'RGBA', 880)
+big = render(2.6, (0, 0, 0, 0), 'RGBA', 880)
 crop = big.crop((72, 72, 952, 952))
 for px, suffix, mult in ((18, "", "1x"), (36, "@2x", "2x"), (54, "@3x", "3x")):
     crop.resize((px, px), Image.LANCZOS).save(os.path.join(mb, f"traypen{suffix}.png"))
