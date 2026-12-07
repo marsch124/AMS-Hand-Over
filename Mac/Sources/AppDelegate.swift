@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     // MARK: Menu
 
-    /// The menu bar sign: pen in a tray; a small green dot sits on it from an arrival until the menu is opened.
+    /// The menu bar sign: pen in a tray; the whole sign is green from an arrival until the menu is opened (0.11; was a dot).
     private func setBarImage(arrived: Bool) {
         guard let base = NSImage(named: "TrayPen") else { return }
         let size = NSSize(width: 18, height: 18)
@@ -167,12 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil), let ctx = NSGraphicsContext.current?.cgContext {
                 ctx.saveGState()
                 ctx.clip(to: rect, mask: cg)
-                NSColor.labelColor.setFill(); rect.fill()
+                (arrived ? NSColor.systemGreen : NSColor.labelColor).setFill(); rect.fill()
                 ctx.restoreGState()
-            }
-            if arrived {
-                let dot = NSRect(x: rect.maxX - 7, y: rect.maxY - 7, width: 7, height: 7)
-                NSColor.systemGreen.setFill(); NSBezierPath(ovalIn: dot).fill()
             }
             return true
         }

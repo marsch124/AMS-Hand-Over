@@ -31,7 +31,7 @@ enum GuideData {
 
     static let signs: [GuideSign] = [
         GuideSign(sample: .asset("TrayPen", Palette.send), meaning: "The menu bar sign, a pen in a tray: AMS Hand Over is watching the inbox, and marks pictures."),
-        GuideSign(sample: .symbol("circle.fill", Palette.delivered), meaning: "Small green dot on the menu bar sign: something has arrived. It goes away when you open the menu."),
+        GuideSign(sample: .asset("TrayPen", Palette.delivered), meaning: "The menu bar sign turns green: something has arrived. It goes back when you open the menu."),
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
@@ -40,6 +40,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.11", date: "7 December 2026", sections: [
+            ("Changed", [
+                "When a picture, file or text has arrived, the whole menu bar sign (the pen in the tray) turns green. Before, a small green dot sat on its top right corner. It goes back to black by day and white by night when you open the menu, as the dot did.",
+            ]),
+        ]),
         Release(version: "0.10", date: "7 December 2026", sections: [
             ("New", [
                 "A small green dot now sits on the menu bar sign when a file or text has arrived. It goes away when you open the menu. Before, only a sound and a notice told you.",
