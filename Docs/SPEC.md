@@ -231,3 +231,6 @@ iPhone, "From your Mac" list: each row starts with a 44 × 44 pt thumbnail from 
 - Remove (swipe left) on a device removes the file on that device only.
 - Known limits: a device that was never opened before a file was taken by all the others does not get that file; a device not opened for 30 days no longer holds files back.
 - Guide: new part "iPad"; From your Mac gets the line about both devices and "remove it from this iPhone or iPad only"; What's new 0.12. No new signs.
+
+## 0.13 (15), 7 Dec 2026: Share sheet offer screen
+Shown only for exactly one picture (other shares still send at once). Top: SF Symbol `photo`, 110 pt (before 34 pt), `Palette.mark` (new colour, blue: day 0.00/0.42/0.90, night 0.35/0.62/1.00; before `Palette.news` pink, which read as a warning). Title "Send this picture to your Mac". Buttons stacked vertically, max width 320, spacing 10, both `.borderedProminent`, `.large`, title3 semibold, symbol image scale large: 1) "Mark" (`pencil.tip.crop.circle`, blue, id `share.mark`), 2) "Send" (`paperplane.fill`, deep green `Palette.send`, id `share.send`). Before: side by side, Mark left as a pale bordered button, Send right. Cancel (plain, secondary) below. Signs in this app: blue Mark = mark before sending.

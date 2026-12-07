@@ -212,13 +212,19 @@ struct ShareView: View {
                 Text(state.phase == .reading ? "Reading what you shared…" : "Sending to your Mac…").font(.headline)
                 if state.phase == .sending && state.progress > 0 { ProgressView(value: state.progress).tint(Palette.send).frame(maxWidth: 200) }
             case .offer:
-                Image(systemName: "photo").font(.system(size: 34)).foregroundStyle(Palette.news)
+                Image(systemName: "photo").font(.system(size: 110)).foregroundStyle(Palette.mark)
                 Text("Send this picture to your Mac").font(.headline)
-                HStack(spacing: 10) {
-                    Button { mark() } label: { Label("Mark", systemImage: "pencil.tip.crop.circle").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).tint(Palette.news).accessibilityIdentifier("share.mark")
-                    Button { sendNow() } label: { Label("Send", systemImage: "paperplane.fill").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).tint(Palette.send).accessibilityIdentifier("share.send")
+                VStack(spacing: 10) {
+                    Button { mark() } label: {
+                        Label("Mark", systemImage: "pencil.tip.crop.circle").font(.title3.weight(.semibold))
+                            .imageScale(.large).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Palette.mark).accessibilityIdentifier("share.mark")
+                    Button { sendNow() } label: {
+                        Label("Send", systemImage: "paperplane.fill").font(.title3.weight(.semibold))
+                            .imageScale(.large).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Palette.send).accessibilityIdentifier("share.send")
                 }
                 .controlSize(.large).frame(maxWidth: 320)
                 Button("Cancel", action: close).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("share.cancel")

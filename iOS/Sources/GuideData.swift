@@ -44,7 +44,7 @@ enum GuideData {
         ]),
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
             GuideLine("In any app, tap Share and choose Hand Over."),
-            GuideLine("One picture: choose Mark to mark it first, or Send to send it as it is."),
+            GuideLine("One picture: blue Mark marks it first, green Send sends it as it is."),
             GuideLine("Text and web links land on the Mac clipboard."),
         ]),
         GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, lines: [
@@ -75,6 +75,7 @@ enum GuideData {
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
+        GuideSign(sample: .words("Mark", Palette.mark), meaning: "Blue button in the Share sheet: mark the picture before it goes to the Mac."),
         GuideSign(sample: .words("Send", Palette.send), meaning: "The big green button: pick what to hand over."),
         GuideSign(sample: .words("Number", Palette.news), meaning: "Mark: tap to place 1, 2, 3 ... Start at changes the first number; Letters A B C uses letters."),
         GuideSign(sample: .words("New", Palette.delivered), meaning: "Small green dot and New beside a file from the Mac, and a green From your Mac heading: it arrived and you have not seen it yet."),
@@ -82,6 +83,13 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.13", date: "7 December 2026", sections: [
+            ("Changed", [
+                "Share sheet, one picture: the Mark button is now blue and full colour. Before, it was a pale pink-red outline, which looked like a warning.",
+                "The two buttons now stand one above the other, Mark on top and Send below. Before, they stood side by side with Mark on the left.",
+                "Both buttons have bigger words and bigger symbols. The picture symbol above them is about three times as big (110 points, before 34) and blue.",
+            ]),
+        ]),
         Release(version: "0.12", date: "7 December 2026", sections: [
             ("New", [
                 "Hand Over now runs on iPad, iPad mini too, as a real iPad app: full screen, every way of holding it, and side by side with other apps. Before, it was iPhone only and opened as a small iPhone window.",
