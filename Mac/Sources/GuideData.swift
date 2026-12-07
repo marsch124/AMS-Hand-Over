@@ -40,6 +40,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.16", date: "7 December 2026", sections: [
+            ("Fixed", [
+                "Taking a window with the keys \u{2303} \u{2325} W (or the menu line \"Capture window\") no longer locks up. Before, you clicked the window with the green frame and nothing happened: the click went to the app underneath, the screen stayed dark and the only way out was to quit AMS Hand Over Mac. Now the click takes the whole window and opens it for marking.",
+                "Esc now always cancels a dark capture screen (area, window or text), also when another app has the keyboard. Before, Esc could stop working and the screen stayed dark.",
+            ]),
+            ("Changed", [
+                "The Mac app jumps from 0.14 to 0.16: 0.15 was for the iPhone and iPad only (it let them send straight to each other). The look is the same.",
+            ]),
+        ]),
         Release(version: "0.14", date: "7 December 2026", sections: [
             ("Changed", [
                 "When something has arrived, only the tray of the menu bar sign turns green; the pen keeps its normal colour. Before (0.11), the whole sign, pen and tray, turned green. It goes back to normal when you open the menu.",

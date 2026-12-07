@@ -52,3 +52,36 @@ final class HotKeyCenter {
         if let handler { RemoveEventHandler(handler) }
     }
 }
+
+/// Esc for the whole Mac while the screen is dimmed for a capture: it must always get you out, also when another app has the keyboard.
+final class EscapeHotKey {
+    static let signature = OSType(0x414D_5345)   // "AMSE"
+    private var ref: EventHotKeyRef?
+    private var handler: EventHandlerRef?
+    private let action: () -> Void
+    /// False when the Mac refused the key; Esc then still works while the dimmed screen has the keyboard.
+    private(set) var registered = false
+
+    init(action: @escaping () -> Void) {
+        self.action = action
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, data in
+            guard let data, let event else { return OSStatus(eventNotHandledErr) }
+            var id = EventHotKeyID()
+            let ok = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                       nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+            guard ok == noErr, id.signature == EscapeHotKey.signature else { return OSStatus(eventNotHandledErr) }
+            let key = Unmanaged<EscapeHotKey>.fromOpaque(data).takeUnretainedValue()
+            DispatchQueue.main.async { key.action() }   // keeps the key alive until its action has run
+            return noErr
+        }, 1, &spec, me, &handler)
+        let id = EventHotKeyID(signature: Self.signature, id: 1)
+        registered = RegisterEventHotKey(UInt32(kVK_Escape), 0, id, GetApplicationEventTarget(), 0, &ref) == noErr && ref != nil
+    }
+
+    deinit {
+        if let ref { UnregisterEventHotKey(ref) }
+        if let handler { RemoveEventHandler(handler) }
+    }
+}

@@ -23,6 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var beat: Timer?
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        #if DEBUG
+        if CommandLine.arguments.contains("-qmHitCheck") { CaptureController.hitCheck(); return }
+        #endif
         quickMark.start()
         QuickMarkController.sendHook = { [weak self] url in self?.sendToPhone([url]) }
         let placeKey = "NSStatusItem Preferred Position handOver"

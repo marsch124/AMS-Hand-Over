@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.15, build 17)
+# AMS Hand Over - Specification (0.16, build 18)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -90,7 +90,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 - Permission: Screen Recording. If missing, the app asks the Mac once and shows a plain window ("Quick Mark cannot see the screen yet", buttons "Open System Settings" and "Cancel"). The same message shows if a picture cannot be taken.
 - Overlay: one borderless window per screen at the screen-saver level, black at 35 %. Esc cancels. A hint stands in the middle ("Drag over the area to mark." / "Click a window to take it whole." / "Drag over the text to read." plus "Esc cancels.").
 - Area: crosshair cursor; the chosen area is clear, edged in white. A drag under 5 x 5 points cancels. The drag stays on the screen where it started.
-- Window: pointer cursor; the window under the pointer is clear and edged in light green (3 points). The list comes from `CGWindowListCopyWindowInfo` (on screen, layer 0, at least 40 x 30 points, front to back, this app's own windows left out). A click takes it with `SCContentFilter(desktopIndependentWindow:)`, size = frame x the screen's scale, no cursor, no shadow. A click on no window cancels.
+- Window: pointer cursor; the window under the pointer is clear and edged in light green (3 points). The list comes from `CGWindowListCopyWindowInfo` (on screen, layer 0, at least 40 x 30 points, front to back, this app's own windows left out). A click takes it with `SCContentFilter(desktopIndependentWindow:)`, size = frame x the screen's scale, no cursor, no shadow. A click on no window cancels. Click-through rule: the overlay sets `ignoresMouseEvents = false` and the window hole is filled with white at alpha 0.02, because macOS lets clicks pass through fully transparent pixels.
 - Full screen / area picture: ScreenCaptureKit display filter, `sourceRect` = the area, size = area x scale, no cursor. Retina gives 2 pixels per point; the picture is never scaled afterwards. The dimming leaves the screen 0.15 s before an area is taken.
 - Aids while dragging (Settings > Quick Mark, each a switch): size in pixels (on from the start; pixels = points x scale), crosshair lines (off), magnifier (off; a round loupe 96 points wide next to the pointer showing 24 x 24 points four times bigger with a small cross; needs a still picture of each screen, taken just before the overlay shows).
 - The last area (area, window or full screen, not text) is stored (`lastArea`) for Repeat last area. With nothing stored it beeps.
@@ -258,3 +258,12 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Sent list: `SentRecord.to` (nil = Mac) and `toShown`; line "From iPhone To iPad" (or the other way) with small symbols (`SmallIconLabel`). `SentStore.channels` reads the receipts of device sends: green tick = the other device has taken it, orange clock = still waiting.
 - Guide (iOS): new part "iPhone and iPad" (after "iPad"); Send, Mark, Share sheet, Mac reachable? and Sent list lines updated; new sign "To  Mac | iPad"; What's new 0.15.
 - Test: `testDeviceChannel` (data test).
+
+### Release 0.16 (7 Dec 2026), build 18: window capture no longer locks
+- Mac only; iPhone and iPad stay 0.15 (17). The Mac jumps from 0.14 to 0.16 (0.15 was iPhone/iPad only).
+- Before: "Capture window" (⌃ ⌥ W or the menu line) dimmed the screen and framed the window under the pointer in green, but a click on it did nothing for the app: the click went to the app underneath, the screen stayed dimmed, Esc no longer worked, and the only way out was to quit the app.
+- Cause: the hovered window was drawn as a fully transparent hole in a non-opaque borderless overlay window. macOS passes mouse clicks through fully transparent pixels to the window below, which also takes key focus from the overlay, so its Esc keyDown never arrived.
+- Fix 1 (`CaptureController.makeOverlayWindow`, Mac/Sources/QuickMark/Capture.swift): sets `ignoresMouseEvents = false` explicitly, which switches off the transparent-pixel click-through; in window mode the hole is filled with white at alpha 0.02 (invisible, but it keeps the click). A click on the framed window now takes it whole.
+- Fix 2 (`EscapeHotKey`, Mac/Sources/QuickMark/HotKey.swift): registers Esc as a system-wide key with no modifiers, only while the dimmed screen is up; unregistered in `CaptureController.end()`. Esc now always cancels (area, window, text capture), also when another app has the keyboard. The overlay's own keyDown Esc stays as a fallback.
+- Debug only: launch argument `-qmHitCheck` checks that a click in the hole reaches the overlay; it prints the result and exits.
+- Guide (Mac): "Window or whole screen" gets the line "Esc cancels, also when another app has the keyboard."; What's new 0.16.

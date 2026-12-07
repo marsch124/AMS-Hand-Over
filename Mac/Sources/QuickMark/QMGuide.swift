@@ -44,6 +44,7 @@ enum QMGuideData {
         QMGuidePart(title: "Window or whole screen", symbol: "macwindow", colour: QMPalette.guide, picture: "guide-window", lines: [
             "Press ⌃ ⌥ W and click a window: it is taken whole.",
             "Press ⌃ ⌥ F for the whole screen the pointer is on.",
+            "Esc cancels, also when another app has the keyboard.",
             "Open picture… in the menu (or drop one on the icon) marks a picture you have.",
         ]),
         QMGuidePart(title: "Mark it", symbol: "pencil.tip.crop.circle", colour: QMPalette.arrow, picture: "guide-mark", lines: [

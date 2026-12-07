@@ -57,6 +57,12 @@ final class OverlayView: NSView {
         if let c = clear { dim.append(NSBezierPath(rect: c)); dim.windingRule = .evenOdd }
         NSColor.black.withAlphaComponent(0.35).setFill()
         dim.fill()
+        // A fully see-through hole lets the click fall through to the app underneath (the dimming then stays and Esc is lost).
+        // A fill nobody can see keeps the click here.
+        if mode == .window, let c = clear {
+            NSColor.white.withAlphaComponent(0.02).setFill()
+            NSBezierPath(rect: c).fill()
+        }
 
         if AppSettings.aidCrosshair, let m = mouse {
             NSColor.white.withAlphaComponent(0.6).setStroke()
@@ -176,6 +182,7 @@ final class CaptureController {
     var onTextCaptured: (CGImage, NSRect) -> Void = { _, _ in }
     var busy: Bool { !windows.isEmpty }
     private var starting = false
+    private var escape: EscapeHotKey?
     /// When set, the next dragged area goes here instead of being captured (used by timer, scrolling and recording).
     var pickHandler: ((NSRect) -> Void)?
     lazy var extras = CaptureExtras(owner: self)
@@ -214,14 +221,7 @@ final class CaptureController {
         let mouse = NSEvent.mouseLocation
         let pickable = mode == .window ? Self.pickableWindows() : []
         for (i, screen) in NSScreen.screens.enumerated() {
-            let w = OverlayWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-            w.setFrame(screen.frame, display: false)
-            w.level = .screenSaver
-            w.isOpaque = false
-            w.backgroundColor = .clear
-            w.hasShadow = false
-            w.isReleasedWhenClosed = false
-            w.acceptsMouseMovedEvents = true
+            let w = Self.makeOverlayWindow(screen.frame)
             let v = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size))
             v.mode = mode
             v.screenFrame = screen.frame
@@ -251,11 +251,58 @@ final class CaptureController {
             w.orderFrontRegardless()
             if NSMouseInRect(mouse, screen.frame, false) { w.makeKeyAndOrderFront(nil); w.makeFirstResponder(v) }
         }
+        // Esc gets you out even when another app has the keyboard.
+        escape = EscapeHotKey { [weak self] in
+            guard let self, self.busy else { return }
+            self.pickHandler = nil
+            self.end()
+        }
     }
 
     func end() {
+        escape = nil
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
+    }
+
+    #if DEBUG
+    /// Launch argument -qmHitCheck: a small dimmed window with a framed "window" in it, built the same way as the real one.
+    /// Says whether a click in the frame would reach it (and not the app underneath) and whether Esc could be taken, then quits.
+    static func hitCheck() {
+        let vis = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        let frame = NSRect(x: vis.maxX - 170, y: vis.minY + 10, width: 160, height: 120)
+        let w = makeOverlayWindow(frame)
+        let v = OverlayView(frame: NSRect(origin: .zero, size: frame.size))
+        v.mode = .window
+        v.screenFrame = frame
+        let inner = PickableWindow(id: 0, rect: frame.insetBy(dx: 30, dy: 25))
+        v.windows = [inner]
+        v.hover = inner
+        w.contentView = v
+        w.orderFrontRegardless()
+        let esc = EscapeHotKey {}
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            let hit = NSWindow.windowNumber(at: NSPoint(x: frame.midX, y: frame.midY), belowWindowWithWindowNumber: 0)
+            print("qmHitCheck click in framed window reaches the dimmed screen: \(hit == w.windowNumber)")
+            print("qmHitCheck Esc for the whole Mac taken: \(esc.registered)")
+            exit(0)
+        }
+    }
+    #endif
+
+    /// The see-through window that dims one screen.
+    static func makeOverlayWindow(_ frame: NSRect) -> OverlayWindow {
+        let w = OverlayWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        w.setFrame(frame, display: false)
+        w.level = .screenSaver
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = false
+        w.isReleasedWhenClosed = false
+        w.acceptsMouseMovedEvents = true
+        // Said out loud, this switches off the Mac's habit of passing clicks through see-through parts.
+        w.ignoresMouseEvents = false
+        return w
     }
 
     /// The whole screen the pointer is on.
