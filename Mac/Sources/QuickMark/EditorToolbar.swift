@@ -195,7 +195,7 @@ struct ToolbarView: View {
                 HStack(spacing: 3) {
                     Image(systemName: "minus.magnifyingglass").foregroundStyle(QMPalette.news)
                     Slider(value: Binding(get: { Double(state.zoomShown) }, set: { state.onSetZoom(CGFloat($0)) }), in: 1...8)
-                        .controlSize(.mini).frame(width: 80).accessibilityIdentifier("zoom-slider")
+                        .controlSize(.mini).frame(width: 56).accessibilityIdentifier("zoom-slider")
                     Text("\(Int((state.zoomShown * 100).rounded()))%").font(.caption).monospacedDigit().frame(width: 40, alignment: .leading)
                     if state.zoomShown > 1.001 {
                         Button("Fit") { state.onSetZoom(1) }.buttonStyle(.plain).foregroundStyle(QMPalette.news).help("Show the whole picture (\u{2318}0)").accessibilityIdentifier("zoom-fit")
@@ -203,11 +203,11 @@ struct ToolbarView: View {
                 }
                 .help("Zoom the view; the copied picture is always the whole picture")
                 Button { state.onUndo() } label: {
-                    Label("Undo", systemImage: "arrow.uturn.backward").foregroundStyle(state.canUndo ? QMPalette.undo : Color.secondary)
+                    Label { HStack(spacing: 3) { Text("Undo").fixedSize(); keyHint("\u{2318}Z") } } icon: { Image(systemName: "arrow.uturn.backward") }.foregroundStyle(state.canUndo ? QMPalette.undo : Color.secondary)
                 }
                 .buttonStyle(.plain).disabled(!state.canUndo).help("Undo (⌘Z)").accessibilityIdentifier("undo")
                 Button { state.onRedo() } label: {
-                    Label("Redo", systemImage: "arrow.uturn.forward").foregroundStyle(state.canRedo ? QMPalette.undo : Color.secondary)
+                    Label { HStack(spacing: 3) { Text("Redo").fixedSize(); keyHint("\u{21E7}\u{2318}Z") } } icon: { Image(systemName: "arrow.uturn.forward") }.foregroundStyle(state.canRedo ? QMPalette.undo : Color.secondary)
                 }
                 .buttonStyle(.plain).disabled(!state.canRedo).help("Redo (⇧⌘Z)").accessibilityIdentifier("redo")
             }

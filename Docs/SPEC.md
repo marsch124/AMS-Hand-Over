@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.17, build 19)
+# AMS Hand Over - Specification (0.18, build 20)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -101,7 +101,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 
 - A borderless window exactly over the picture (same place, same size in points; may cover the menu bar for a full screen). Thin blue edge (not part of the picture). Level "floating".
 - Toolbar: a separate rounded panel (790 points wide, not able to take the keys, so the editor keeps them), centred below the picture, above it when there is no room, inside it when there is no room either way. Three rows:
-  1. Tools (icon, word, key): Select V, Arrow A, Rectangle R, Line L, Pen P, Text T, Counter N, Crop C; at the right Undo and Redo (purple; grey when there is nothing to step to).
+  1. Tools (icon, word, key): Select V, Arrow A, Rectangle R, Line L, Pen P, Text T, Counter N, Crop C; at the right Undo ⌘Z and Redo ⇧⌘Z (purple; grey when there is nothing to step to; since 0.18 their keys show in small grey letters after the names, like the other buttons).
   2. Options of the shown tool (below).
   3. What to do with the picture: Copy (full light-green button, Return), Send to iPhone, Save, "Drag picture" (light-green box), and at the right Close (Esc). Each button except Drag picture and Style shows its key in small grey letters after its name (`keyHint`), like the tool letters in row 1.
 - The tool icons carry the tool's own colour (Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo); the chosen tool has a tinted plate and an edge in its colour.
@@ -276,3 +276,10 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Bar width 1010 → 1050 points so "To iPhone Photos" is not cut short by its key.
 - Guide picture `guide-after` (day + night) replaced: the real 0.17 marking window with an invented sample page; circles 1 Copy, 2 Send to iPhone, 3 Close with its grey key. Guide part "Copy, send, drag out" stays at three lines (line 3: grey letters = keys; Esc closes).
 - Debug only: launch arguments `-qmOpenPicture <path>` (opens a picture in the marking window) and `-qmDark` (night look) for guide pictures.
+
+### Release 0.18 (7 Dec 2026), build 20: keys on Undo and Redo
+- Mac only; iPhone and iPad stay 0.15 (17).
+- Before (0.17, marking window, top row): only the tools and the bottom row showed their keys; Undo and Redo showed theirs only as a hover hint. Now: Undo and Redo show their keys in small grey letters after their names, like every other button: Undo ⌘Z, Redo ⇧⌘Z. Code: `keyHint(_:onColour:)` reused in Mac/Sources/QuickMark/EditorToolbar.swift.
+- Guide (Mac): What's new 0.18.
+- Guide picture `guide-after` (day + night) taken again so it shows the new keys.
+- Zoom slider 80 → 56 points so "Redo ⇧⌘Z" stays on one line in the 1050-point bar.

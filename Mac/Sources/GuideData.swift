@@ -42,6 +42,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.18", date: "7 December 2026", sections: [
+            ("Changed", [
+                "In the marking window's top row, Undo and Redo now show their keys in small grey letters after their names, like every other button: Undo \u{2318}Z, Redo \u{21E7}\u{2318}Z. Before (0.17), only the tools and the bottom row showed their keys; Undo and Redo showed theirs only when you held the pointer over them. The picture in How it works, Quick Mark, \u{201C}Copy, send, drag out\u{201D} was taken again, so it shows the new keys.",
+                "The Mac app only: the iPhone and iPad stay at 0.15 (17).",
+            ]),
+        ]),
         Release(version: "0.17", date: "7 December 2026", sections: [
             ("Changed", [
                 "The three steps on the Start page no longer have numbered circles 1, 2, 3. Before, the numbers made them read like one process in order, but they are three separate things. Now each step starts with a small picture of the device where you do it: an iPhone-and-iPad picture for \"On the iPhone or iPad, share \u{2026}\", and a Mac picture for the two Mac steps (press \u{2303} \u{2325} Q to take a screenshot; press Copy or Send to iPhone). Step 1 now says \"On the iPhone or iPad\"; before it said \"On the iPhone\".",
