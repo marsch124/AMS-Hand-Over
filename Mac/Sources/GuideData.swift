@@ -42,6 +42,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.19", date: "7 December 2026", sections: [
+            ("Changed", [
+                "Text capture now works with the keys \u{2303} \u{2325} \u{00D6} (the \u{00D6} key, right of L). Before (0.18), it was \u{2303} \u{2325} T, which was also the key of your other app AMS Text Mate: whichever of the two apps started second got nothing when you pressed it. Now the two no longer clash. The other keys stay: Capture area \u{2303} \u{2325} Q, Capture window \u{2303} \u{2325} W, Capture full screen \u{2303} \u{2325} F, Repeat last area \u{2303} \u{2325} R. A key you record yourself in Settings, Keys is still kept; you have none saved, so the new key works straight after the update. How it works, Quick Mark, \u{201C}Read text\u{201D} and \u{201C}Keys\u{201D} name the new key.",
+                "Settings, Keys now shows the names of the keys the way your Swedish keyboard has them: \u{00D6}, \u{00C4}, \u{00C5}, \u{00B4}, +, \u{00A8}, -, ', <, \u{00A7}. Before, these showed the American signs (the \u{00D6} key, for example, showed as \";\").",
+                "For the record: earlier today \u{2303} \u{2325} F clashed with AMS Dictation Companion's \u{201C}Fix a word\u{201D}. Dictation Companion moved to \u{2303} \u{2325} \u{00C4}; Hand Over keeps \u{2303} \u{2325} F. AMS Code Check now warns every week when two of your apps take the same key.",
+                "The Mac app only: the iPhone and iPad stay at 0.15 (17).",
+            ]),
+        ]),
         Release(version: "0.18", date: "7 December 2026", sections: [
             ("Changed", [
                 "In the marking window's top row, Undo and Redo now show their keys in small grey letters after their names, like every other button: Undo \u{2318}Z, Redo \u{21E7}\u{2318}Z. Before (0.17), only the tools and the bottom row showed their keys; Undo and Redo showed theirs only when you held the pointer over them. The picture in How it works, Quick Mark, \u{201C}Copy, send, drag out\u{201D} was taken again, so it shows the new keys.",

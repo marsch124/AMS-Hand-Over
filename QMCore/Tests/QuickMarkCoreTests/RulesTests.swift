@@ -49,6 +49,14 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(TextCaptureRule.translationTarget(detected: "en"), "sv")
     }
 
+    /// 0.19: Text capture starts on ⌃⌥Ö (key code 41), never ⌃⌥T (17, AMS Text Mate's fixed key) or ⌃⌥Ä/⌃⌥Z (Dictation Companion).
+    func testTextCaptureKeyAvoidsOtherApps() {
+        XCTAssertEqual(KeyRule.defaults[.text], KeyCombo(keyCode: 41, modifiers: KeyCombo.control | KeyCombo.option))
+        let otherApps = [17, 39, 6, 8, 2, 40, 46, 35]   // T Text Mate, Ä Z Dictation, C Calendar, D Deck, K Shortcuts, M P Mic Check
+        for (_, c) in KeyRule.defaults { XCTAssertFalse(otherApps.contains(c.keyCode) && c.modifiers == 3, "\(c.keyCode)") }
+        XCTAssertEqual(Set(KeyRule.defaults.values.map(\.keyCode)).count, KeyRule.defaults.count)
+    }
+
     /// The same key twice is a conflict; a key without ⌃ ⌥ ⌘ is not usable; text follows the picture width.
     func testKeyConflictAndTextSize() {
         var keys = KeyRule.defaults

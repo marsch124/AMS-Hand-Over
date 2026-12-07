@@ -25,7 +25,7 @@ final class QuickMarkController: NSObject {
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         let c = AppSettings.combo(a)
         let name = KeyWords.keyName(c.keyCode).lowercased()
-        if name.count == 1 {
+        if name.count == 1, let ch = name.first, ch.isLetter || ch.isNumber {   // 0.19: letters incl. Å Ä Ö; never ´ ¨ + < as menu keys
             item.keyEquivalent = name
             var m: NSEvent.ModifierFlags = []
             if c.modifiers & KeyCombo.control != 0 { m.insert(.control) }

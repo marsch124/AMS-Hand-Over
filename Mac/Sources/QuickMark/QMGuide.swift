@@ -83,7 +83,7 @@ enum QMGuideData {
             "To iPhone Photos saves it on the phone; Send to Anna opens Messages with the picture.",
         ]),
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
-            "Press ⌃ ⌥ T and drag over words: they are read on this Mac.",
+            "Press ⌃ ⌥ Ö and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
             "Translate turns them into English (or Swedish); Esc closes the box.",
         ]),
@@ -149,7 +149,7 @@ enum QMGuideData {
                 "Redo (⇧⌘Z) and an Undo button in the bar; undo goes back through everything, also moving and cropping.",
             ]),
             ("New: capture", [
-                "Four keys that work in every app: Capture area (⌃ ⌥ Q), Capture window (⌃ ⌥ W), Capture full screen (⌃ ⌥ F) and Text capture (⌃ ⌥ T); plus Repeat last area (⌃ ⌥ R). You can change every one in Settings, Keys.",
+                "Four keys that work in every app: Capture area (⌃ ⌥ Q), Capture window (⌃ ⌥ W), Capture full screen (⌃ ⌥ F) and Text capture (⌃ ⌥ Ö); plus Repeat last area (⌃ ⌥ R). You can change every one in Settings, Keys.",
                 "Window capture: click a window and it is taken whole, without its shadow.",
                 "Text capture: drag over words; they are read on this Mac (no internet), copied, and shown in a small box with Copy and Translate. Translation uses Apple's own translation to English, or to Swedish when the text is already English. Language: English, Swedish, German or Automatic.",
                 "Open picture… in the menu bar, or drop a picture on the menu bar icon, to mark a picture you already have.",

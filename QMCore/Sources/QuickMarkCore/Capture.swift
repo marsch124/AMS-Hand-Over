@@ -53,7 +53,7 @@ public enum KeyRule {
         .area: KeyCombo(keyCode: 12, modifiers: 3),        // ⌃⌥Q
         .window: KeyCombo(keyCode: 13, modifiers: 3),      // ⌃⌥W
         .fullScreen: KeyCombo(keyCode: 3, modifiers: 3),   // ⌃⌥F
-        .text: KeyCombo(keyCode: 17, modifiers: 3),        // ⌃⌥T
+        .text: KeyCombo(keyCode: 41, modifiers: 3),        // ⌃⌥Ö (0.19; was ⌃⌥T, which AMS Text Mate takes)
         .repeatArea: KeyCombo(keyCode: 15, modifiers: 3),  // ⌃⌥R
     ]
 

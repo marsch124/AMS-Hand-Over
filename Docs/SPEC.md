@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.18, build 20)
+# AMS Hand Over - Specification (0.19, build 21)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -83,7 +83,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 | Capture area | ⌃ ⌥ Q | dimmed screen, drag a rectangle |
 | Capture window | ⌃ ⌥ W | dimmed screen, click a window: it is taken whole |
 | Capture full screen | ⌃ ⌥ F | the screen the pointer is on, at once |
-| Text capture | ⌃ ⌥ T | drag an area; the words in it are read (QM 6) |
+| Text capture | ⌃ ⌥ Ö | drag an area; the words in it are read (QM 6) |
 | Repeat last area | ⌃ ⌥ R | the last area or window frame again, at once |
 
 - Menu bar menu (Hand Over's tray icon): the Quick Mark actions (with their keys shown), Open picture..., Recent pictures, then Hand Over's own entries, Settings..., Quit. The actions start 0.25 s after the click so the menu is not in the picture. The menu is built again every time it opens (so changed keys show).
@@ -142,7 +142,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 
 ### QM 6. Text capture
 
-- Key ⌃ ⌥ T or "Text capture" in the menu: the area overlay (hint "Drag over the text to read."). The area is taken like any area (not stored as the last area).
+- Key ⌃ ⌥ Ö or "Text capture" in the menu: the area overlay (hint "Drag over the text to read."). The area is taken like any area (not stored as the last area).
 - The words are read on this Mac with Apple's Vision (`VNRecognizeTextRequest`, accurate, language correction on). Language (Settings > Quick Mark > Text capture): Automatic, English, Swedish, German. `TextCaptureRule.recognitionLanguages` gives the list: Automatic, or a language this Mac's reader does not list, gives an empty list and `automaticallyDetectsLanguage` is used; otherwise the code (en-US, sv-SE, de-DE).
 - The text goes on the clipboard at once (soft sound if on) and shows in a small panel below the area: a green tick line "Copied to the clipboard", the words (selectable), buttons Copy (full colour), Translate to English / Swedish, Close (Esc). Nothing found: an orange "No words found in that area", nothing copied.
 - Translate uses Apple's Translation framework (`translationTask`, macOS 15): the language is worked out with `NLLanguageRecognizer`; the target is English, or Swedish when the text already is English (`TextCaptureRule.translationTarget`). The translation replaces the shown words and goes on the clipboard; the line says "Translated to English/Swedish". If the Mac cannot translate (language not downloaded and no download wanted), an orange note says where to look.
@@ -283,3 +283,11 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Guide (Mac): What's new 0.18.
 - Guide picture `guide-after` (day + night) taken again so it shows the new keys.
 - Zoom slider 80 → 56 points so "Redo ⇧⌘Z" stays on one line in the 1050-point bar.
+
+### Release 0.19 (7 Dec 2026), build 21: Text capture moves to ⌃ ⌥ Ö, Swedish key names
+- Mac only; iPhone and iPad stay 0.15 (17).
+- Before: Text capture ran on ⌃ ⌥ T, which was also the key of AMS Text Mate (it cannot change its key); whichever app started second got nothing when the key was pressed. Now: Text capture runs on ⌃ ⌥ Ö (key code 41, the Ö key on the Swedish keyboard, right of L; before key code 17). Owner's pick. Code: `KeyRule.defaults[.text]` in QMCore/Sources/QuickMarkCore/Capture.swift.
+- Other keys unchanged: Capture area ⌃ ⌥ Q, Capture window ⌃ ⌥ W, Capture full screen ⌃ ⌥ F, Repeat last area ⌃ ⌥ R. A key recorded by the owner in Settings, Keys is still kept; none is saved, so the new default applies straight after the update.
+- Before: key names in Settings showed US signs (Ö showed as ";"). Now: for the keys that differ, the names follow the Swedish keyboard: Ö, Ä, Å, ´, +, ¨, -, ', <, §. Code: `KeyWords.keyName` in Mac/Sources/QuickMark/AppSettings.swift.
+- For the record: earlier on 7 Dec ⌃ ⌥ F clashed with AMS Dictation Companion's "Fix a word"; Dictation Companion moved to ⌃ ⌥ Ä, Hand Over keeps ⌃ ⌥ F. AMS Code Check now warns every week when two of the owner's apps take the same key.
+- Guide (Mac): Quick Mark parts "Read text" and "Keys" name ⌃ ⌥ Ö; What's new 0.19.
