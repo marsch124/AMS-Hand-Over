@@ -31,7 +31,7 @@ enum GuideData {
 
     static let signs: [GuideSign] = [
         GuideSign(sample: .asset("TrayPen", Palette.send), meaning: "The menu bar sign, a pen in a tray: AMS Hand Over is watching the inbox, and marks pictures."),
-        GuideSign(sample: .asset("TrayPen", Palette.delivered), meaning: "The menu bar sign turns green: something has arrived. It goes back when you open the menu."),
+        GuideSign(sample: .asset("TrayPen", Palette.delivered), meaning: "Only the tray of the menu bar sign turns green: something has arrived. The pen keeps its colour. It goes back when you open the menu."),
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
@@ -40,6 +40,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.14", date: "7 December 2026", sections: [
+            ("Changed", [
+                "When something has arrived, only the tray of the menu bar sign turns green; the pen keeps its normal colour. Before (0.11), the whole sign, pen and tray, turned green. It goes back to normal when you open the menu.",
+                "The Mac app jumps from 0.11 to 0.14: 0.12 and 0.13 were for the iPhone and iPad only. 0.12 brought the iPad app, so files you send from the Mac now reach both your iPhone and your iPad.",
+            ]),
+        ]),
         Release(version: "0.11", date: "7 December 2026", sections: [
             ("Changed", [
                 "When a picture, file or text has arrived, the whole menu bar sign (the pen in the tray) turns green. Before, a small green dot sat on its top right corner. It goes back to black by day and white by night when you open the menu, as the dot did.",

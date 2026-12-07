@@ -8,6 +8,7 @@ final class ShareViewController: UIViewController {
     private let state = ShareState()
 
     override func viewDidLoad() {
+        DeviceKind.current = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
         super.viewDidLoad()
         let host = UIHostingController(rootView: ShareView(state: state, close: { [weak self] in self?.finish() },
                                                     sendNow: { [weak self] in self?.sendOffered() }, mark: { [weak self] in self?.startMark() }))

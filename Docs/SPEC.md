@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.12, build 14)
+# AMS Hand Over - Specification (0.14, build 16)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -234,3 +234,13 @@ iPhone, "From your Mac" list: each row starts with a 44 × 44 pt thumbnail from 
 
 ## 0.13 (15), 7 Dec 2026: Share sheet offer screen
 Shown only for exactly one picture (other shares still send at once). Top: SF Symbol `photo`, 110 pt (before 34 pt), `Palette.mark` (new colour, blue: day 0.00/0.42/0.90, night 0.35/0.62/1.00; before `Palette.news` pink, which read as a warning). Title "Send this picture to your Mac". Buttons stacked vertically, max width 320, spacing 10, both `.borderedProminent`, `.large`, title3 semibold, symbol image scale large: 1) "Mark" (`pencil.tip.crop.circle`, blue, id `share.mark`), 2) "Send" (`paperplane.fill`, deep green `Palette.send`, id `share.send`). Before: side by side, Mark left as a pale bordered button, Send right. Cancel (plain, secondary) below. Signs in this app: blue Mark = mark before sending.
+
+### Release 0.14 (7 Dec 2026), build 16: Sent list shows the sending device; green tray
+- iPhone and iPad, Sent list: every item has a line "From [symbol] iPhone  To [symbol] Mac". The Sent list is shared by iPhone and iPad through iCloud (always was), so each item now says which device sent it. Before: no way to tell.
+- Data: `SentRecord.from` ("iPhone" or "iPad"), set from `DeviceKind.current` at app start and at Share extension start. Records written before 0.14 have no value and default to "iPhone" (the iPad did not exist in the app then); the displayed value is `fromShown`.
+- View: `SmallIconLabel` (small SF Symbol plus word): device symbol (iphone or ipad) for From, Mac symbol for To; symbols and words grey (`.secondary`).
+- Guide (iOS): Sent list gets the line "Each item says From iPhone or iPad, To Mac, with small symbols."; new sign: small grey iPhone/iPad symbol = the device that sent it, small Mac symbol = where it went; What's new 0.14 entry.
+- Mac menu bar sign (pen in a tray): when something arrives only the tray turns green; the pen keeps its normal colour. Before (0.11): the whole sign turned green. Back to normal when the menu opens.
+- Code: a tray-only image "Tray" (asset `Tray.imageset`, drawn by `Tools/make-icon.py` with `only='tray'`) painted `systemGreen` over the normal `TrayPen` image.
+- Guide (Mac): the green-sign entry now says only the tray turns green and the pen keeps its colour until the menu opens.
+- Version: Mac jumps from 0.11 to 0.14 (0.12 and 0.13 were iPhone/iPad only); Mac What's new 0.14 also notes that 0.12 brought an iPad app and files sent from the Mac now reach both iPhone and iPad.

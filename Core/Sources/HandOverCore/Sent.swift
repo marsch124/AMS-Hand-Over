@@ -11,6 +11,15 @@ public struct SentRecord: Codable, Identifiable, Equatable, Sendable {
     public var savedAs: String?
     public var deliveredAt: Date?
     public var kind: ItemKind?
+    /// Which device sent it: "iPhone" or "iPad" (0.13). Older entries have none and were sent from the iPhone.
+    public var from: String?
+    /// Shown sender: entries from before 0.13 came from the iPhone (the only device then).
+    public var fromShown: String { from ?? "iPhone" }
+}
+
+/// The kind of device this app runs on ("iPhone" or "iPad"); the app and the Share extension set it at start.
+public enum DeviceKind {
+    nonisolated(unsafe) public static var current = "iPhone"
 }
 
 /// The phone's "Sent" list. It lives in the shared folder (Sent/), so the app and the Share extension see the same list.
@@ -69,7 +78,7 @@ public enum Sender {
         guard FileManager.default.isReadableFile(atPath: file.path) else { throw HandOverError.unreadable(shown) }
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
         let inboxName = try transport.put(from: file, name: shown, kind: kind, progress: progress)
-        let record = SentRecord(id: UUID(), name: shown, inboxName: inboxName, size: size, sentAt: Date(), status: .waiting, savedAs: nil, deliveredAt: nil, kind: kind)
+        let record = SentRecord(id: UUID(), name: shown, inboxName: inboxName, size: size, sentAt: Date(), status: .waiting, savedAs: nil, deliveredAt: nil, kind: kind, from: DeviceKind.current)
         store.save(record)
         if removeSourceAfter { try? FileManager.default.removeItem(at: file) }
         return record

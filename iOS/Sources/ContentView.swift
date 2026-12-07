@@ -242,6 +242,13 @@ struct NewMarkStyle: LabelStyle {
     }
 }
 
+/// A small symbol right next to its word (From iPhone To Mac in the Sent list).
+struct SmallIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 2) { configuration.icon.imageScale(.small); configuration.title }
+    }
+}
+
 struct SentRow: View {
     let record: SentRecord
     var body: some View {
@@ -250,6 +257,14 @@ struct SentRow: View {
                 .foregroundStyle(record.status == .delivered ? Palette.delivered : Palette.waiting)
             VStack(alignment: .leading, spacing: 1) {
                 Text(record.name).font(.body).lineLimit(2)
+                HStack(spacing: 4) {
+                    Text("From").foregroundStyle(.secondary)
+                    Label(record.fromShown, systemImage: record.fromShown == "iPad" ? "ipad" : "iphone")
+                    Text("To").foregroundStyle(.secondary).padding(.leading, 6)
+                    Label("Mac", systemImage: "desktopcomputer")
+                }
+                .font(.subheadline).labelStyle(SmallIconLabel())
+                .accessibilityIdentifier("sent.fromto")
                 Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
             }
         }

@@ -155,4 +155,14 @@ final class RuleTests: XCTestCase {
         XCTAssertTrue(OutboxShare.isMark(OutboxShare.markName(for: "a.png", device: "phone")))
         XCTAssertEqual(InboxRules.readiness(InboxEntry(name: "a.png.taken-phone", url: URL(fileURLWithPath: "/x"), isPlaceholder: false, isDownloaded: true)), .ignore)
     }
+
+    // 0.13 rule: a Sent entry says which device sent it; old entries (no device) came from the iPhone.
+    func testSentFrom() throws {
+        let old = #"{"id":"6F1D2C3B-0000-4000-8000-000000000001","name":"a.png","inboxName":"a.png","size":1,"sentAt":"2026-12-01T10:00:00Z","status":"waiting"}"#
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        let r = try dec.decode(SentRecord.self, from: Data(old.utf8))
+        XCTAssertEqual(r.fromShown, "iPhone")
+        var n = r; n.from = "iPad"
+        XCTAssertEqual(n.fromShown, "iPad")
+    }
 }

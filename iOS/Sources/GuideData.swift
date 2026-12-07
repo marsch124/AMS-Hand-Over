@@ -56,6 +56,7 @@ enum GuideData {
             GuideLine("Every file you send shows in the Sent list for 30 days."),
             GuideLine("Waiting: it is on its way and your Mac has not taken it yet."),
             GuideLine("Delivered: your Mac has it, and the list says what it is called there."),
+            GuideLine("Each item says From iPhone or iPad, To Mac, with small symbols."),
         ]),
         GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
             GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
@@ -80,9 +81,17 @@ enum GuideData {
         GuideSign(sample: .words("Number", Palette.news), meaning: "Mark: tap to place 1, 2, 3 ... Start at changes the first number; Letters A B C uses letters."),
         GuideSign(sample: .words("New", Palette.delivered), meaning: "Small green dot and New beside a file from the Mac, and a green From your Mac heading: it arrived and you have not seen it yet."),
         GuideSign(sample: .symbol("doc", Palette.folder), meaning: "Purple page: a file from your Mac."),
+        GuideSign(sample: .symbol("iphone", .secondary), meaning: "Small iPhone or iPad symbol in the Sent list: the device that sent it; the small Mac symbol: where it went."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.14", date: "7 December 2026", sections: [
+            ("New", [
+                "Every item in the Sent list now has a line \"From iPhone To Mac\" or \"From iPad To Mac\", with a small iPhone or iPad symbol and a small Mac symbol in grey. Before, the line did not exist, so there was no way to tell which device had sent an item.",
+                "The Sent list is shared by your iPhone and your iPad through iCloud, as it always was; now you see which of the two sent each item.",
+                "Items sent before this version show \"From iPhone\". Before, the iPad did not exist in the app, so they can only have come from the iPhone.",
+            ]),
+        ]),
         Release(version: "0.13", date: "7 December 2026", sections: [
             ("Changed", [
                 "Share sheet, one picture: the Mark button is now blue and full colour. Before, it was a pale pink-red outline, which looked like a warning.",

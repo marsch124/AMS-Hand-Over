@@ -22,7 +22,7 @@ def pen(line):
     tip,a,b,c,d=pen_pts()
     for p,q in ((tip,a),(a,b),(b,c),(c,d),(d,tip)): line(p,q)
 
-def render(stroke, bg=BLUE, mode='RGB', scale_px=560):
+def render(stroke, bg=BLUE, mode='RGB', scale_px=560, only=None):
     random.seed(11)
     FG = WHITE if mode == 'RGB' else (0, 0, 0, 255)
     img = Image.new(mode, (S, S), bg)
@@ -33,7 +33,9 @@ def render(stroke, bg=BLUE, mode='RGB', scale_px=560):
     r = stroke * scale / 2
     step = 1.5 * SS
 
+    part = {'now': None}
     def dab(pt):
+        if only and part['now'] != only: return
         d.ellipse([pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r], fill=FG)
 
     def line(a, b):
@@ -54,7 +56,8 @@ def render(stroke, bg=BLUE, mode='RGB', scale_px=560):
             a = math.radians(a0 + (a1 - a0) * i / n)
             dab((c[0] + R * math.cos(a), c[1] + R * math.sin(a)))
 
-    pen(line)                                      # the pen, nib down into the tray
+    part['now'] = 'pen'; pen(line)                 # the pen, nib down into the tray
+    part['now'] = 'tray'
     line((3.5, 14.5), (3.5, 19.0)); arc(6.0, 19.0, 2.5, 180, 90)   # the tray: low sides, round bottom corners
     line((6.0, 21.5), (18.0, 21.5))
     arc(18.0, 19.0, 2.5, 90, 0); line((20.5, 19.0), (20.5, 14.5))
@@ -98,3 +101,13 @@ for px, suffix, mult in ((18, "", "1x"), (36, "@2x", "2x"), (54, "@3x", "3x")):
 json.dump({"images": [{"filename": f"traypen{sf}.png", "idiom": "universal", "scale": m} for sf, m in (("", "1x"), ("@2x", "2x"), ("@3x", "3x"))],
            "info": {"version": 1, "author": "xcode"}, "properties": {"template-rendering-intent": "template"}},
           open(os.path.join(mb, "Contents.json"), "w"), indent=2)
+
+# Mac menu bar: the tray alone, painted green on top of the sign when something arrives (0.13: the pen keeps its colour)
+tb = os.path.join(ROOT, "Mac", "Resources", "Assets.xcassets", "Tray.imageset")
+os.makedirs(tb, exist_ok=True)
+tray = render(2.6, (0, 0, 0, 0), 'RGBA', 880, only='tray').crop((72, 72, 952, 952))
+for px, suffix, mult in ((18, "", "1x"), (36, "@2x", "2x"), (54, "@3x", "3x")):
+    tray.resize((px, px), Image.LANCZOS).save(os.path.join(tb, f"tray{suffix}.png"))
+json.dump({"images": [{"filename": f"tray{sf}.png", "idiom": "universal", "scale": m} for sf, m in (("", "1x"), ("@2x", "2x"), ("@3x", "3x"))],
+           "info": {"version": 1, "author": "xcode"}, "properties": {"template-rendering-intent": "template"}},
+          open(os.path.join(tb, "Contents.json"), "w"), indent=2)

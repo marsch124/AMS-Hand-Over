@@ -159,17 +159,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     // MARK: Menu
 
-    /// The menu bar sign: pen in a tray; the whole sign is green from an arrival until the menu is opened (0.11; was a dot).
+    /// The menu bar sign: pen in a tray. From an arrival until the menu is opened the tray is green;
+    /// the pen keeps its normal colour (0.13; 0.11 turned the whole sign green, 0.10 had a dot).
     private func setBarImage(arrived: Bool) {
         guard let base = NSImage(named: "TrayPen") else { return }
+        let tray = NSImage(named: "Tray")
         let size = NSSize(width: 18, height: 18)
         let img = NSImage(size: size, flipped: false) { rect in
-            if let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil), let ctx = NSGraphicsContext.current?.cgContext {
-                ctx.saveGState()
-                ctx.clip(to: rect, mask: cg)
-                (arrived ? NSColor.systemGreen : NSColor.labelColor).setFill(); rect.fill()
-                ctx.restoreGState()
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return true }
+            func paint(_ image: NSImage?, _ colour: NSColor) {
+                guard let cg = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+                ctx.saveGState(); ctx.clip(to: rect, mask: cg); colour.setFill(); rect.fill(); ctx.restoreGState()
             }
+            paint(base, NSColor.labelColor)
+            if arrived { paint(tray, NSColor.systemGreen) }
             return true
         }
         img.isTemplate = false
