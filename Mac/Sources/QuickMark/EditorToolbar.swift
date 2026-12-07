@@ -69,6 +69,12 @@ struct ToolbarView: View {
         .accessibilityIdentifier("colour-\(c.rawValue)")
     }
 
+    /// The key of a bottom-row button, small and grey after its name, like the tool letters in the top row.
+    private func keyHint(_ key: String, onColour: Bool = false) -> some View {
+        Text(key).font(.caption2).fixedSize()
+            .foregroundStyle(onColour ? AnyShapeStyle(Color.white.opacity(0.75)) : AnyShapeStyle(.secondary))
+    }
+
     private func toolButton(_ t: Tool) -> some View {
         Button { state.select(t) } label: {
             HStack(spacing: 3) {
@@ -210,33 +216,34 @@ struct ToolbarView: View {
             Divider()
             HStack(spacing: 6) {
                 Button { state.onDone() } label: {
-                    Label(state.finished ? "Copied" : "Copy", systemImage: state.finished ? "checkmark" : "doc.on.doc")
+                    Label { HStack(spacing: 3) { Text(state.finished ? "Copied" : "Copy"); keyHint("\u{2318}C", onColour: true) } }
+                        icon: { Image(systemName: state.finished ? "checkmark" : "doc.on.doc") }
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(RoundedRectangle(cornerRadius: 5).fill(QMPalette.done))   // always full colour, also in a window that is not in front
                 }
                 .buttonStyle(.plain).keyboardShortcut("c", modifiers: .command).help("Copy the picture (⌘C or Return)").accessibilityIdentifier("done")
-                Button { state.onSend() } label: { Label("Send to iPhone", systemImage: "iphone.and.arrow.forward") }
+                Button { state.onSend() } label: { Label { HStack(spacing: 3) { Text("Send to iPhone"); keyHint("\u{2318}I") } } icon: { Image(systemName: "iphone.and.arrow.forward") } }
                     .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: .command).help("Into the Hand Over list on the iPhone (⌘I)").accessibilityIdentifier("send")
-                Button { state.onSendPhotos() } label: { Label("To iPhone Photos", systemImage: "photo.on.rectangle") }
+                Button { state.onSendPhotos() } label: { Label { HStack(spacing: 3) { Text("To iPhone Photos"); keyHint("\u{21E7}\u{2318}I") } } icon: { Image(systemName: "photo.on.rectangle") } }
                     .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: [.command, .shift]).help("The iPhone saves it straight into Photos (⇧⌘I)").accessibilityIdentifier("send-photos")
-                Button { state.onQuickSend() } label: { Label("Send to \(QuickSend.name)", systemImage: "message") }
+                Button { state.onQuickSend() } label: { Label { HStack(spacing: 3) { Text("Send to \(QuickSend.name)"); keyHint("\u{21E7}\u{2318}M") } } icon: { Image(systemName: "message") } }
                     .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("m", modifiers: [.command, .shift]).help("Opens Messages with the picture; you press Send there (⇧⌘M)").accessibilityIdentifier("quick-send")
-                Button { state.onSave() } label: { Label("Save", systemImage: "square.and.arrow.down") }
+                Button { state.onSave() } label: { Label { HStack(spacing: 3) { Text("Save"); keyHint("\u{2318}S") } } icon: { Image(systemName: "square.and.arrow.down") } }
                     .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("s", modifiers: .command).help("Save a PNG in Pictures, Quick Mark (⌘S)").accessibilityIdentifier("save")
                 DragOutChip(payload: state.dragPayload).frame(width: 92, height: 22).help("Drag the picture into Mail, Notes, Slack …")
                     .accessibilityIdentifier("drag-out")
-                Toggle("Beautify", isOn: $state.beautify).toggleStyle(.checkbox).controlSize(.small)
+                Toggle(isOn: $state.beautify) { HStack(spacing: 3) { Text("Beautify"); keyHint("\u{2318}B") } }.toggleStyle(.checkbox).controlSize(.small)
                     .keyboardShortcut("b", modifiers: .command).help("Background, rounded corners and a soft shadow round the finished picture (⌘B)").accessibilityIdentifier("beautify")
                 styleMenu
                 Spacer(minLength: 4)
-                Button { state.onCancel() } label: { Label("Close", systemImage: "xmark") }
+                Button { state.onCancel() } label: { Label { HStack(spacing: 3) { Text("Close"); keyHint("\u{2318}W") } } icon: { Image(systemName: "xmark") } }
                     .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("w", modifiers: .command).help("Close (⌘W or Esc)").accessibilityIdentifier("cancel")
             }
         }
         .font(.callout)
         .padding(6)
-        .frame(width: 1010)
+        .frame(width: 1050)
         .background(RoundedRectangle(cornerRadius: 9).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.15), lineWidth: 1))
         .fixedSize()

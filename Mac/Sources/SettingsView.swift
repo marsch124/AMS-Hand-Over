@@ -79,9 +79,9 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hand Over lives in the menu bar at the top right of your screen, as a small tray symbol. It receives files from your iPhone, and it marks screenshots.").font(.body)
             VStack(alignment: .leading, spacing: 8) {
-                startStep("1", "On the iPhone, share a picture or file and choose Hand Over. It lands here in a folder for the day, under Downloads, Hand Over.")
-                startStep("2", "Press \(KeyWords.name(AppSettings.combo(.area))) to take a screenshot of an area, then mark it with arrows, boxes, text or numbers.")
-                startStep("3", "Press Copy to paste it anywhere, or Send to iPhone to carry it to the phone.")
+                startStep(symbol: "ipad.and.iphone", "On the iPhone or iPad, share a picture or file and choose Hand Over. It lands here in a folder for the day, under Downloads, Hand Over.")
+                startStep(symbol: "desktopcomputer", "Press \(KeyWords.name(AppSettings.combo(.area))) to take a screenshot of an area, then mark it with arrows, boxes, text or numbers.")
+                startStep(symbol: "desktopcomputer", "Press Copy to paste it anywhere, or Send to iPhone to carry it to the phone.")
             }
             Text("Can you not see the symbol? A crowded menu bar or a menu bar hider can cover it. Files still arrive, and the screenshot key still works. The first screenshot asks the Mac once for Screen Recording permission.")
                 .font(.callout).foregroundStyle(.secondary)
@@ -90,9 +90,10 @@ struct SettingsView: View {
         .padding(16)
     }
 
-    private func startStep(_ n: String, _ text: String) -> some View {
+    /// One thing you can do, with the symbol of the device where you do it (not a number: the steps are not one process in order).
+    private func startStep(symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(n).font(.headline).foregroundStyle(.white).frame(width: 22, height: 22).background(Circle().fill(Palette.guide))
+            Image(systemName: symbol).font(.title3).foregroundStyle(Palette.guide).frame(width: 30)
             Text(text)
         }
     }

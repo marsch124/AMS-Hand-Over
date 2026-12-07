@@ -36,10 +36,20 @@ enum GuideData {
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: the inbox, the outbox or the folder cannot be reached; nothing is lost, it tries again."),
+        GuideSign(sample: .symbol("ipad.and.iphone", Palette.waiting), meaning: "iPhone and iPad symbol on the Start page: you do this step on the iPhone or iPad."),
+        GuideSign(sample: .symbol("desktopcomputer", Palette.guide), meaning: "Mac symbol on the Start page: you do this step on the Mac."),
         GuideSign(sample: .words("Show in Finder", Palette.folder), meaning: "Button on the notice: opens the received file in Finder."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.17", date: "7 December 2026", sections: [
+            ("Changed", [
+                "The three steps on the Start page no longer have numbered circles 1, 2, 3. Before, the numbers made them read like one process in order, but they are three separate things. Now each step starts with a small picture of the device where you do it: an iPhone-and-iPad picture for \"On the iPhone or iPad, share \u{2026}\", and a Mac picture for the two Mac steps (press \u{2303} \u{2325} Q to take a screenshot; press Copy or Send to iPhone). Step 1 now says \"On the iPhone or iPad\"; before it said \"On the iPhone\".",
+                "In the marking window, each button in the bottom row now shows its key in small grey letters after its name, the way the top row shows its tool letters: Copy \u{2318}C, Send to iPhone \u{2318}I, To iPhone Photos \u{21E7}\u{2318}I, Send to Anna \u{21E7}\u{2318}M, Save \u{2318}S, Beautify \u{2318}B, Close \u{2318}W. Before, the keys already worked (since 0.8), but you only saw them when you held the pointer over a button. On the green Copy button the key is white and slightly see-through, so it stays easy to read. Drag picture and Style have no key.",
+                "How it works, Quick Mark, \u{201C}Copy, send, drag out\u{201D} has a new picture of the marking window with the keys. Before, it showed an older, shorter bar.",
+                "The Mac app only: the iPhone and iPad stay at 0.15 (17).",
+            ]),
+        ]),
         Release(version: "0.16", date: "7 December 2026", sections: [
             ("Fixed", [
                 "Taking a window with the keys \u{2303} \u{2325} W (or the menu line \"Capture window\") no longer locks up. Before, you clicked the window with the green frame and nothing happened: the click went to the app underneath, the screen stayed dark and the only way out was to quit AMS Hand Over Mac. Now the click takes the whole window and opens it for marking.",

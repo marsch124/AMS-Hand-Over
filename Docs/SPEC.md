@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.16, build 18)
+# AMS Hand Over - Specification (0.17, build 19)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -103,7 +103,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 - Toolbar: a separate rounded panel (790 points wide, not able to take the keys, so the editor keeps them), centred below the picture, above it when there is no room, inside it when there is no room either way. Three rows:
   1. Tools (icon, word, key): Select V, Arrow A, Rectangle R, Line L, Pen P, Text T, Counter N, Crop C; at the right Undo and Redo (purple; grey when there is nothing to step to).
   2. Options of the shown tool (below).
-  3. What to do with the picture: Copy (full light-green button, Return), Send to iPhone, Save, "Drag picture" (light-green box), and at the right Close (Esc).
+  3. What to do with the picture: Copy (full light-green button, Return), Send to iPhone, Save, "Drag picture" (light-green box), and at the right Close (Esc). Each button except Drag picture and Style shows its key in small grey letters after its name (`keyHint`), like the tool letters in row 1.
 - The tool icons carry the tool's own colour (Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo); the chosen tool has a tinted plate and an edge in its colour.
 - After one mark the tool STAYS. Esc: drops a text being typed; else if Copy was pressed, closes; else leaves the tool (back to Select); else lets go of the selected mark; else closes the window.
 - Colours: six (red, orange, yellow, green, blue, black). Each tool remembers its own colour (stored in the preferences, `colour.<tool>`): defaults Arrow red, Rectangle orange, Text blue, Line black, Pen green, Counter red. The chosen colour has a ring. With a mark selected the colour bar shows and changes THAT mark's colour.
@@ -267,3 +267,12 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Fix 2 (`EscapeHotKey`, Mac/Sources/QuickMark/HotKey.swift): registers Esc as a system-wide key with no modifiers, only while the dimmed screen is up; unregistered in `CaptureController.end()`. Esc now always cancels (area, window, text capture), also when another app has the keyboard. The overlay's own keyDown Esc stays as a fallback.
 - Debug only: launch argument `-qmHitCheck` checks that a click in the hole reaches the overlay; it prints the result and exits.
 - Guide (Mac): "Window or whole screen" gets the line "Esc cancels, also when another app has the keyboard."; What's new 0.16.
+
+### Release 0.17 (7 Dec 2026), build 19: Start page device symbols, keys on the bottom row
+- Mac only; iPhone and iPad stay 0.15 (17).
+- Before (Start page, Settings): the three steps had numbered blue circles 1, 2, 3, which read like one process in order, although they are three separate things. Now: each step starts with a symbol for the device where you do it. Step "On the iPhone or iPad, share ..." (before: "On the iPhone, share ...") gets `ipad.and.iphone`; the two Mac steps (press ⌃⌥Q to take a screenshot; press Copy or Send to iPhone) get `desktopcomputer` (the Mac symbol the Sent list on the iPhone uses). Code: `startStep(symbol:_:)` in Mac/Sources/SettingsView.swift.
+- Before (marking window, bottom row): the keys worked (since 0.8) but showed only as a hover hint. Now: each button shows its key in small grey letters after its name, as the top row does: Copy ⌘C, Send to iPhone ⌘I, To iPhone Photos ⇧⌘I, Send to Anna ⇧⌘M, Save ⌘S, Beautify ⌘B, Close ⌘W. On the green Copy button the key is white, slightly see-through. Drag picture and Style have no key. Code: `keyHint(_:onColour:)` in Mac/Sources/QuickMark/EditorToolbar.swift.
+- Guide (Mac): Hand Over signs get "iPhone and iPad symbol" and "Mac symbol" (Start page); Quick Mark part "Copy, send, drag out" gets a fourth line listing the keys (no matching circle on its picture); Quick Mark signs get "Small grey letters after a button: its key"; What's new 0.17.
+- Bar width 1010 → 1050 points so "To iPhone Photos" is not cut short by its key.
+- Guide picture `guide-after` (day + night) replaced: the real 0.17 marking window with an invented sample page; circles 1 Copy, 2 Send to iPhone, 3 Close with its grey key. Guide part "Copy, send, drag out" stays at three lines (line 3: grey letters = keys; Esc closes).
+- Debug only: launch arguments `-qmOpenPicture <path>` (opens a picture in the marking window) and `-qmDark` (night look) for guide pictures.

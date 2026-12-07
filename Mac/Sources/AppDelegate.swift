@@ -27,6 +27,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if CommandLine.arguments.contains("-qmHitCheck") { CaptureController.hitCheck(); return }
         #endif
         quickMark.start()
+        #if DEBUG
+        if CommandLine.arguments.contains("-qmDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        if let i = CommandLine.arguments.firstIndex(of: "-qmOpenPicture"), i + 1 < CommandLine.arguments.count {
+            let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.quickMark.openPicture(url) }
+        }
+        #endif
         QuickMarkController.sendHook = { [weak self] url in self?.sendToPhone([url]) }
         let placeKey = "NSStatusItem Preferred Position handOver"
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }

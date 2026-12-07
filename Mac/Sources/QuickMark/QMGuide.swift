@@ -88,9 +88,9 @@ enum QMGuideData {
             "Translate turns them into English (or Swedish); Esc closes the box.",
         ]),
         QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
-            "Copy (Return) puts the picture on the clipboard; the window stays open.",
+            "Copy (Return or ⌘C) puts the picture on the clipboard; the window stays open.",
             "Send to iPhone hands it to AMS Hand Over; Save keeps a PNG; drag the picture into Mail or Notes.",
-            "Esc closes the window; the last five pictures are in the menu.",
+            "The small grey letters after each button are its key; Esc closes the window.",
         ]),
         QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
             "Settings, Keys: five keys that work in every app.",
@@ -117,6 +117,7 @@ enum QMGuideData {
         QMGuideSign(sample: .frame(QMPalette.app), meaning: "Green frame while you choose a window: the window you would take."),
         QMGuideSign(sample: .symbol("plus.magnifyingglass", Color.secondary), meaning: "White crosshair lines and the round loupe while you drag: aids you can switch off in General."),
         QMGuideSign(sample: .symbol("checkmark.circle", QMPalette.ok), meaning: "Green tick: allowed, or text copied."),
+        QMGuideSign(sample: .symbol("command", Color.secondary), meaning: "Small grey letters after a button: its key (⌘ = Command, ⇧ = Shift)."),
         QMGuideSign(sample: .symbol("exclamationmark.triangle", QMPalette.amber), meaning: "Orange triangle or note: not allowed yet, or something to fix (for example a key already in use)."),
     ]
 
