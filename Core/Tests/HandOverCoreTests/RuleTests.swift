@@ -8,6 +8,12 @@ final class RuleTests: XCTestCase {
         return u
     }
 
+    // Rule: an item from the Mac is new until its name is in the seen set.
+    func testNewFromMac() {
+        XCTAssertEqual(NewFromMac.unseen(current: ["a.pdf", "b.png"], seen: ["a.pdf", "old.txt"]), ["b.png"])
+        XCTAssertTrue(NewFromMac.unseen(current: [], seen: ["a.pdf"]).isEmpty)
+    }
+
     // Rule: name clash adds " 2", " 3" before the extension.
     func testNameClash() {
         let taken: Set<String> = ["Report.pdf", "Report 2.pdf"]

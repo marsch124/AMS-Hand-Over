@@ -57,6 +57,9 @@ final class PhoneModel: ObservableObject {
     private var store: SentStore?
     private var savingToPhotos = false
     private static let savedKey = "handover.savedToPhotos"
+    private static let seenKey = "handover.seenFromMac"
+    /// Names of things from the Mac that are listed but not yet seen. Empty = nothing new.
+    @Published var newNames: Set<String> = []
     private var savedNames: Set<String> {
         get { Set(UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []) }
         set { UserDefaults.standard.set(Array(newValue), forKey: Self.savedKey) }
@@ -154,7 +157,24 @@ final class PhoneModel: ObservableObject {
             return FromMacItem(url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date(),
                                savedToPhotos: ToPhotos.hasPrefix(u.lastPathComponent) && saved.contains(u.lastPathComponent))
         }.sorted { $0.date > $1.date }
+        refreshNew()
         Task { await savePendingToPhotos() }
+    }
+
+    /// Seen file names live in UserDefaults. The very first time (no key yet) everything already listed counts as seen.
+    private func refreshNew() {
+        let names = fromMac.map { $0.id }
+        let d = UserDefaults.standard
+        if d.object(forKey: Self.seenKey) == nil { d.set(names, forKey: Self.seenKey) }
+        let seen = Set(d.stringArray(forKey: Self.seenKey) ?? [])
+        newNames = NewFromMac.unseen(current: names, seen: seen)
+    }
+
+    /// Called when the app leaves the foreground: everything listed now has been seen.
+    func markAllSeen() {
+        let names = fromMac.map { $0.id }
+        UserDefaults.standard.set(names, forKey: Self.seenKey)
+        newNames = []
     }
 
     /// Files from the Mac named "ToPhotos-…" go into the Photos library (add-only access), once.

@@ -209,3 +209,10 @@ Mac app display name and product name: "AMS Hand Over Mac" (bundle id unchanged,
 ### Release 0.8 (7 Dec 2026)
 Mac marking bar, bottom row: ⌘C Copy, ⌘I Send to iPhone, ⇧⌘I To iPhone Photos, ⇧⌘M Send to Anna, ⌘S Save, ⌘B Beautify toggle, ⌘W Close (SwiftUI keyboardShortcut on the buttons; the key shows in each hint). Return and Esc keep working. While a text mark is being typed the text field takes ⌘C first.
 iPhone, "From your Mac" list: each row starts with a 44 × 44 pt thumbnail from QLThumbnailGenerator (any file type Quick Look knows); symbol (doc / photo.badge.checkmark) until it arrives or when there is none. Thumbnails are made on screen, not stored.
+
+### Release 0.11 (7 Dec 2026), iPhone build 13: green New marks in "From your Mac"
+- Rule (Core `NewFromMac.unseen(current:seen:)`, one test): an item is new when its name is listed now and not in the seen set. The item id is its file name (names are unique, see NameClash).
+- Storage: UserDefaults key `handover.seenFromMac`, a string array of file names. The very first time (key absent) everything already listed is stored as seen, so an update does not turn old items green. Names no longer listed drop out of the stored set at the next mark.
+- When seen: the model's `markAllSeen()` runs when scenePhase leaves `.active` (inactive or background): it stores every name currently listed and clears the new set. So an item that arrives while the app is open stays new until the person leaves the app. Computed on every `loadFromMac()` (open, pull, every 20 s).
+- Look: while at least one item is new the section heading "From your Mac" uses `Palette.delivered` (green) instead of `Palette.folder` (purple). Each new row shows a 6 pt green dot with the word "New" (caption, semibold, `Palette.delivered`) beside the file name. Identifiers: `frommac.header`, `frommac.new`.
+- Guide: new sign "New" (green); From your Mac lines updated. Version 0.11 (13); the Mac 0.11 (12) is unchanged.

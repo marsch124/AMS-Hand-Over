@@ -103,7 +103,13 @@ struct ContentView: View {
                                 HStack(alignment: .top, spacing: 8) {
                                     FileThumb(url: i.url, saved: i.savedToPhotos)
                                     VStack(alignment: .leading, spacing: 1) {
-                                        Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
+                                        HStack(spacing: 6) {
+                                            Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
+                                            if model.newNames.contains(i.id) {
+                                                Label("New", systemImage: "circle.fill").labelStyle(NewMarkStyle())
+                                                    .accessibilityIdentifier("frommac.new")
+                                            }
+                                        }
                                         Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
                                             .font(.subheadline).foregroundStyle(.secondary)
                                     }
@@ -117,7 +123,7 @@ struct ContentView: View {
                         .swipeActions { Button("Remove", role: .destructive) { model.removeFromMac(i) } }
                         .accessibilityIdentifier("frommac.row")
                     }
-                } header: { Text("From your Mac").foregroundStyle(Palette.folder) }
+                } header: { Text("From your Mac").foregroundStyle(model.newNames.isEmpty ? Palette.folder : Palette.delivered).accessibilityIdentifier("frommac.header") }
                 Section {
                     if model.records.isEmpty {
                         Text("Nothing sent yet.").foregroundStyle(.secondary)
@@ -185,7 +191,20 @@ struct ContentView: View {
                 if !model.busy { await model.refresh() }
             }
         }
-        .onChange(of: phase) { _, p in if p == .active { Task { await model.refresh() } } }
+        .onChange(of: phase) { _, p in
+            if p == .active { Task { await model.refresh() } } else { model.markAllSeen() }
+        }
+    }
+}
+
+/// Small green dot with the word "New" beside it.
+struct NewMarkStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon.font(.system(size: 6))
+            configuration.title.font(.caption.weight(.semibold))
+        }
+        .foregroundStyle(Palette.delivered)
     }
 }
 

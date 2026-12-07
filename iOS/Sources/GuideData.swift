@@ -54,6 +54,8 @@ enum GuideData {
         ]),
         GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
             GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
+            GuideLine("Something new from the Mac shows in green with the word New, and the heading turns green."),
+            GuideLine("The green goes away when you leave the app after seeing it."),
             GuideLine("Tap it to open it, or use the share button."),
             GuideLine("Swipe left to remove it from the phone."),
         ]),
@@ -69,10 +71,17 @@ enum GuideData {
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
         GuideSign(sample: .words("Send", Palette.send), meaning: "The big green button: pick what to hand over."),
         GuideSign(sample: .words("Number", Palette.news), meaning: "Mark: tap to place 1, 2, 3 ... Start at changes the first number; Letters A B C uses letters."),
+        GuideSign(sample: .words("New", Palette.delivered), meaning: "Small green dot and New beside a file from the Mac, and a green From your Mac heading: it arrived and you have not seen it yet."),
         GuideSign(sample: .symbol("doc", Palette.folder), meaning: "Purple page: a file from your Mac."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.11", date: "7 December 2026", sections: [
+            ("New", [
+                "Things from your Mac now show in green with the word New until you have seen them, and the From your Mac heading turns green too. Before, they looked like every other item.",
+                "You have seen them once you leave the app with them listed. Things that arrive while the app is open stay green until you leave.",
+            ]),
+        ]),
         Release(version: "0.10", date: "7 December 2026", sections: [
             ("Changed", [
                 "Nothing new on the iPhone. The version number follows the Mac app, which now shows a small green dot when something has arrived.",

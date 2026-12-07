@@ -19,7 +19,7 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: D24ENP83QQ
     MARKETING_VERSION: "0.11"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
     CODE_SIGN_STYLE: Automatic
   # Debug and Local: no iCloud entitlement, local-folder transport. Release: the real iCloud container.
   configs:

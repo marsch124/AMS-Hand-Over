@@ -110,3 +110,10 @@ public enum TextItem {
         return String(data: data, encoding: .utf8)
     }
 }
+
+/// Which items from the Mac are new: listed now, but not yet in the seen set (the person has not left the app with them listed).
+public enum NewFromMac {
+    public static func unseen(current: [String], seen: Set<String>) -> Set<String> {
+        Set(current).subtracting(seen)
+    }
+}
