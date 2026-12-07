@@ -21,7 +21,7 @@ public enum InboxRules {
     /// The rule for half-uploaded files: only a finished, downloaded file is taken.
     /// Receipts and hidden or partial files are not files to take; placeholders and downloads under way wait.
     public static func readiness(_ e: InboxEntry) -> Readiness {
-        if e.name.hasPrefix(".") || e.name.hasSuffix(Receipt.suffix) || e.name.hasSuffix(ItemMeta.suffix) { return .ignore }
+        if e.name.hasPrefix(".") || e.name.hasSuffix(Receipt.suffix) || e.name.hasSuffix(ItemMeta.suffix) || OutboxShare.isMark(e.name) { return .ignore }
         if e.isPlaceholder || !e.isDownloaded { return .notReady }
         return .ready
     }
@@ -48,6 +48,11 @@ public protocol HandOverTransport: Sendable {
     func listOutbox() throws -> [InboxEntry]
     func startDownloadOutbox(_ entry: InboxEntry)
     func removeOutbox(_ entry: InboxEntry)
+    /// Several devices: who has taken an outbox file (device id to the size it took), and the devices seen.
+    func markTaken(_ entry: InboxEntry, size: Int64, device: String)
+    func takenBy(_ entry: InboxEntry) -> [String: Int64]
+    func writeDevice(id: String, kind: String, date: Date)
+    func readDevices() -> [String: Date]
     func readReceipt(for inboxName: String) -> Receipt?
     func writeReceipt(_ receipt: Receipt, for inboxName: String) throws
     func removeReceipt(for inboxName: String)
@@ -192,6 +197,66 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
     public func removeOutbox(_ entry: InboxEntry) {
         try? fm.removeItem(at: outbox.appendingPathComponent(entry.name))
         try? fm.removeItem(at: outbox.appendingPathComponent(".\(entry.name).icloud"))
+        for n in markNames(for: entry.name) { try? fm.removeItem(at: outbox.appendingPathComponent(n)) }
+    }
+
+    /// The taken-marks of one outbox file (also their iCloud placeholders), as file names in the outbox.
+    private func markNames(for name: String) -> [String] {
+        let all = (try? fm.contentsOfDirectory(atPath: outbox.path)) ?? []
+        let p = name + OutboxShare.marker
+        return all.filter { $0.hasPrefix(p) || $0.hasPrefix("." + p) }
+    }
+
+    public func markTaken(_ entry: InboxEntry, size: Int64, device: String) {
+        let u = outbox.appendingPathComponent(OutboxShare.markName(for: entry.name, device: device))
+        try? JSONSerialization.data(withJSONObject: ["size": size]).write(to: u, options: .atomic)
+    }
+
+    public func takenBy(_ entry: InboxEntry) -> [String: Int64] {
+        var out: [String: Int64] = [:]
+        let p = entry.name + OutboxShare.marker
+        for n in markNames(for: entry.name) where n.hasPrefix(p) {
+            let id = String(n.dropFirst(p.count))
+            if let d = try? Data(contentsOf: outbox.appendingPathComponent(n)),
+               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let s = o["size"] as? NSNumber {
+                out[id] = s.int64Value
+            } else {
+                // A mark still on its way through iCloud: ask for it, count it once it is here.
+                try? fm.startDownloadingUbiquitousItem(at: outbox.appendingPathComponent(n))
+            }
+        }
+        for n in markNames(for: entry.name) where n.hasPrefix("." + p) && n.hasSuffix(".icloud") {
+            try? fm.startDownloadingUbiquitousItem(at: outbox.appendingPathComponent(String(n.dropFirst().dropLast(7))))
+        }
+        return out
+    }
+
+    // Devices (iPhone, iPad) that take files from the Mac
+    private var devicesDir: URL { root.appendingPathComponent("Devices", isDirectory: true) }
+
+    public func writeDevice(id: String, kind: String, date: Date) {
+        try? fm.createDirectory(at: devicesDir, withIntermediateDirectories: true)
+        try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970, "kind": kind])
+            .write(to: devicesDir.appendingPathComponent("\(id).json"), options: .atomic)
+    }
+
+    public func readDevices() -> [String: Date] {
+        var out: [String: Date] = [:]
+        for n in (try? fm.contentsOfDirectory(atPath: devicesDir.path)) ?? [] {
+            if n.hasPrefix("."), n.hasSuffix(".json.icloud") {
+                try? fm.startDownloadingUbiquitousItem(at: devicesDir.appendingPathComponent(String(n.dropFirst().dropLast(7))))
+                // Not here yet: counts as seen now, so the file waits for that device.
+                out[String(n.dropFirst().dropLast(12))] = Date()
+                continue
+            }
+            guard n.hasSuffix(".json") else { continue }
+            let id = String(n.dropLast(5))
+            if let d = try? Data(contentsOf: devicesDir.appendingPathComponent(n)),
+               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let t = o["lastSeen"] as? Double {
+                out[id] = Date(timeIntervalSince1970: t)
+            } else { out[id] = Date() }
+        }
+        return out
     }
 
     private func receiptURL(_ n: String) -> URL { inbox.appendingPathComponent(Receipt.fileName(for: n)) }

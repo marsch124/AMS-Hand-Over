@@ -18,125 +18,18 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Button { choosing = true } label: {
-                        Label("Send", systemImage: "paperplane.fill")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
+            GeometryReader { g in
+                if g.size.width >= 700 {
+                    // iPad, wide: sending on the left, what came from the Mac on the right.
+                    HStack(spacing: 0) {
+                        styled(List { topSection; problemSection; shotsSection; sentSection })
+                        Divider()
+                        styled(List { fromMacSection })
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Palette.send)
-                    .disabled(model.busy)
-                    .accessibilityIdentifier("send.button")
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 4, trailing: 12))
-                    .listRowBackground(Color.clear)
-                    HStack(spacing: 6) {
-                        Image(systemName: model.macFresh ? "checkmark.circle.fill" : "clock.badge.exclamationmark")
-                            .foregroundStyle(model.macFresh ? Palette.delivered : Palette.waiting)
-                        Text(model.macText).font(.subheadline)
-                        if !model.macFresh { Text("· files wait in iCloud").font(.subheadline).foregroundStyle(.secondary) }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("mac.line")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 12))
-                    if let p = model.progress {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack { Text(model.sendingName).font(.subheadline).lineLimit(1); Spacer(); Text("\(Int(p * 100))%").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary) }
-                            ProgressView(value: p).tint(Palette.send)
-                        }
-                        .accessibilityIdentifier("send.progress")
-                    } else if model.busy {
-                        HStack(spacing: 8) { ProgressView(); Text(model.sendingName).font(.subheadline) }
-                    }
+                } else {
+                    styled(List { topSection; problemSection; shotsSection; fromMacSection; sentSection })
                 }
-                if !model.problems.isEmpty {
-                    Section {
-                        ForEach(model.problems, id: \.self) { p in
-                            Label { Text(p).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
-                        }
-                        Button("Dismiss") { model.problems = [] }.foregroundStyle(Palette.problem)
-                    } header: { Text("Problem").foregroundStyle(Palette.problem) }
-                    .accessibilityIdentifier("problems")
-                }
-                Section {
-                    if model.shotsDenied {
-                        Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
-                            Label("Allow Photos to see your last screenshots", systemImage: "photo.badge.exclamationmark")
-                        }.font(.subheadline)
-                    } else if !Screenshots.allowed {
-                        Button { Task { await model.allowShots() } } label: {
-                            Label("Show my last screenshots", systemImage: "photo.on.rectangle")
-                        }.font(.subheadline).accessibilityIdentifier("shots.allow")
-                    } else if model.shots.isEmpty {
-                        Text("No screenshots yet.").foregroundStyle(.secondary).font(.subheadline)
-                    } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(model.shots) { s in
-                                    Image(uiImage: s.image).resizable().scaledToFill().frame(width: 54, height: 96).clipped()
-                                        .clipShape(RoundedRectangle(cornerRadius: 7))
-                                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.news.opacity(0.6), lineWidth: 1))
-                                        .onTapGesture { Task { await model.markShot(s) } }
-                                        .contextMenu { Button { Task { await model.sendShotNow(s) } } label: { Label("Send now, without marking", systemImage: "paperplane") } }
-                                        .accessibilityLabel("Screenshot").accessibilityAddTraits(.isButton)
-                                        .accessibilityIdentifier("shots.thumb")
-                                }
-                            }
-                        }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-                    }
-                    Button { showRecent = true } label: {
-                        Label("Recent marks, still editable", systemImage: "clock.arrow.circlepath")
-                    }.font(.subheadline).accessibilityIdentifier("recent.open")
-                } header: { Text("Last screenshots").foregroundStyle(Palette.news) }
-                footer: { if model.shots.count > 0 { Text("Tap to mark and send. Press and hold to send as it is.").font(.caption) } }
-                .accessibilityIdentifier("shots.strip")
-                Section {
-                    if model.fromMac.isEmpty { Text("Nothing from the Mac yet.").foregroundStyle(.secondary) }
-                    ForEach(model.fromMac) { i in
-                        HStack(spacing: 8) {
-                            Button { previewURL = i.url } label: {
-                                HStack(alignment: .top, spacing: 8) {
-                                    FileThumb(url: i.url, saved: i.savedToPhotos)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        HStack(spacing: 6) {
-                                            Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
-                                            if model.newNames.contains(i.id) {
-                                                Label("New", systemImage: "circle.fill").labelStyle(NewMarkStyle())
-                                                    .accessibilityIdentifier("frommac.new")
-                                            }
-                                        }
-                                        Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            Spacer()
-                            ShareLink(item: i.url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
-                                .buttonStyle(.borderless).foregroundStyle(Palette.folder)
-                        }
-                        .swipeActions { Button("Remove", role: .destructive) { model.removeFromMac(i) } }
-                        .accessibilityIdentifier("frommac.row")
-                    }
-                } header: { Text("From your Mac").foregroundStyle(model.newNames.isEmpty ? Palette.folder : Palette.delivered).accessibilityIdentifier("frommac.header") }
-                Section {
-                    if model.records.isEmpty {
-                        Text("Nothing sent yet.").foregroundStyle(.secondary)
-                    }
-                    ForEach(model.records) { r in
-                        SentRow(record: r)
-                            .swipeActions { Button("Remove", role: .destructive) { model.remove(r) } }
-                    }
-                } header: { Text("Sent").foregroundStyle(Palette.waiting) }
-                .accessibilityIdentifier("sent.list")
             }
-            .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, 28)
             .navigationTitle("Hand Over")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -145,7 +38,6 @@ struct ContentView: View {
                         .accessibilityIdentifier("settings.button")
                 }
             }
-            .refreshable { await model.refresh() }
         }
         .confirmationDialog("Send from", isPresented: $choosing) {
             Button("Photos and Videos") { pickingPhotos = true }
@@ -194,6 +86,148 @@ struct ContentView: View {
         .onChange(of: phase) { _, p in
             if p == .active { Task { await model.refresh() } } else { model.markAllSeen() }
         }
+    }
+
+    /// Width for a 96-point-high screenshot thumbnail in its own shape (iPad screenshots are wider).
+    private func thumbRatio(_ i: UIImage) -> CGFloat {
+        guard i.size.height > 0 else { return 0.5625 }
+        return min(1.6, max(0.4, i.size.width / i.size.height))
+    }
+
+    private func styled<L: View>(_ list: L) -> some View {
+        list.listStyle(.insetGrouped)
+            .environment(\.defaultMinListRowHeight, 28)
+            .refreshable { await model.refresh() }
+    }
+
+    @ViewBuilder private var topSection: some View {
+            Section {
+                Button { choosing = true } label: {
+                    Label("Send", systemImage: "paperplane.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Palette.send)
+                .disabled(model.busy)
+                .accessibilityIdentifier("send.button")
+                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 4, trailing: 12))
+                .listRowBackground(Color.clear)
+                HStack(spacing: 6) {
+                    Image(systemName: model.macFresh ? "checkmark.circle.fill" : "clock.badge.exclamationmark")
+                        .foregroundStyle(model.macFresh ? Palette.delivered : Palette.waiting)
+                    Text(model.macText).font(.subheadline)
+                    if !model.macFresh { Text("· files wait in iCloud").font(.subheadline).foregroundStyle(.secondary) }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("mac.line")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 12))
+                if let p = model.progress {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack { Text(model.sendingName).font(.subheadline).lineLimit(1); Spacer(); Text("\(Int(p * 100))%").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary) }
+                        ProgressView(value: p).tint(Palette.send)
+                    }
+                    .accessibilityIdentifier("send.progress")
+                } else if model.busy {
+                    HStack(spacing: 8) { ProgressView(); Text(model.sendingName).font(.subheadline) }
+                }
+            }
+    }
+
+    @ViewBuilder private var problemSection: some View {
+            if !model.problems.isEmpty {
+                Section {
+                    ForEach(model.problems, id: \.self) { p in
+                        Label { Text(p).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
+                    }
+                    Button("Dismiss") { model.problems = [] }.foregroundStyle(Palette.problem)
+                } header: { Text("Problem").foregroundStyle(Palette.problem) }
+                .accessibilityIdentifier("problems")
+            }
+    }
+
+    @ViewBuilder private var shotsSection: some View {
+            Section {
+                if model.shotsDenied {
+                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
+                        Label("Allow Photos to see your last screenshots", systemImage: "photo.badge.exclamationmark")
+                    }.font(.subheadline)
+                } else if !Screenshots.allowed {
+                    Button { Task { await model.allowShots() } } label: {
+                        Label("Show my last screenshots", systemImage: "photo.on.rectangle")
+                    }.font(.subheadline).accessibilityIdentifier("shots.allow")
+                } else if model.shots.isEmpty {
+                    Text("No screenshots yet.").foregroundStyle(.secondary).font(.subheadline)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(model.shots) { s in
+                                Image(uiImage: s.image).resizable().scaledToFill().frame(width: 96 * thumbRatio(s.image), height: 96).clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.news.opacity(0.6), lineWidth: 1))
+                                    .onTapGesture { Task { await model.markShot(s) } }
+                                    .contextMenu { Button { Task { await model.sendShotNow(s) } } label: { Label("Send now, without marking", systemImage: "paperplane") } }
+                                    .accessibilityLabel("Screenshot").accessibilityAddTraits(.isButton)
+                                    .accessibilityIdentifier("shots.thumb")
+                            }
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                }
+                Button { showRecent = true } label: {
+                    Label("Recent marks, still editable", systemImage: "clock.arrow.circlepath")
+                }.font(.subheadline).accessibilityIdentifier("recent.open")
+            } header: { Text("Last screenshots").foregroundStyle(Palette.news) }
+            footer: { if model.shots.count > 0 { Text("Tap to mark and send. Press and hold to send as it is.").font(.caption) } }
+            .accessibilityIdentifier("shots.strip")
+    }
+
+    @ViewBuilder private var fromMacSection: some View {
+            Section {
+                if model.fromMac.isEmpty { Text("Nothing from the Mac yet.").foregroundStyle(.secondary) }
+                ForEach(model.fromMac) { i in
+                    HStack(spacing: 8) {
+                        Button { previewURL = i.url } label: {
+                            HStack(alignment: .top, spacing: 8) {
+                                FileThumb(url: i.url, saved: i.savedToPhotos)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 6) {
+                                        Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
+                                        if model.newNames.contains(i.id) {
+                                            Label("New", systemImage: "circle.fill").labelStyle(NewMarkStyle())
+                                                .accessibilityIdentifier("frommac.new")
+                                        }
+                                    }
+                                    Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                        ShareLink(item: i.url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
+                            .buttonStyle(.borderless).foregroundStyle(Palette.folder)
+                    }
+                    .swipeActions { Button("Remove", role: .destructive) { model.removeFromMac(i) } }
+                    .accessibilityIdentifier("frommac.row")
+                }
+            } header: { Text("From your Mac").foregroundStyle(model.newNames.isEmpty ? Palette.folder : Palette.delivered).accessibilityIdentifier("frommac.header") }
+    }
+
+    @ViewBuilder private var sentSection: some View {
+            Section {
+                if model.records.isEmpty {
+                    Text("Nothing sent yet.").foregroundStyle(.secondary)
+                }
+                ForEach(model.records) { r in
+                    SentRow(record: r)
+                        .swipeActions { Button("Remove", role: .destructive) { model.remove(r) } }
+                }
+            } header: { Text("Sent").foregroundStyle(Palette.waiting) }
+            .accessibilityIdentifier("sent.list")
     }
 }
 

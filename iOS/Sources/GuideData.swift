@@ -7,6 +7,11 @@ enum GuideData {
             GuideLine("Photos go as the original. Over 100 MB the app asks first."),
             GuideLine("A bar shows how far a big file is; a failure is tried again quietly 3 times."),
         ]),
+        GuidePart(title: "iPad", symbol: "ipad", colour: Palette.guide, lines: [
+            GuideLine("On a wide iPad screen the main screen has two columns: Send, Last screenshots and Sent on the left, From your Mac on the right."),
+            GuideLine("When the window is narrow, it is one list, like on the iPhone."),
+            GuideLine("Send, Mark and Share work the same; the name under the icon is Hand Over iPad."),
+        ]),
         GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, lines: [
             GuideLine("Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop."),
             GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
@@ -57,7 +62,8 @@ enum GuideData {
             GuideLine("Something new from the Mac shows in green with the word New, and the heading turns green."),
             GuideLine("The green goes away when you leave the app after seeing it."),
             GuideLine("Tap it to open it, or use the share button."),
-            GuideLine("Swipe left to remove it from the phone."),
+            GuideLine("A file from the Mac reaches both your iPhone and your iPad."),
+            GuideLine("Swipe left to remove it from this iPhone or iPad only."),
         ]),
     ]
 
@@ -76,6 +82,21 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.12", date: "7 December 2026", sections: [
+            ("New", [
+                "Hand Over now runs on iPad, iPad mini too, as a real iPad app: full screen, every way of holding it, and side by side with other apps. Before, it was iPhone only and opened as a small iPhone window.",
+                "On a wide iPad screen the main screen has two columns: Send, Mac last seen, Last screenshots and Sent on the left, From your Mac on the right. Before, there was one list.",
+                "The Share sheet and the Mark screen work on iPad; the Mark screen has a bigger picture and Apple Pencil draws like a finger. Before, neither existed on iPad.",
+                "Files from the Mac now reach both your iPhone and your iPad. Before, the first device that opened Hand Over took the file and cleared it from iCloud, so the other one never got it.",
+            ]),
+            ("Changed", [
+                "On a narrow window (iPad mini upright, or side by side) the main screen is one list, like on the iPhone.",
+                "The Last screenshots strip shows each screenshot in its own shape, so wider iPad screenshots are no longer squeezed. Before, all had the same shape.",
+                "The name under the icon on iPad is Hand Over iPad; on iPhone it is still Hand Over iPhone.",
+                "Each device now takes its own copy of a file from the Mac and leaves a small note in iCloud; the file is cleared once every device opened in the last 30 days has it, and files older than 30 days are cleared anyway. Before, the first device cleared it.",
+                "Swiping left to Remove a file from the Mac removes it on that device only. Before, there was only one device to remove it from.",
+            ]),
+        ]),
         Release(version: "0.11", date: "7 December 2026", sections: [
             ("New", [
                 "Things from your Mac now show in green with the word New until you have seen them, and the From your Mac heading turns green too. Before, they looked like every other item.",

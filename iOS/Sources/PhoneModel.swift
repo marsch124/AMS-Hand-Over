@@ -74,6 +74,15 @@ final class PhoneModel: ObservableObject {
         #endif
     }
 
+    /// This device's own id for the Mac's outbox (one per install, kept).
+    static var deviceID: String {
+        let d = UserDefaults.standard
+        if let id = d.string(forKey: "handover.deviceID") { return id }
+        let id = UUID().uuidString
+        d.set(id, forKey: "handover.deviceID")
+        return id
+    }
+
     private var fromMacDir: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("From Mac", isDirectory: true)
     }
@@ -116,28 +125,43 @@ final class PhoneModel: ObservableObject {
         await refreshShots()
     }
 
-    /// Takes what the Mac put in the outbox into the app, then clears it from iCloud. Old items (30 days) are cleared.
+    /// Takes what the Mac put in the outbox into the app; clears it from iCloud once every device has it. Old items (30 days) are cleared.
     private func importFromMac() async {
         guard let transport else { return }
         let dir = fromMacDir
+        let me = Self.deviceID
+        let kind = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
         await Task.detached {
             let fm = FileManager.default
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            // This device says it is here, so the Mac's files wait for it too (iPhone and iPad).
+            transport.writeDevice(id: me, kind: kind, date: Date())
+            let devices = transport.readDevices()
             for e in (try? transport.listOutbox()) ?? [] {
                 switch InboxRules.readiness(e) {
                 case .ignore: continue
                 case .notReady: transport.startDownloadOutbox(e)
                 case .ready:
-                    let name = NameClash.unique(e.name) { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
-                    let dest = dir.appendingPathComponent(name)
-                    var coordErr: NSError?
-                    var ok = false
-                    NSFileCoordinator().coordinate(readingItemAt: e.url, options: [], error: &coordErr) { u in
-                        ok = (try? fm.copyItem(at: u, to: dest)) != nil
+                    let size = Int64((try? e.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+                    var taken = transport.takenBy(e)
+                    if taken[me] != size {
+                        let name = NameClash.unique(e.name) { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
+                        let dest = dir.appendingPathComponent(name)
+                        var coordErr: NSError?
+                        var ok = false
+                        NSFileCoordinator().coordinate(readingItemAt: e.url, options: [], error: &coordErr) { u in
+                            ok = (try? fm.copyItem(at: u, to: dest)) != nil
+                        }
+                        // Only a checked copy counts as taken.
+                        guard ok, fm.contentsEqual(atPath: e.url.path, andPath: dest.path) else { try? fm.removeItem(at: dest); continue }
+                        transport.markTaken(e, size: size, device: me)
+                        taken[me] = size
                     }
-                    // Only after the copy is checked does the outbox copy go.
-                    if ok, fm.contentsEqual(atPath: e.url.path, andPath: dest.path) { transport.removeOutbox(e) }
-                    else { try? fm.removeItem(at: dest) }
+                    // The iCloud copy goes once every device seen in 30 days has its own, or after 30 days.
+                    let made = (try? e.url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+                    if OutboxShare.canRemove(size: size, taken: taken, devices: devices, now: Date()) || History.isExpired(made, now: Date()) {
+                        transport.removeOutbox(e)
+                    }
                 }
             }
             for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey])) ?? [] {

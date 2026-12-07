@@ -111,6 +111,20 @@ public enum TextItem {
     }
 }
 
+/// Mac to several devices (iPhone and iPad): each device leaves a taken-mark next to an outbox file.
+/// The file may go from iCloud once every device seen in the last 30 days has taken it.
+public enum OutboxShare {
+    public static let marker = ".taken-"
+    public static func markName(for name: String, device: String) -> String { name + marker + device }
+    public static func isMark(_ name: String) -> Bool { name.contains(marker) }
+    /// Every device seen within 30 days must have taken the file (with the same size). No known device: keep it.
+    public static func canRemove(size: Int64, taken: [String: Int64], devices: [String: Date], now: Date) -> Bool {
+        let active = devices.filter { !History.isExpired($0.value, now: now) }.map(\.key)
+        guard !active.isEmpty else { return false }
+        return active.allSatisfy { taken[$0] == size }
+    }
+}
+
 /// Which items from the Mac are new: listed now, but not yet in the seen set (the person has not left the app with them listed).
 public enum NewFromMac {
     public static func unseen(current: [String], seen: Set<String>) -> Set<String> {

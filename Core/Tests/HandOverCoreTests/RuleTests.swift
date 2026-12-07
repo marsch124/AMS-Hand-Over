@@ -143,4 +143,16 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(ToPhotos.stripped("Beach.png"), "Beach.png")
         XCTAssertFalse(ToPhotos.hasPrefix("ToPhotos-"))
     }
+
+    // 0.12 rule: a file from the Mac leaves iCloud only once every device seen in 30 days has taken it.
+    func testOutboxShare() {
+        let now = Date()
+        let devices = ["phone": now, "ipad": now.addingTimeInterval(-86400), "old": now.addingTimeInterval(-40 * 86400)]
+        XCTAssertFalse(OutboxShare.canRemove(size: 10, taken: ["phone": 10], devices: devices, now: now))
+        XCTAssertTrue(OutboxShare.canRemove(size: 10, taken: ["phone": 10, "ipad": 10], devices: devices, now: now))
+        XCTAssertFalse(OutboxShare.canRemove(size: 10, taken: ["phone": 10, "ipad": 7], devices: devices, now: now))
+        XCTAssertFalse(OutboxShare.canRemove(size: 10, taken: [:], devices: [:], now: now))
+        XCTAssertTrue(OutboxShare.isMark(OutboxShare.markName(for: "a.png", device: "phone")))
+        XCTAssertEqual(InboxRules.readiness(InboxEntry(name: "a.png.taken-phone", url: URL(fileURLWithPath: "/x"), isPlaceholder: false, isDownloaded: true)), .ignore)
+    }
 }

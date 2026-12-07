@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.2, build 2)
+# AMS Hand Over - Specification (0.12, build 14)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -216,3 +216,18 @@ iPhone, "From your Mac" list: each row starts with a 44 × 44 pt thumbnail from 
 - When seen: the model's `markAllSeen()` runs when scenePhase leaves `.active` (inactive or background): it stores every name currently listed and clears the new set. So an item that arrives while the app is open stays new until the person leaves the app. Computed on every `loadFromMac()` (open, pull, every 20 s).
 - Look: while at least one item is new the section heading "From your Mac" uses `Palette.delivered` (green) instead of `Palette.folder` (purple). Each new row shows a 6 pt green dot with the word "New" (caption, semibold, `Palette.delivered`) beside the file name. Identifiers: `frommac.header`, `frommac.new`.
 - Guide: new sign "New" (green); From your Mac lines updated. Version 0.11 (13); the Mac 0.11 (12) is unchanged.
+
+### Release 0.12 (7 Dec 2026), build 14: iPad
+- Targets: `TARGETED_DEVICE_FAMILY` "1,2" (iPhone and iPad) for the app and for the Share extension. Before: iPhone only (an iPad ran it as a small iPhone window). Mac app unchanged (0.11, build 12).
+- Orientations: all four on iPad (portrait, upside down, landscape left and right); also usable side by side and in Split View.
+- Name: `CFBundleDisplayName~ipad` = "Hand Over iPad"; the iPhone name stays "Hand Over iPhone".
+- Main screen layout: two columns when the width is at least 700 points (left: Send button, "Mac last seen" line, Last screenshots, Sent; right: From your Mac); below 700 points (iPad mini upright, side by side) one list, as on the iPhone.
+- Screenshot thumbnails keep their own aspect ratio at a height of 96 pt (iPad screenshots are wider than iPhone ones).
+- Share sheet works on iPad. The Mark screen works on iPad with a bigger picture; Apple Pencil draws like a finger.
+- Multi-device outbox (files from the Mac): each device has an id, a UUID kept in UserDefaults key `handover.deviceID`. At every refresh it registers itself in iCloud as `Devices/<id>.json` (fields lastSeen, kind iPhone or iPad).
+- After copying an outbox file the device writes `Outbox/<name>.taken-<id>` (JSON with the file size). A device skips files that already carry its own taken-mark whose size matches.
+- Removal: the outbox file and all its taken-marks are removed when every device seen in the last 30 days has a matching mark (rule `OutboxShare.canRemove` in Core, one data test), or when the file is older than 30 days. Before: the first device to take a file cleared it.
+- Taken-marks are ignored by the inbox rules (`InboxRules.readiness`).
+- Remove (swipe left) on a device removes the file on that device only.
+- Known limits: a device that was never opened before a file was taken by all the others does not get that file; a device not opened for 30 days no longer holds files back.
+- Guide: new part "iPad"; From your Mac gets the line about both devices and "remove it from this iPhone or iPad only"; What's new 0.12. No new signs.
