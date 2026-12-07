@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the AMS Hand Over app icon: flat deep-green square, white hand-drawn arrow going down into a tray.
+"""Draws the AMS Hand Over app icon: flat deep-green square, white hand-drawn pen going down into a tray.
 24-point grid, one stroke weight, round line ends, no fill. 1024 RGB, fully opaque (no alpha).
 Writes the asset catalogs of both apps."""
 import math, os, json, random
@@ -11,18 +11,30 @@ S = 1024 * SS
 BLUE = (round(0.04 * 255), round(0.45 * 255), round(0.24 * 255))  # deep green
 WHITE = (255, 255, 255)
 
-def render(stroke):
+def pen_pts():
+    tip=(9.0,16.5); end=(18.2,3.2)
+    dx,dy=end[0]-tip[0],end[1]-tip[1]; L=math.hypot(dx,dy); ux,uy=dx/L,dy/L; nx,ny=-uy,ux
+    h=2.1; sh=5.0
+    at=lambda t,o:(tip[0]+ux*t+nx*o, tip[1]+uy*t+ny*o)
+    return tip,at(sh,-h),at(L,-h),at(L,h),at(sh,h)
+
+def pen(line):
+    tip,a,b,c,d=pen_pts()
+    for p,q in ((tip,a),(a,b),(b,c),(c,d),(d,tip)): line(p,q)
+
+def render(stroke, bg=BLUE, mode='RGB', scale_px=560):
     random.seed(11)
-    img = Image.new("RGB", (S, S), BLUE)
+    FG = WHITE if mode == 'RGB' else (0, 0, 0, 255)
+    img = Image.new(mode, (S, S), bg)
     d = ImageDraw.Draw(img)
-    scale = 560 * SS / 24
+    scale = scale_px * SS / 24
     ox, oy = S / 2 - 12.0 * scale, S / 2 - 12.0 * scale
     P = lambda x, y: (ox + x * scale, oy + y * scale)
     r = stroke * scale / 2
     step = 1.5 * SS
 
     def dab(pt):
-        d.ellipse([pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r], fill=WHITE)
+        d.ellipse([pt[0] - r, pt[1] - r, pt[0] + r, pt[1] + r], fill=FG)
 
     def line(a, b):
         (ax, ay), (bx, by) = P(*a), P(*b)
@@ -42,8 +54,7 @@ def render(stroke):
             a = math.radians(a0 + (a1 - a0) * i / n)
             dab((c[0] + R * math.cos(a), c[1] + R * math.sin(a)))
 
-    line((12, 2.5), (12, 14.5))                    # the arrow
-    line((7.5, 10.0), (12, 14.5)); line((16.5, 10.0), (12, 14.5))
+    pen(line)                                      # the pen, nib down into the tray
     line((3.5, 14.5), (3.5, 19.0)); arc(6.0, 19.0, 2.5, 180, 90)   # the tray: low sides, round bottom corners
     line((6.0, 21.5), (18.0, 21.5))
     arc(18.0, 19.0, 2.5, 90, 0); line((20.5, 19.0), (20.5, 14.5))
@@ -76,3 +87,14 @@ catalog(mac, entries)
 os.makedirs(os.path.join(ROOT, "Docs"), exist_ok=True)
 img.save(os.path.join(ROOT, "Docs", "icon-1024.png"))
 print("ok")
+
+# Mac menu bar symbol: same tray + pen, black on clear, used as a template image
+mb = os.path.join(ROOT, "Mac", "Resources", "Assets.xcassets", "TrayPen.imageset")
+os.makedirs(mb, exist_ok=True)
+big = render(2.1, (0, 0, 0, 0), 'RGBA', 880)
+crop = big.crop((72, 72, 952, 952))
+for px, suffix, mult in ((18, "", "1x"), (36, "@2x", "2x"), (54, "@3x", "3x")):
+    crop.resize((px, px), Image.LANCZOS).save(os.path.join(mb, f"traypen{suffix}.png"))
+json.dump({"images": [{"filename": f"traypen{sf}.png", "idiom": "universal", "scale": m} for sf, m in (("", "1x"), ("@2x", "2x"), ("@3x", "3x"))],
+           "info": {"version": 1, "author": "xcode"}, "properties": {"template-rendering-intent": "template"}},
+          open(os.path.join(mb, "Contents.json"), "w"), indent=2)

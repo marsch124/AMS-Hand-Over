@@ -73,6 +73,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.9", date: "7 December 2026", sections: [
+            ("New icon", [
+                "The app icon now shows a pen in the tray. Before, it showed an arrow going down into the tray. Nothing else changed.",
+            ]),
+        ]),
         Release(version: "0.8", date: "7 December 2026", sections: [
             ("New: pictures in From your Mac", [
                 "Each file in the From your Mac list now shows a small picture of itself (a screenshot, a PDF, a document) next to its name. Before, every file had the same plain symbol. A file with no picture, or one still loading, keeps the symbol.",

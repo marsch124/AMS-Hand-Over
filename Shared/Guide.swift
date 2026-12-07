@@ -24,7 +24,7 @@ struct GuidePart: Identifiable {
 }
 
 struct GuideSign: Identifiable {
-    enum Sample { case symbol(String, Color), words(String, Color) }
+    enum Sample { case symbol(String, Color), words(String, Color), asset(String, Color) }
     let id = UUID()
     let sample: Sample
     let meaning: String
@@ -95,6 +95,7 @@ struct HowItWorksView: View {
     @ViewBuilder private func sample(_ s: GuideSign.Sample) -> some View {
         switch s {
         case .symbol(let name, let c): Image(systemName: name).foregroundStyle(c)
+        case .asset(let n, let c): Image(n).renderingMode(.template).resizable().scaledToFit().frame(width: 18, height: 18).foregroundStyle(c)
         case .words(let w, let c): Text(w).font(.subheadline.weight(.semibold)).foregroundStyle(c)
         }
     }

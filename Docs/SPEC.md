@@ -42,7 +42,7 @@ Custom SwiftUI `Canvas`, no PencilKit. Header: Cancel, Undo (button, shake, Comm
 Sends at once, no Send/Cancel screen: a small centred note (reading, sending with progress, "Handed over"). Web link becomes `.webloc` (kind link), text becomes `.txt` (kind text), files and pictures are copied (screenshot-sized PNG flagged). Over 100 MB: Send/Cancel alert. On an error the note shows the message and a Close button.
 
 ## Mac app
-Menu bar item (symbol `tray.and.arrow.down`; files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
+Menu bar item (drawn template image `TrayPen` (pen in a tray, made by `Tools/make-icon.py`); files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
 Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); quiet sound ("Tink" at 35% volume, setting "Quiet sound when something arrives", on); never opened automatically.
 Mac to iPhone: drop on the menu bar icon (`DropView` over the status button), "Send to iPhone...", or open a file with the app (`application(_:open:)`; AMS Quick Mark uses this). Files are copied (retry 3 times) into `Outbox/` in the iCloud container; folders are refused with a plain message. Sandbox-safe: only user-chosen or dropped files are read.
 Destination default `~/Downloads/Hand Over/`, changeable (bookmark). Open at login (SMAppService). Settings: General (folder, login, sound; Cancel/Save, Escape = Cancel), How it works, What's new.
@@ -55,7 +55,7 @@ Both apps: How it works (parts with three one-sentence lines and a picture place
 - `Release`: entitlements with iCloud container `iCloud.com.schabbauer.AMSHandOver` (unchanged). `Local`/`Debug`: empty entitlements, local-folder transport.
 
 ## Icon
-`Tools/make-icon.py`: flat deep-green, white hand-drawn arrow into a tray, 1024 RGB opaque. Writes both asset catalogs.
+`Tools/make-icon.py`: flat deep-green, white hand-drawn pen into a tray, 1024 RGB opaque. Writes both asset catalogs.
 
 ## Not in 0.2 / known limits
 Real pictures in How it works (placeholders), background sending, widgets, Control Centre, Action Button, several Macs or iPhones, sending folders from the Mac. If a text/link's meta has not synced when the Mac sees the file, it is saved as a file instead of going to the clipboard.
@@ -162,7 +162,7 @@ A tool's colour (and the colour its marks start in); ring round a colour; dashed
 
 ### QM 9. Look
 
-Quick Mark's windows (overlay edges, window pick frame, Copy button, "Drag picture" box) keep their light green; Hand Over's own screens keep Hand Over's deep green. SF Symbols only inside the app; the app icon is Hand Over's (white arrow into a tray on flat deep green).
+Quick Mark's windows (overlay edges, window pick frame, Copy button, "Drag picture" box) keep their light green; Hand Over's own screens keep Hand Over's deep green. SF Symbols only inside the app; the app icon is Hand Over's (white pen in a tray on flat deep green).
 
 ### QM 10. Tests and checks
 

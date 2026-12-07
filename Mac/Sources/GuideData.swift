@@ -30,7 +30,7 @@ enum GuideData {
     ]
 
     static let signs: [GuideSign] = [
-        GuideSign(sample: .symbol("tray.and.arrow.down", Palette.send), meaning: "The menu bar sign: AMS Hand Over is watching the inbox."),
+        GuideSign(sample: .asset("TrayPen", Palette.send), meaning: "The menu bar sign, a pen in a tray: AMS Hand Over is watching the inbox, and marks pictures."),
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
@@ -39,6 +39,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.9", date: "7 December 2026", sections: [
+            ("New icon", [
+                "The app icon and the menu bar sign now show a pen in the tray. Before, they showed an arrow going down into the tray. Nothing else changed.",
+            ]),
+        ]),
         Release(version: "0.8", date: "7 December 2026", sections: [
             ("New in the marking bar", [
                 "Keys for the bottom row, written in each button's hint: \u{2318}C Copy (Return still works), \u{2318}I Send to iPhone, \u{21E7}\u{2318}I To iPhone Photos, \u{21E7}\u{2318}M Send to Anna, \u{2318}S Save, \u{2318}B Beautify on or off, \u{2318}W Close (Esc still works). Before, these buttons could only be clicked.",
