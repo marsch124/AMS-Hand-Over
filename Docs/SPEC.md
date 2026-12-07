@@ -202,3 +202,10 @@ Double-click to edit a text again; turning a pen stroke or a counter; a Windows 
 - **Beautify**: same sizes as the Mac (padding 6% of the longer side, 40–160 px; radius 2% of the shorter side, min 8 px; soft shadow; background from Settings › Marking: grey, white, blue, violet, sand).
 - **Recent marks**: `Application Support/Mark History/<session>/` original, marks.json, thumb.jpg; written when a marked picture is sent to the Mac or to Anna (main app only, not the Share sheet); newest 20. "Recent marks, still editable" under Last screenshots opens a grid; a tap copies the original to a temporary folder and opens the Mark screen with the marks (same session id, so sending again replaces the entry).
 - **Settings › Marking** page with Cancel and Save.
+
+### Release 0.7 (7 Dec 2026): names
+Mac app display name and product name: "AMS Hand Over Mac" (bundle id unchanged, so the Mac's Screen Recording permission and all data carry over). iPhone app display name: "Hand Over iPhone"; TestFlight/App Store Connect names: "AMS Hand Over Mac" and "AMS Hand Over iPhone". The Share extension keeps "Hand Over". The "cannot see the screen" box names AMS Hand Over Mac and asks for one quit and reopen after the switch is turned on.
+
+### Release 0.8 (7 Dec 2026)
+Mac marking bar, bottom row: ⌘C Copy, ⌘I Send to iPhone, ⇧⌘I To iPhone Photos, ⇧⌘M Send to Anna, ⌘S Save, ⌘B Beautify toggle, ⌘W Close (SwiftUI keyboardShortcut on the buttons; the key shows in each hint). Return and Esc keep working. While a text mark is being typed the text field takes ⌘C first.
+iPhone, "From your Mac" list: each row starts with a 44 × 44 pt thumbnail from QLThumbnailGenerator (any file type Quick Look knows); symbol (doc / photo.badge.checkmark) until it arrives or when there is none. Thumbnails are made on screen, not stored.

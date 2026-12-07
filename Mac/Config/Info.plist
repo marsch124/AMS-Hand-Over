@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>AMS Hand Over</string>
+	<string>AMS Hand Over Mac</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

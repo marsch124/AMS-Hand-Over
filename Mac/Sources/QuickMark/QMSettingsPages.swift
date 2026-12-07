@@ -50,7 +50,7 @@ struct QMGeneralPage: View {
             Section {
                 HStack {
                     if allowed {
-                        Label("The Mac allows Quick Mark to see the screen", systemImage: "checkmark.circle").foregroundStyle(QMPalette.ok)
+                        Label("The Mac allows AMS Hand Over Mac to see the screen", systemImage: "checkmark.circle").foregroundStyle(QMPalette.ok)
                     } else {
                         Label("The Mac does not allow it yet", systemImage: "exclamationmark.triangle").foregroundStyle(QMPalette.amber)
                         Spacer()

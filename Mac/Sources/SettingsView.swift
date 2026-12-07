@@ -79,7 +79,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hand Over lives in the menu bar at the top right of your screen, as a small tray symbol. It receives files from your iPhone, and it marks screenshots.").font(.body)
             VStack(alignment: .leading, spacing: 8) {
-                startStep("1", "On the iPhone, share a picture or file and choose AMS Hand Over. It lands here in a folder for the day, under Downloads, Hand Over.")
+                startStep("1", "On the iPhone, share a picture or file and choose Hand Over. It lands here in a folder for the day, under Downloads, Hand Over.")
                 startStep("2", "Press \(KeyWords.name(AppSettings.combo(.area))) to take a screenshot of an area, then mark it with arrows, boxes, text or numbers.")
                 startStep("3", "Press Copy to paste it anywhere, or Send to iPhone to carry it to the phone.")
             }
@@ -116,7 +116,7 @@ struct SettingsView: View {
                 Text(model.problem ?? "Watching the inbox.").font(.body)
             }
             Spacer()
-            Text("AMS Hand Over \(Guide.versionLine)").font(.subheadline).foregroundStyle(.secondary)
+            Text("AMS Hand Over Mac \(Guide.versionLine)").font(.subheadline).foregroundStyle(.secondary)
                 .accessibilityIdentifier("settings.version")
         }
         .padding(12)
@@ -152,7 +152,7 @@ enum SettingsWindowController {
     static func show(model: MacModel, page: SettingsPage = .general) {
         window?.close()
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = "AMS Hand Over"
+        w.title = "AMS Hand Over Mac"
         w.isReleasedWhenClosed = false
         w.contentView = NSHostingView(rootView: SettingsView(model: model, close: { [weak w] in w?.close() }, page: page))
         w.center()

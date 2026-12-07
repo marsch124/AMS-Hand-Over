@@ -8,10 +8,10 @@ CONFIG="${1:-Release}"
 xcodegen generate >/dev/null
 rm -rf build
 xcodebuild -project AMSHandOver.xcodeproj -scheme "AMSHandOverMac" -configuration "$CONFIG" -derivedDataPath build build 2>&1 | grep -E "error:|BUILD"
-pkill -TERM -x "AMS Hand Over" 2>/dev/null || true
+pkill -TERM -x "AMS Hand Over Mac" 2>/dev/null || true
 sleep 1
 mkdir -p "$HOME/Applications"
-rm -rf "$HOME/Applications/AMS Hand Over.app"
-ditto "build/Build/Products/$CONFIG/AMS Hand Over.app" "$HOME/Applications/AMS Hand Over.app"
-open -g "$HOME/Applications/AMS Hand Over.app"
+rm -rf "$HOME/Applications/AMS Hand Over Mac.app"
+ditto "build/Build/Products/$CONFIG/AMS Hand Over Mac.app" "$HOME/Applications/AMS Hand Over Mac.app"
+open -g "$HOME/Applications/AMS Hand Over Mac.app"
 echo "AMS Hand Over ($CONFIG) is in ~/Applications and running."

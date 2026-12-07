@@ -102,7 +102,7 @@ final class QuickMarkController: NSObject {
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(NSMenuItem(title: "Quit AMS Hand Over", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenu.addItem(NSMenuItem(title: "Quit AMS Hand Over Mac", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appItem.submenu = appMenu
         let editItem = NSMenuItem()
         main.addItem(editItem)

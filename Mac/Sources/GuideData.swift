@@ -39,6 +39,19 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.8", date: "7 December 2026", sections: [
+            ("New in the marking bar", [
+                "Keys for the bottom row, written in each button's hint: \u{2318}C Copy (Return still works), \u{2318}I Send to iPhone, \u{21E7}\u{2318}I To iPhone Photos, \u{21E7}\u{2318}M Send to Anna, \u{2318}S Save, \u{2318}B Beautify on or off, \u{2318}W Close (Esc still works). Before, these buttons could only be clicked.",
+                "While you type a text mark, \u{2318}C copies the text as usual and the other keys wait until you are done.",
+            ]),
+        ]),
+        Release(version: "0.7", date: "7 December 2026", sections: [
+            ("Names, so nothing is mixed up", [
+                "The Mac app is now called AMS Hand Over Mac everywhere: under the icon, in its menu, in its windows and in the Mac's privacy list. Before, it was called AMS Hand Over, and the screen box still said AMS Quick Mark.",
+                "The iPhone app is now called Hand Over iPhone under its icon, and AMS Hand Over iPhone in TestFlight. Quick Mark is a part of AMS Hand Over Mac, not a separate app.",
+                "The box that says the Mac cannot see the screen now names AMS Hand Over Mac and tells you to quit and open the app once after switching it on.",
+            ]),
+        ]),
         Release(version: "0.5", date: "6 December 2026", sections: [
             ("New in marking", [
                 "Straight help: hold Shift while you draw or drag an end of an arrow or line, and it snaps straight or to 45° steps. A Shift-drawn arrow comes out straight.",

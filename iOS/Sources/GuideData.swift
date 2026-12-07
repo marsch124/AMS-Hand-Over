@@ -53,7 +53,7 @@ enum GuideData {
             GuideLine("Delivered: your Mac has it, and the list says what it is called there."),
         ]),
         GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
-            GuideLine("Drop a file on the Mac's menu bar icon and it shows here."),
+            GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
             GuideLine("Tap it to open it, or use the share button."),
             GuideLine("Swipe left to remove it from the phone."),
         ]),
@@ -73,6 +73,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.8", date: "7 December 2026", sections: [
+            ("New: pictures in From your Mac", [
+                "Each file in the From your Mac list now shows a small picture of itself (a screenshot, a PDF, a document) next to its name. Before, every file had the same plain symbol. A file with no picture, or one still loading, keeps the symbol.",
+            ]),
+        ]),
+        Release(version: "0.7", date: "7 December 2026", sections: [
+            ("Name", [
+                "The app is now called Hand Over iPhone under its icon, so it is not mixed up with AMS Hand Over Mac on the Mac. Nothing else changed.",
+            ]),
+        ]),
         Release(version: "0.6", date: "6 December 2026", sections: [
             ("New: the iPhone marks like the Mac", [
                 "Select tool: tap any mark, drag it to move it, drag its handles to change it (box corners, line and arrow ends, text and number size). Before, only arrows could be changed after drawing.",

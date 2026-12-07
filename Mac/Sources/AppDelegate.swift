@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = "handOver"
-        item.button?.image = NSImage(systemSymbolName: "tray.and.arrow.down", accessibilityDescription: "AMS Hand Over")
+        item.button?.image = NSImage(systemSymbolName: "tray.and.arrow.down", accessibilityDescription: "AMS Hand Over Mac")
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -202,7 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let s = NSMenuItem(title: "Settings…", action: #selector(settings), keyEquivalent: ",")
         s.target = self
         menu.addItem(s)
-        let q = NSMenuItem(title: "Quit AMS Hand Over", action: #selector(quit), keyEquivalent: "q")
+        let q = NSMenuItem(title: "Quit AMS Hand Over Mac", action: #selector(quit), keyEquivalent: "q")
         q.target = self
         menu.addItem(q)
     }

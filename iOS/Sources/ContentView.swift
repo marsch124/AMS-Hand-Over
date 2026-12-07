@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLookThumbnailing
 import PhotosUI
 import QuickLook
 import UniformTypeIdentifiers
@@ -100,7 +101,7 @@ struct ContentView: View {
                         HStack(spacing: 8) {
                             Button { previewURL = i.url } label: {
                                 HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: i.savedToPhotos ? "photo.badge.checkmark" : "doc").foregroundStyle(Palette.folder)
+                                    FileThumb(url: i.url, saved: i.savedToPhotos)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
                                         Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
@@ -243,6 +244,33 @@ struct SettingsSheet: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+
+/// A small picture of a file from the Mac (a screenshot, a PDF, a document); a plain symbol until it is ready or when there is none.
+struct FileThumb: View {
+    let url: URL
+    let saved: Bool
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Image(systemName: saved ? "photo.badge.checkmark" : "doc").foregroundStyle(Palette.folder)
+            }
+        }
+        .frame(width: 44, height: 44)
+        .background(Palette.folder.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityIdentifier("frommac.thumb")
+        .task(id: url) {
+            let scale = UIScreen.main.scale
+            let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 44, height: 44), scale: scale, representationTypes: .thumbnail)
+            if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { image = rep.uiImage }
         }
     }
 }

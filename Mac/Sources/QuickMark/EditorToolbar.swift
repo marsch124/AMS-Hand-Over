@@ -215,23 +215,23 @@ struct ToolbarView: View {
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(RoundedRectangle(cornerRadius: 5).fill(QMPalette.done))   // always full colour, also in a window that is not in front
                 }
-                .buttonStyle(.plain).help("Copy the picture (Return)").accessibilityIdentifier("done")
+                .buttonStyle(.plain).keyboardShortcut("c", modifiers: .command).help("Copy the picture (⌘C or Return)").accessibilityIdentifier("done")
                 Button { state.onSend() } label: { Label("Send to iPhone", systemImage: "iphone.and.arrow.forward") }
-                    .buttonStyle(.bordered).controlSize(.small).help("Into the Hand Over list on the iPhone").accessibilityIdentifier("send")
+                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: .command).help("Into the Hand Over list on the iPhone (⌘I)").accessibilityIdentifier("send")
                 Button { state.onSendPhotos() } label: { Label("To iPhone Photos", systemImage: "photo.on.rectangle") }
-                    .buttonStyle(.bordered).controlSize(.small).help("The iPhone saves it straight into Photos").accessibilityIdentifier("send-photos")
+                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: [.command, .shift]).help("The iPhone saves it straight into Photos (⇧⌘I)").accessibilityIdentifier("send-photos")
                 Button { state.onQuickSend() } label: { Label("Send to \(QuickSend.name)", systemImage: "message") }
-                    .buttonStyle(.bordered).controlSize(.small).help("Opens Messages with the picture; you press Send there").accessibilityIdentifier("quick-send")
+                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("m", modifiers: [.command, .shift]).help("Opens Messages with the picture; you press Send there (⇧⌘M)").accessibilityIdentifier("quick-send")
                 Button { state.onSave() } label: { Label("Save", systemImage: "square.and.arrow.down") }
-                    .buttonStyle(.bordered).controlSize(.small).help("Save a PNG in Pictures, Quick Mark").accessibilityIdentifier("save")
+                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("s", modifiers: .command).help("Save a PNG in Pictures, Quick Mark (⌘S)").accessibilityIdentifier("save")
                 DragOutChip(payload: state.dragPayload).frame(width: 92, height: 22).help("Drag the picture into Mail, Notes, Slack …")
                     .accessibilityIdentifier("drag-out")
                 Toggle("Beautify", isOn: $state.beautify).toggleStyle(.checkbox).controlSize(.small)
-                    .help("Background, rounded corners and a soft shadow round the finished picture").accessibilityIdentifier("beautify")
+                    .keyboardShortcut("b", modifiers: .command).help("Background, rounded corners and a soft shadow round the finished picture (⌘B)").accessibilityIdentifier("beautify")
                 styleMenu
                 Spacer(minLength: 4)
                 Button { state.onCancel() } label: { Label("Close", systemImage: "xmark") }
-                    .buttonStyle(.bordered).controlSize(.small).help("Close (Esc)").accessibilityIdentifier("cancel")
+                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("w", modifiers: .command).help("Close (⌘W or Esc)").accessibilityIdentifier("cancel")
             }
         }
         .font(.callout)

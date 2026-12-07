@@ -161,8 +161,8 @@ enum ScreenAccess {
     static func explain() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Quick Mark cannot see the screen yet"
-        alert.informativeText = "The Mac must allow it once. Open System Settings, Privacy & Security, Screen & System Audio Recording, and switch on AMS Quick Mark. Then press the key again."
+        alert.messageText = "AMS Hand Over Mac cannot see the screen yet"
+        alert.informativeText = "The Mac must allow it once. Open System Settings, Privacy & Security, Screen & System Audio Recording, and switch on AMS Hand Over Mac. Then quit AMS Hand Over Mac from its menu bar symbol, open it again and press the key again."
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { openSettings() }

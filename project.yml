@@ -18,8 +18,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: D24ENP83QQ
-    MARKETING_VERSION: "0.6"
-    CURRENT_PROJECT_VERSION: "7"
+    MARKETING_VERSION: "0.8"
+    CURRENT_PROJECT_VERSION: "9"
     CODE_SIGN_STYLE: Automatic
   # Debug and Local: no iCloud entitlement, local-folder transport. Release: the real iCloud container.
   configs:
@@ -38,7 +38,7 @@ targets:
     info:
       path: iOS/Config/Info.plist
       properties:
-        CFBundleDisplayName: Hand Over
+        CFBundleDisplayName: Hand Over iPhone
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSPhotoLibraryUsageDescription: "Hand Over shows your last five screenshots so you can send them with one tap, and sends the pictures you pick."
@@ -123,7 +123,7 @@ targets:
     info:
       path: Mac/Config/Info.plist
       properties:
-        CFBundleDisplayName: AMS Hand Over
+        CFBundleDisplayName: AMS Hand Over Mac
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSUIElement: true
@@ -142,7 +142,7 @@ targets:
             NSUbiquitousContainerSupportedFolderLevels: Any
     settings:
       base:
-        PRODUCT_NAME: AMS Hand Over
+        PRODUCT_NAME: AMS Hand Over Mac
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSHandOverMac
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
