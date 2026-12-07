@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.14, build 16)
+# AMS Hand Over - Specification (0.15, build 17)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -244,3 +244,17 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Code: a tray-only image "Tray" (asset `Tray.imageset`, drawn by `Tools/make-icon.py` with `only='tray'`) painted `systemGreen` over the normal `TrayPen` image.
 - Guide (Mac): the green-sign entry now says only the tray turns green and the pen keeps its colour until the menu opens.
 - Version: Mac jumps from 0.11 to 0.14 (0.12 and 0.13 were iPhone/iPad only); Mac What's new 0.14 also notes that 0.12 brought an iPad app and files sent from the Mac now reach both iPhone and iPad.
+
+### Release 0.15 (7 Dec 2026), build 17: iPhone <-> iPad
+- iPhone and iPad app only. The Mac app is unchanged (stays 0.14). Before: everything went to the Mac only.
+- Target choice "To" above the Send button, two parts with small symbol plus word: on the iPhone "Mac" and "iPad", on the iPad "Mac" and "iPhone". Kept in UserDefaults key `handover.target` ("Mac", "iPad" or "iPhone").
+- Send button title follows the target: "Send to Mac", "Send to iPad", "Send to iPhone". The line under it: "iPad last seen 2 h ago · files wait in iCloud"; the Mac line works as before.
+- Device "last seen": read from `Devices/<id>.json` (kind + lastSeen) via `FolderTransport.lastSeen(kind:)`. A device counts as seen while Hand Over is open on it. `Heartbeat.text(name:)` and `isFresh` are reused (fresh = within 150 s).
+- Everything follows the target: Photos and Videos, Files, the Last screenshots strip (tap to mark, hold to send as it is), Recent marks, and the Mark screen button ("Send to iPad" / "Send to iPhone" when chosen). The Share sheet extension is unchanged and always sends to the Mac.
+- Channels: folders in the iCloud container root `To iPad/` and `To iPhone/`. Each is a `FolderTransport` with its own `Inbox/`, meta and receipt files, same rules as the Mac inbox. `DeviceKind.other(of:)` gives the other device; `DeviceChannel.folderName(for:)` gives the channel folder name.
+- Receiving: the device copies the file, checks the copy, writes a `Receipt`, then removes the inbox file and its meta. Files are taken when Hand Over opens and every 20 seconds while it is open; until then they wait in iCloud. Kept 30 days.
+- Receiving device list: local folders "From iPhone" (on the iPad) and "From iPad" (on the iPhone) in the app's Documents. List "From your iPhone" / "From your iPad" appears only when something has arrived. Same as From your Mac: small picture, green New until you leave the app, tap to open, share button, swipe left to Remove (this device only).
+- Text and web links sent to an iPhone or iPad arrive as a small file in that list; on the Mac they still go to the clipboard. Names are kept; a name clash gets " 2", " 3".
+- Sent list: `SentRecord.to` (nil = Mac) and `toShown`; line "From iPhone To iPad" (or the other way) with small symbols (`SmallIconLabel`). `SentStore.channels` reads the receipts of device sends: green tick = the other device has taken it, orange clock = still waiting.
+- Guide (iOS): new part "iPhone and iPad" (after "iPad"); Send, Mark, Share sheet, Mac reachable? and Sent list lines updated; new sign "To  Mac | iPad"; What's new 0.15.
+- Test: `testDeviceChannel` (data test).

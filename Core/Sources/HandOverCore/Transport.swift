@@ -240,6 +240,19 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
             .write(to: devicesDir.appendingPathComponent("\(id).json"), options: .atomic)
     }
 
+    /// When a device of this kind ("iPhone", "iPad") last opened Hand Over, if ever.
+    public func lastSeen(kind: String) -> Date? {
+        var best: Date?
+        for n in (try? fm.contentsOfDirectory(atPath: devicesDir.path)) ?? [] where n.hasSuffix(".json") && !n.hasPrefix(".") {
+            guard let d = try? Data(contentsOf: devicesDir.appendingPathComponent(n)),
+                  let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                  o["kind"] as? String == kind, let t = o["lastSeen"] as? Double else { continue }
+            let date = Date(timeIntervalSince1970: t)
+            if best == nil || date > best! { best = date }
+        }
+        return best
+    }
+
     public func readDevices() -> [String: Date] {
         var out: [String: Date] = [:]
         for n in (try? fm.contentsOfDirectory(atPath: devicesDir.path)) ?? [] {

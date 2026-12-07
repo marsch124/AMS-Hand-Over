@@ -81,14 +81,14 @@ public enum Heartbeat {
         guard let d = lastSeen else { return false }
         return now.timeIntervalSince(d) <= freshSeconds
     }
-    public static func text(lastSeen: Date?, now: Date) -> String {
-        guard let d = lastSeen else { return "Mac not seen yet" }
+    public static func text(lastSeen: Date?, now: Date, name: String = "Mac") -> String {
+        guard let d = lastSeen else { return "\(name) not seen yet" }
         let s = max(0, now.timeIntervalSince(d))
-        if s < 60 { return "Mac last seen just now" }
-        if s < 3600 { return "Mac last seen \(Int(s / 60)) min ago" }
-        if s < 86400 { return "Mac last seen \(Int(s / 3600)) h ago" }
+        if s < 60 { return "\(name) last seen just now" }
+        if s < 3600 { return "\(name) last seen \(Int(s / 60)) min ago" }
+        if s < 86400 { return "\(name) last seen \(Int(s / 3600)) h ago" }
         let days = Int(s / 86400)
-        return "Mac last seen \(days) day\(days == 1 ? "" : "s") ago"
+        return "\(name) last seen \(days) day\(days == 1 ? "" : "s") ago"
     }
 }
 

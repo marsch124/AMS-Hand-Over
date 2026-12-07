@@ -28,7 +28,9 @@ struct Outgoing: Identifiable {
 
 /// A file the Mac sent to the phone, now kept in the app.
 struct FromMacItem: Identifiable, Equatable {
-    var id: String { url.lastPathComponent }
+    /// Files from the Mac keep their plain name as id (seen-list of 0.11); others carry their source.
+    var id: String { source == "Mac" ? url.lastPathComponent : "\(source)/\(url.lastPathComponent)" }
+    var source = "Mac"
     let url: URL
     let size: Int64
     let date: Date
@@ -48,6 +50,19 @@ final class PhoneModel: ObservableObject {
     @Published var macText = "Mac not seen yet"
     @Published var macFresh = false
     @Published var fromMac: [FromMacItem] = []
+    /// From the other device of the pair (iPhone or iPad), 0.15.
+    @Published var fromOther: [FromMacItem] = []
+    /// Where the next file goes: "Mac" or the other device ("iPad" on the iPhone, "iPhone" on the iPad). Remembered.
+    @Published var target: String = {
+        let t = UserDefaults.standard.string(forKey: "handover.target") ?? "Mac"
+        return t == DeviceKind.other(of: DeviceKind.current) ? t : "Mac"
+    }()
+    /// The other device of the pair.
+    var other: String { DeviceKind.other(of: DeviceKind.current) }
+    /// Channels: the folder this device sends to (other) and the one it takes from (mine).
+    private var refreshing = false
+    private var toOther: FolderTransport?
+    private var mine: FolderTransport?
     @Published var shots: [ShotThumb] = []
     @Published var shotsDenied = false
     @Published var markSource: MarkSource?
@@ -91,7 +106,14 @@ final class PhoneModel: ObservableObject {
         if transport != nil { return true }
         do {
             let t = try await TransportFactory.make(fallbackLocal: fallbackLocal)
-            transport = t; store = SentStore(transport: t)
+            transport = t
+            let s = SentStore(transport: t)
+            let me = DeviceKind.current, them = DeviceKind.other(of: me)
+            let a = DeviceChannel.transport(root: t.root, isICloud: t.isICloud, to: them)
+            let b = DeviceChannel.transport(root: t.root, isICloud: t.isICloud, to: me)
+            toOther = a; mine = b
+            s.channels = [them: a, me: b]
+            store = s
             return true
         } catch {
             problems = [error.localizedDescription]
@@ -102,14 +124,79 @@ final class PhoneModel: ObservableObject {
     // MARK: Refresh
 
     func refresh() async {
-        guard await ready(), let store, let transport else { return }
-        records = await Task.detached { store.refresh() }.value
-        let beat = await Task.detached { transport.readHeartbeat() }.value
-        macText = Heartbeat.text(lastSeen: beat, now: Date())
-        macFresh = Heartbeat.isFresh(lastSeen: beat, now: Date())
-        await importFromMac()
-        await refreshShots()
+        guard await ready(), let store else { return }
+        // One round at a time: two rounds at once would take the same file twice.
+        // A call during a round asks for one more round, so a fresh send still shows up at once.
+        guard !refreshing else { refreshAgain = true; return }
+        refreshing = true
+        defer { refreshing = false }
+        repeat {
+            refreshAgain = false
+            await importFromMac()
+            await importFromOther()
+            // After taking files, so receipts written just now already show as Delivered.
+            records = await Task.detached { store.refresh() }.value
+            await refreshTargetLine()
+            await refreshShots()
+        } while refreshAgain
     }
+    private var refreshAgain = false
+
+    /// The line under Send: when the chosen device was last seen (the Mac's heartbeat; the iPhone or iPad while Hand Over is open there).
+    func refreshTargetLine() async {
+        guard let transport else { return }
+        let t = target
+        let beat = await Task.detached { t == "Mac" ? transport.readHeartbeat() : transport.lastSeen(kind: t) }.value
+        macText = Heartbeat.text(lastSeen: beat, now: Date(), name: t)
+        macFresh = Heartbeat.isFresh(lastSeen: beat, now: Date())
+    }
+
+    func setTarget(_ t: String) {
+        target = t
+        UserDefaults.standard.set(t, forKey: "handover.target")
+        Task { await refreshTargetLine() }
+    }
+
+    private var fromOtherDir: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("From \(other)", isDirectory: true)
+    }
+
+    /// Takes what the other device (iPhone or iPad) sent here: copy, check, receipt for its Sent list, then clear from iCloud.
+    private func importFromOther() async {
+        guard let mine else { return }
+        let dir = fromOtherDir
+        await Task.detached {
+            let fm = FileManager.default
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for e in (try? mine.list()) ?? [] {
+                switch InboxRules.readiness(e) {
+                case .ignore: continue
+                case .notReady: mine.startDownload(e)
+                case .ready:
+                    let name = NameClash.unique(e.name) { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
+                    let dest = dir.appendingPathComponent(name)
+                    var coordErr: NSError?
+                    var ok = false
+                    NSFileCoordinator().coordinate(readingItemAt: e.url, options: [], error: &coordErr) { u in
+                        ok = (try? fm.copyItem(at: u, to: dest)) != nil
+                    }
+                    guard ok, fm.contentsEqual(atPath: e.url.path, andPath: dest.path) else { try? fm.removeItem(at: dest); continue }
+                    // No receipt, no removal: the sender would wait forever. Leave it, the next round tries again.
+                    guard (try? mine.writeReceipt(Receipt(name: e.name, savedAs: name, receivedAt: Date()), for: e.name)) != nil else { try? fm.removeItem(at: dest); continue }
+                    mine.removeMeta(for: e.name)
+                    try? fm.removeItem(at: e.url)
+                }
+            }
+            for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+                let d = (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+                if History.isExpired(d, now: Date()) { try? fm.removeItem(at: u) }
+            }
+        }.value
+        loadFromMac()
+    }
+
+    /// Something new in this list (green heading).
+    func hasNew(_ items: [FromMacItem]) -> Bool { items.contains { newNames.contains($0.id) } }
 
     func refreshShots() async {
         if Screenshots.allowed {
@@ -181,13 +268,19 @@ final class PhoneModel: ObservableObject {
             return FromMacItem(url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date(),
                                savedToPhotos: ToPhotos.hasPrefix(u.lastPathComponent) && saved.contains(u.lastPathComponent))
         }.sorted { $0.date > $1.date }
+        let otherURLs = (try? FileManager.default.contentsOfDirectory(at: fromOtherDir, includingPropertiesForKeys: keys)) ?? []
+        let src = other
+        fromOther = otherURLs.filter { !$0.lastPathComponent.hasPrefix(".") }.map { u in
+            let v = try? u.resourceValues(forKeys: Set(keys))
+            return FromMacItem(source: src, url: u, size: Int64(v?.fileSize ?? 0), date: v?.creationDate ?? Date())
+        }.sorted { $0.date > $1.date }
         refreshNew()
         Task { await savePendingToPhotos() }
     }
 
     /// Seen file names live in UserDefaults. The very first time (no key yet) everything already listed counts as seen.
     private func refreshNew() {
-        let names = fromMac.map { $0.id }
+        let names = (fromMac + fromOther).map { $0.id }
         let d = UserDefaults.standard
         if d.object(forKey: Self.seenKey) == nil { d.set(names, forKey: Self.seenKey) }
         let seen = Set(d.stringArray(forKey: Self.seenKey) ?? [])
@@ -196,7 +289,7 @@ final class PhoneModel: ObservableObject {
 
     /// Called when the app leaves the foreground: everything listed now has been seen.
     func markAllSeen() {
-        let names = fromMac.map { $0.id }
+        let names = (fromMac + fromOther).map { $0.id }
         UserDefaults.standard.set(names, forKey: Self.seenKey)
         newNames = []
     }
@@ -274,7 +367,10 @@ final class PhoneModel: ObservableObject {
     }
 
     private func send(_ items: [Outgoing]) async {
-        guard await ready(), let transport, let store else { return }
+        guard await ready(), let base0 = transport, let store else { return }
+        // To the Mac: its inbox. To the iPhone or iPad: that device's folder; the Sent entry says where.
+        let to: String? = target == "Mac" ? nil : target
+        let transport: FolderTransport = (to == nil ? base0 : toOther) ?? base0
         busy = true
         progress = 0
         problems = []
@@ -285,7 +381,7 @@ final class PhoneModel: ObservableObject {
             let base = Double(i)
             do {
                 _ = try await Task.detached {
-                    try Sender.sendWithRetry(file: item.url, transport: transport, store: store, kind: item.kind, removeSourceAfter: item.removeAfter) { p in
+                    try Sender.sendWithRetry(file: item.url, transport: transport, store: store, kind: item.kind, removeSourceAfter: item.removeAfter, to: to) { p in
                         Task { @MainActor in self.progress = (base + p) / n }
                     }
                 }.value

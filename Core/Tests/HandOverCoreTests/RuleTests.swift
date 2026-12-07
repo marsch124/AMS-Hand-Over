@@ -165,4 +165,16 @@ final class RuleTests: XCTestCase {
         var n = r; n.from = "iPad"
         XCTAssertEqual(n.fromShown, "iPad")
     }
+
+    // 0.15 rule: iPhone and iPad send to each other through "To iPad" / "To iPhone"; a send says where it went.
+    func testDeviceChannel() {
+        XCTAssertEqual(DeviceKind.other(of: "iPhone"), "iPad")
+        XCTAssertEqual(DeviceKind.other(of: "iPad"), "iPhone")
+        XCTAssertEqual(DeviceChannel.folderName(for: "iPad"), "To iPad")
+        XCTAssertEqual(Heartbeat.text(lastSeen: nil, now: Date(), name: "iPad"), "iPad not seen yet")
+        var r = SentRecord(id: UUID(), name: "a", inboxName: "a", size: 1, sentAt: Date(), status: .waiting)
+        XCTAssertEqual(r.toShown, "Mac")
+        r.to = "iPad"
+        XCTAssertEqual(r.toShown, "iPad")
+    }
 }

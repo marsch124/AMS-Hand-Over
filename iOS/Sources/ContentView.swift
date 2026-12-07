@@ -24,10 +24,10 @@ struct ContentView: View {
                     HStack(spacing: 0) {
                         styled(List { topSection; problemSection; shotsSection; sentSection })
                         Divider()
-                        styled(List { fromMacSection })
+                        styled(List { fromMacSection; fromOtherSection })
                     }
                 } else {
-                    styled(List { topSection; problemSection; shotsSection; fromMacSection; sentSection })
+                    styled(List { topSection; problemSection; shotsSection; fromMacSection; fromOtherSection; sentSection })
                 }
             }
             .navigationTitle("Hand Over")
@@ -55,7 +55,7 @@ struct ContentView: View {
             Task { await model.sendPicked(picked) }
         }
         .fullScreenCover(item: $model.markSource) { src in
-            MarkView(source: src, initialState: src.initial, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
+            MarkView(source: src, sendTitle: "Send to \(model.target)", initialState: src.initial, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
         }
         .quickLookPreview($previewURL)
         .alert("This is a big file", isPresented: Binding(get: { model.bigPending != nil }, set: { if !$0 { model.cancelBig() } })) {
@@ -102,8 +102,21 @@ struct ContentView: View {
 
     @ViewBuilder private var topSection: some View {
             Section {
+                HStack(spacing: 8) {
+                    Text("To").font(.subheadline).foregroundStyle(.secondary)
+                    Picker("To", selection: Binding(get: { model.target }, set: { model.setTarget($0) })) {
+                        Label("Mac", systemImage: "desktopcomputer").tag("Mac")
+                        Label(model.other, systemImage: model.other == "iPad" ? "ipad" : "iphone").tag(model.other)
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("send.target")
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 0, trailing: 12))
                 Button { choosing = true } label: {
-                    Label("Send", systemImage: "paperplane.fill")
+                    Label("Send to \(model.target)", systemImage: "paperplane.fill")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Color.white)
                         .frame(maxWidth: .infinity)
@@ -188,33 +201,45 @@ struct ContentView: View {
     @ViewBuilder private var fromMacSection: some View {
             Section {
                 if model.fromMac.isEmpty { Text("Nothing from the Mac yet.").foregroundStyle(.secondary) }
-                ForEach(model.fromMac) { i in
-                    HStack(spacing: 8) {
-                        Button { previewURL = i.url } label: {
-                            HStack(alignment: .top, spacing: 8) {
-                                FileThumb(url: i.url, saved: i.savedToPhotos)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    HStack(spacing: 6) {
-                                        Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
-                                        if model.newNames.contains(i.id) {
-                                            Label("New", systemImage: "circle.fill").labelStyle(NewMarkStyle())
-                                                .accessibilityIdentifier("frommac.new")
-                                        }
+                ForEach(model.fromMac) { i in receivedRow(i) }
+            } header: { Text("From your Mac").foregroundStyle(model.hasNew(model.fromMac) ? Palette.delivered : Palette.folder).accessibilityIdentifier("frommac.header") }
+    }
+
+    /// From the other device of the pair (iPhone or iPad); only shown when something has arrived.
+    @ViewBuilder private var fromOtherSection: some View {
+            if !model.fromOther.isEmpty {
+                Section {
+                    ForEach(model.fromOther) { i in receivedRow(i) }
+                } header: { Text("From your \(model.other)").foregroundStyle(model.hasNew(model.fromOther) ? Palette.delivered : Palette.folder).accessibilityIdentifier("fromother.header") }
+            }
+    }
+
+    /// One received file: small picture, name (green New until seen), size and time, Share; swipe to Remove.
+    private func receivedRow(_ i: FromMacItem) -> some View {
+                HStack(spacing: 8) {
+                    Button { previewURL = i.url } label: {
+                        HStack(alignment: .top, spacing: 8) {
+                            FileThumb(url: i.url, saved: i.savedToPhotos)
+                            VStack(alignment: .leading, spacing: 1) {
+                                HStack(spacing: 6) {
+                                    Text(i.displayName).font(.body).lineLimit(2).foregroundStyle(.primary)
+                                    if model.newNames.contains(i.id) {
+                                        Label("New", systemImage: "circle.fill").labelStyle(NewMarkStyle())
+                                            .accessibilityIdentifier("frommac.new")
                                     }
-                                    Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
-                                        .font(.subheadline).foregroundStyle(.secondary)
                                 }
+                                Text("\(i.savedToPhotos ? "Saved to Photos · " : "")\(ByteCountFormatter.string(fromByteCount: i.size, countStyle: .file)) · \(i.date.formatted(date: .abbreviated, time: .shortened))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
-                        .buttonStyle(.plain)
-                        Spacer()
-                        ShareLink(item: i.url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
-                            .buttonStyle(.borderless).foregroundStyle(Palette.folder)
                     }
-                    .swipeActions { Button("Remove", role: .destructive) { model.removeFromMac(i) } }
-                    .accessibilityIdentifier("frommac.row")
+                    .buttonStyle(.plain)
+                    Spacer()
+                    ShareLink(item: i.url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
+                        .buttonStyle(.borderless).foregroundStyle(Palette.folder)
                 }
-            } header: { Text("From your Mac").foregroundStyle(model.newNames.isEmpty ? Palette.folder : Palette.delivered).accessibilityIdentifier("frommac.header") }
+                .swipeActions { Button("Remove", role: .destructive) { model.removeFromMac(i) } }
+                .accessibilityIdentifier("frommac.row")
     }
 
     @ViewBuilder private var sentSection: some View {
@@ -261,7 +286,7 @@ struct SentRow: View {
                     Text("From").foregroundStyle(.secondary)
                     Label(record.fromShown, systemImage: record.fromShown == "iPad" ? "ipad" : "iphone")
                     Text("To").foregroundStyle(.secondary).padding(.leading, 6)
-                    Label("Mac", systemImage: "desktopcomputer")
+                    Label(record.toShown, systemImage: record.toShown == "Mac" ? "desktopcomputer" : (record.toShown == "iPad" ? "ipad" : "iphone"))
                 }
                 .font(.subheadline).labelStyle(SmallIconLabel())
                 .accessibilityIdentifier("sent.fromto")

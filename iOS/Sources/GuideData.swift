@@ -3,7 +3,7 @@ import SwiftUI
 enum GuideData {
     static let parts: [GuidePart] = [
         GuidePart(title: "Send", symbol: "paperplane.fill", colour: Palette.send, lines: [
-            GuideLine("Tap Send, then pick Photos and Videos or Files; pick as many as you like."),
+            GuideLine("Tap Send, which says where it goes (Mac, iPad or iPhone), then pick Photos and Videos or Files; pick as many as you like."),
             GuideLine("Photos go as the original. Over 100 MB the app asks first."),
             GuideLine("A bar shows how far a big file is; a failure is tried again quietly 3 times."),
         ]),
@@ -12,10 +12,15 @@ enum GuideData {
             GuideLine("When the window is narrow, it is one list, like on the iPhone."),
             GuideLine("Send, Mark and Share work the same; the name under the icon is Hand Over iPad."),
         ]),
+        GuidePart(title: "iPhone and iPad", symbol: "ipad.and.iphone", colour: Palette.send, lines: [
+            GuideLine("Above Send, pick To: Mac, or your other device (iPad on the iPhone, iPhone on the iPad)."),
+            GuideLine("It arrives in From your iPhone or From your iPad when Hand Over is opened there."),
+            GuideLine("The Share sheet in other apps still goes to the Mac."),
+        ]),
         GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, lines: [
             GuideLine("Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop."),
             GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
-            GuideLine("Undo, or shake the phone. Send to Mac sends it in one tap."),
+            GuideLine("Undo, or shake the phone. The bottom button (Send to Mac, iPad or iPhone) sends it in one tap."),
         ]),
         GuidePart(title: "Select and change", symbol: "cursorarrow", colour: Palette.guide, lines: [
             GuideLine("Select (first tool): tap any mark; drag to move, drag its handles to change it."),
@@ -45,18 +50,18 @@ enum GuideData {
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
             GuideLine("In any app, tap Share and choose Hand Over."),
             GuideLine("One picture: blue Mark marks it first, green Send sends it as it is."),
-            GuideLine("Text and web links land on the Mac clipboard."),
+            GuideLine("Text and web links land on the Mac clipboard; the Share sheet always sends to the Mac."),
         ]),
         GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, lines: [
-            GuideLine("The Mac tells the phone every minute that it is there."),
-            GuideLine("Green tick: \"Mac last seen 2 min ago\". Orange clock: the Mac is away."),
-            GuideLine("If it is away, files wait safely in iCloud until it is back."),
+            GuideLine("The Mac tells the phone every minute that it is there; an iPad or iPhone counts as seen while Hand Over is open on it."),
+            GuideLine("Green tick: \"Mac last seen 2 min ago\" (or \"iPad last seen 2 h ago\"). Orange clock: that device is away."),
+            GuideLine("If it is away, files wait safely in iCloud until it is back or opened."),
         ]),
         GuidePart(title: "Sent list", symbol: "clock", colour: Palette.waiting, lines: [
             GuideLine("Every file you send shows in the Sent list for 30 days."),
-            GuideLine("Waiting: it is on its way and your Mac has not taken it yet."),
-            GuideLine("Delivered: your Mac has it, and the list says what it is called there."),
-            GuideLine("Each item says From iPhone or iPad, To Mac, with small symbols."),
+            GuideLine("Waiting: it is on its way and the other device has not taken it yet."),
+            GuideLine("Delivered: the other device has it, and the list says what it is called there."),
+            GuideLine("Each item says From iPhone or iPad, To Mac, iPad or iPhone, with small symbols."),
         ]),
         GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
             GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
@@ -81,10 +86,30 @@ enum GuideData {
         GuideSign(sample: .words("Number", Palette.news), meaning: "Mark: tap to place 1, 2, 3 ... Start at changes the first number; Letters A B C uses letters."),
         GuideSign(sample: .words("New", Palette.delivered), meaning: "Small green dot and New beside a file from the Mac, and a green From your Mac heading: it arrived and you have not seen it yet."),
         GuideSign(sample: .symbol("doc", Palette.folder), meaning: "Purple page: a file from your Mac."),
+        GuideSign(sample: .words("To  Mac | iPad", Palette.send), meaning: "Above Send: where the next file goes; tap the other part to change it."),
         GuideSign(sample: .symbol("iphone", .secondary), meaning: "Small iPhone or iPad symbol in the Sent list: the device that sent it; the small Mac symbol: where it went."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.15", date: "7 December 2026", sections: [
+            ("New", [
+                "Above the Send button there is now a choice \"To\" with two parts, Mac and iPad on the iPhone, Mac and iPhone on the iPad, each with a small symbol and a word; before, everything went to the Mac only.",
+                "Your choice is remembered, so the next time Hand Over opens it still points where you left it.",
+                "On the other device a new list appears, \"From your iPhone\" on the iPad or \"From your iPad\" on the iPhone, but only when something has arrived.",
+                "It works like From your Mac: a small picture, a green New until you leave the app, tap to open, a share button, and swipe left to Remove from this device only.",
+                "Files arrive when Hand Over is opened on the other device, and every 20 seconds while it is open; until then they wait safely in iCloud, and are kept 30 days.",
+                "Text and web links sent to an iPhone or iPad arrive as a small file in that list; on the Mac they still go to the clipboard.",
+                "Names are kept as they were; if a name is already there, the new file gets \" 2\", \" 3\" and so on.",
+            ]),
+            ("Changed", [
+                "The Send button now says where it goes: \"Send to Mac\", \"Send to iPad\" or \"Send to iPhone\"; before, it always said Send.",
+                "The line under it says when that device was last seen, for example \"iPad last seen 2 h ago · files wait in iCloud\"; an iPad or iPhone counts as seen while Hand Over is open on it, and the Mac line works as before.",
+                "Photos and Videos, Files, the Last screenshots strip (tap to mark, hold to send as it is) and Recent marks all follow the choice; before, they always went to the Mac.",
+                "The button on the Mark screen now says \"Send to iPad\" or \"Send to iPhone\" when that is chosen; before, it said Send to Mac.",
+                "The Sent list says \"From iPhone To iPad\" (or the other way) with small symbols; the green tick means the other device has taken it, the orange clock that it is still waiting.",
+                "The Share sheet (Hand Over in another app) is unchanged and still sends to the Mac.",
+            ]),
+        ]),
         Release(version: "0.14", date: "7 December 2026", sections: [
             ("New", [
                 "Every item in the Sent list now has a line \"From iPhone To Mac\" or \"From iPad To Mac\", with a small iPhone or iPad symbol and a small Mac symbol in grey. Before, the line did not exist, so there was no way to tell which device had sent an item.",
