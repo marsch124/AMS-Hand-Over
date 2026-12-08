@@ -168,3 +168,21 @@ public enum DayFolderCleanup {
         }
     }
 }
+
+/// Rules of the Share sheet (0.21): where a share goes, which pictures can be marked, and the words of the small note.
+public enum ShareRule {
+    /// Up to this many pictures can be marked one by one; more go at once.
+    public static let maxMarkable = 10
+    /// The target to use: the stored one if it is the Mac or this device's other device, else the Mac.
+    public static func target(stored: String?, device: String) -> String {
+        stored == DeviceKind.other(of: device) ? DeviceKind.other(of: device) : "Mac"
+    }
+    /// The record's `to`: nil for the Mac.
+    public static func recordTo(_ target: String) -> String? { target == "Mac" ? nil : target }
+    /// The offer screen is for 1 to 10 pictures, when everything shared is a picture.
+    public static func offersMark(pictures: Int, shared: Int) -> Bool { pictures >= 1 && pictures == shared && pictures <= maxMarkable }
+    public static func sendingNote(_ target: String) -> String { "Sending to \(target)…" }
+    public static func doneNote(sent: Int, of total: Int, target: String) -> String {
+        total <= 1 || sent == total ? "Handed over to \(target)" : "Handed over \(sent) of \(total) to \(target)"
+    }
+}
