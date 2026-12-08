@@ -155,6 +155,8 @@ public enum ClipboardName {
 /// `yyyy-MM-dd` day, and strictly more than 30 days before today. Anything else is never touched.
 public enum DayFolderCleanup {
     public static let keepDays = 30
+    /// Rule: the clean-up only runs in a folder that is itself called "Hand Over" (the default `~/Downloads/Hand Over`); any other chosen folder is left alone.
+    public static func mayRun(inFolderNamed name: String) -> Bool { name == "Hand Over" }
     public static func toMove(names: [String], today: Date, timeZone: TimeZone = .current) -> [String] {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
@@ -196,6 +198,9 @@ public enum SentCopies {
         let dest = url(in: folder, for: r)
         try? fm.removeItem(at: dest)
         try? fm.copyItem(at: file, to: dest)
+        // The copy keeps the source's old dates otherwise; the 7 days count from now.
+        let now = Date()
+        try? fm.setAttributes([.creationDate: now, .modificationDate: now], ofItemAtPath: dest.path)
     }
     /// Clears copies older than 7 days (by the time they were made).
     public static func cleanUp(in folder: URL, now: Date = Date()) {

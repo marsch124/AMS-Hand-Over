@@ -90,7 +90,12 @@ enum History {
         let d = root.appendingPathComponent(session.uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         let basePath = d.appendingPathComponent("base.png")
-        if !FileManager.default.fileExists(atPath: basePath.path), let png = MarkDrawing.pngData(base) { try? png.write(to: basePath) }
+        let hides = marks.filter { if case .hide = $0.kind { return true } else { return false } }
+        if !hides.isEmpty {
+            // A Hide mark: only the picture with the hidden areas already turned into the mosaic is kept, never the readable original.
+            let masked = MarkDrawing.flatten(base: base, pointSize: pointSize, marks: hides) ?? base
+            if let png = MarkDrawing.pngData(masked) { try? png.write(to: basePath) }
+        } else if !FileManager.default.fileExists(atPath: basePath.path), let png = MarkDrawing.pngData(base) { try? png.write(to: basePath) }
         if let finished { try? finished.write(to: d.appendingPathComponent("finished.png")) }
         let s = Saved(width: Double(pointSize.width), height: Double(pointSize.height),
                       crop: crop.map { [$0.minX, $0.minY, $0.width, $0.height].map(Double.init) },

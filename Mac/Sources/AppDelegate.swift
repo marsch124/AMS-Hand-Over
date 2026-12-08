@@ -75,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         #endif
         QuickMarkController.sendHook = { [weak self] url in self?.sendToPhone([url]) }
+        QuickMarkController.sendHookDone = { [weak self] url, done in
+            guard let self else { done(false); return }
+            self.sendToPhone([url], finished: done)
+        }
         // \u{2318}, : with a picture open, Settings opens on the Quick Mark page in front of it; closing it gives the keys back to the picture.
         QuickMarkController.settingsHook = { [weak self] in
             guard let self else { return }
@@ -169,13 +173,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    private func sendToPhone(_ urls: [URL], cleanup: (() -> Void)? = nil) {
-        guard !urls.isEmpty else { cleanup?(); return }
+    private func sendToPhone(_ urls: [URL], cleanup: (() -> Void)? = nil, finished: ((Bool) -> Void)? = nil) {
+        guard !urls.isEmpty else { cleanup?(); finished?(false); return }
         Task { @MainActor in
             if model.transport == nil { _ = await model.start() }
             let r = await model.sendToPhone(urls)
             cleanup?()
             if let p = r.problems.first { model.problem = p }
+            finished?(r.problems.isEmpty && !r.sent.isEmpty)
             if !r.sent.isEmpty {
                 post(title: "Sent to your iPhone", body: r.sent.count == 1 ? r.sent[0] : "\(r.sent.count) files", paths: [])
             }
@@ -195,10 +200,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         return nil
     }
 
+    /// Only looks at the kinds of thing on the clipboard (cheap, reads no picture data) — used when the menu opens.
+    private func clipboardHasContent() -> Bool {
+        let pb = NSPasteboard.general
+        if pb.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) { return true }
+        if pb.canReadObject(forClasses: [NSImage.self], options: nil) { return true }
+        return pb.types?.contains(.string) ?? false
+    }
+
     @objc private func sendClipboard() {
         guard let content = clipboardContent() else { return }
         switch content {
-        case .files(let urls): sendToPhone(urls)
+        case .files(let urls):
+            // Files copied in Finder may be out of reach of this app: try reading first and say so plainly.
+            let refused = urls.contains { u in
+                guard let h = try? FileHandle(forReadingFrom: u) else { return FileManager.default.fileExists(atPath: u.path) }
+                try? h.close(); return false
+            }
+            if refused { model.problem = "Hand Over cannot read files copied in Finder. Drop them on the menu bar sign instead."; return }
+            sendToPhone(urls)
         case .picture, .text:
             let dir = Self.notifyTemp.deletingLastPathComponent().appendingPathComponent("handover-clip-\(UUID().uuidString)", isDirectory: true)
             let now = Date()
@@ -294,6 +314,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     private static var notifyTemp: URL { FileManager.default.temporaryDirectory.appendingPathComponent("handover-notify", isDirectory: true) }
 
+    /// Copies made for earlier notifications that are over a day old go away each time a new one is made.
+    private static func clearOldNotifyCopies() {
+        let fm = FileManager.default
+        let cutoff = Date().addingTimeInterval(-86400)
+        for u in (try? fm.contentsOfDirectory(at: notifyTemp, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+            let d = (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+            if d < cutoff { try? fm.removeItem(at: u) }
+        }
+    }
+
     private func notify(_ items: [Received]) {
         let files = items.filter { $0.url != nil }
         let texts = items.filter { $0.url == nil }
@@ -318,6 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 if PictureItem.isPicture(name: primary.lastPathComponent) {
                     c.categoryIdentifier = "receivedPicture"
                     // The system moves an attachment's file away, so it gets a copy in a temp folder.
+                    Self.clearOldNotifyCopies()
                     let dir = Self.notifyTemp.appendingPathComponent(UUID().uuidString, isDirectory: true)
                     let copy = dir.appendingPathComponent(primary.lastPathComponent)
                     if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil,
@@ -424,7 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let clip = NSMenuItem(title: "Send clipboard to iPhone", action: #selector(sendClipboard), keyEquivalent: "")
         clip.target = self
         clip.image = NSImage(systemSymbolName: "arrow.up.doc.on.clipboard", accessibilityDescription: nil)
-        if clipboardContent() == nil { clip.title = "Send clipboard to iPhone (clipboard is empty)"; clip.action = nil; clip.isEnabled = false }
+        if !clipboardHasContent() { clip.title = "Send clipboard to iPhone (clipboard is empty)"; clip.action = nil; clip.isEnabled = false }
         menu.addItem(clip)
         let open = NSMenuItem(title: "Open folder", action: #selector(openFolder), keyEquivalent: "")
         open.target = self

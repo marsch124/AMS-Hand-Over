@@ -60,7 +60,8 @@ enum ArrivalNotifier {
         #else
         let local: URL? = nil
         #endif
-        guard let t = try? await TransportFactory.make(fallbackLocal: local) else { return }
+        guard !Task.isCancelled, let t = try? await TransportFactory.make(fallbackLocal: local) else { return }
+        guard !Task.isCancelled else { return }
         let me = await MainActor.run { PhoneModel.deviceID }
         let kind = DeviceKind.current, them = DeviceKind.other(of: kind)
         let mine = DeviceChannel.transport(root: t.root, isICloud: t.isICloud, to: kind)
@@ -88,19 +89,27 @@ enum ArrivalNotifier {
         let fresh = Set(ArrivalNotice.newNames(current: macKeyed + otherKeyed, announced: announced))
         let newMac = macNames.filter { fresh.contains("Mac/" + $0) }.sorted()
         let newOther = otherNames.filter { fresh.contains("\(them)/" + $0) }.sorted()
+        guard !Task.isCancelled else { return }
+        // Names count as announced only after a notice was really posted (below); until then they stay new.
         // Remember only what is still listed, so a later file with the same name is announced again.
-        let keep = Array(announced.intersection(macKeyed + otherKeyed).union(fresh))
-        UserDefaults.standard.set(keep, forKey: announcedKey)
-        guard let text = ArrivalNotice.message(groups: [("Mac", newMac), (them, newOther)]) else { return }
+        let stillListed = announced.intersection(macKeyed + otherKeyed)
+        guard let text = ArrivalNotice.message(groups: [("Mac", newMac), (them, newOther)]) else {
+            UserDefaults.standard.set(Array(stillListed), forKey: announcedKey)
+            return
+        }
 
         let c = UNUserNotificationCenter.current()
         let status = await c.notificationSettings().authorizationStatus
-        guard status == .authorized || status == .provisional else { return }
+        guard status == .authorized || status == .provisional, !Task.isCancelled else {
+            UserDefaults.standard.set(Array(stillListed), forKey: announcedKey)   // nothing posted: the new names stay unannounced
+            return
+        }
         let content = UNMutableNotificationContent()
         content.title = text
         content.body = "Open Hand Over to get it."
         content.sound = .default
-        try? await c.add(UNNotificationRequest(identifier: "handover.arrival", content: content, trigger: nil))
+        let posted = (try? await c.add(UNNotificationRequest(identifier: "handover.arrival", content: content, trigger: nil))) != nil
+        UserDefaults.standard.set(Array(posted ? stillListed.union(fresh) : stillListed), forKey: announcedKey)
     }
 
     /// Everything listed now counts as announced when the app takes it; clears shown notices.

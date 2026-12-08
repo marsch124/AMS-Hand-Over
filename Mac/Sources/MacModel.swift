@@ -93,6 +93,7 @@ final class MacModel: ObservableObject {
     func tidyOldFolders() {
         guard stored.binOldFolders else { return }
         let root = destination
+        guard DayFolderCleanup.mayRun(inFolderNamed: root.lastPathComponent) else { return }   // only the "Hand Over" folder itself
         tidyQueue.async {
             let fm = FileManager.default
             let names = (try? fm.contentsOfDirectory(atPath: root.path)) ?? []

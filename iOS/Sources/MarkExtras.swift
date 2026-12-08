@@ -73,11 +73,14 @@ enum MarkHistory {
     }
 
     /// `session` keeps one entry per marking session; marking a reopened picture again replaces its entry.
-    static func store(session: String, original: URL, name: String, state: MarkState, start: Int, letters: Bool, finished: UIImage) {
+    static func store(session: String, original: URL, name: String, state: MarkState, start: Int, letters: Bool, finished: UIImage, hiddenBase: UIImage? = nil) {
         let d = root.appendingPathComponent(session, isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         let base = d.appendingPathComponent("original")
-        if !FileManager.default.fileExists(atPath: base.path) { try? FileManager.default.copyItem(at: original, to: base) }
+        if let hiddenBase, let png = hiddenBase.pngData() {
+            // The picture has a Hide mark: only the version with the hidden areas already blocked out is kept.
+            try? png.write(to: base, options: .atomic)
+        } else if !FileManager.default.fileExists(atPath: base.path) { try? FileManager.default.copyItem(at: original, to: base) }
         let k = min(1, 240 / max(finished.size.width, finished.size.height))
         let small = UIGraphicsImageRenderer(size: CGSize(width: finished.size.width * k, height: finished.size.height * k)).image { _ in
             finished.draw(in: CGRect(x: 0, y: 0, width: finished.size.width * k, height: finished.size.height * k))

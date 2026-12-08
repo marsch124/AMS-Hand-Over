@@ -779,13 +779,25 @@ struct MarkView: View {
         return beautify ? MarkBeauty.apply(out) : out
     }
 
+    /// With a Hide mark: the whole picture with only the hidden areas turned into the mosaic (same drawing as the finished picture). Without one: nil.
+    @MainActor private func hiddenOnlyPicture() -> UIImage? {
+        let hides = state.items.filter { $0.tool == .hide }
+        guard !hides.isEmpty, let shown = image else { return nil }
+        let full = displayMaxSide == nil ? shown : (MarkImage.load(source.url, maxSide: nil, maxPixels: exportMaxPixels) ?? shown)
+        let content = MarkedPicture(image: full, items: hides, start: start, letters: letters, mosaic: MosaicGrid(full))
+            .frame(width: full.size.width, height: full.size.height)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 1
+        return renderer.uiImage
+    }
+
     @MainActor private func finish() {
         guard image != nil else { return }
         if state.isEmpty && !beautify { done(.original); return }
         guard let out = rendered(), let data = out.pngData() else { failed = true; return }
         if keepsHistory && !state.isEmpty {
             MarkHistory.store(session: source.session, original: source.url, name: source.name,
-                              state: state, start: start, letters: letters, finished: out)
+                              state: state, start: start, letters: letters, finished: out, hiddenBase: hiddenOnlyPicture())
         }
         done(.marked(data))
     }

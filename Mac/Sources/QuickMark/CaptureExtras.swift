@@ -417,9 +417,9 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
         return b
     }
 
-    private func say(_ text: String, ok: Bool) {
+    private func say(_ text: String, ok: Bool?) {
         savedStatus?.stringValue = text
-        savedStatus?.textColor = ok ? .systemGreen : .systemRed
+        savedStatus?.textColor = ok == nil ? .secondaryLabelColor : (ok! ? .systemGreen : .systemRed)
         savedStatus?.isHidden = false
     }
 
@@ -432,8 +432,10 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
     }
     @objc private func savedSend() {
         guard let url = recURL, FileManager.default.fileExists(atPath: url.path) else { say("Could not send", ok: false); return }
-        QuickMarkController.sendHook(url)   // the same path the marking window's Send to iPhone uses
-        say("Sent to iPhone", ok: true)
+        say("Sending to iPhone…", ok: nil)
+        QuickMarkController.sendHookDone(url) { [weak self] ok in   // the same send the marking window uses
+            self?.say(ok ? "Sent to iPhone" : "Could not send", ok: ok)
+        }
     }
     @objc private func savedClose() { closeSavedPanel() }
 

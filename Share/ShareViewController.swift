@@ -86,6 +86,7 @@ final class ShareViewController: UIViewController {
             if (try? data.write(to: dest)) != nil {
                 try? FileManager.default.removeItem(at: f.url)
                 toSend = Self.staged(dest, f.kind)
+                state.staged[state.markIndex] = toSend   // the original is gone: keep the list pointing at the marked file
             } else {
                 sendErrors.append("The marked picture could not be saved on the phone, so it was not sent.")
                 advance()

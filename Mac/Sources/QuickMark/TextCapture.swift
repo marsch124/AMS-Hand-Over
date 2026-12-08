@@ -18,7 +18,9 @@ enum TextReader {
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
             let qrRequest = VNDetectBarcodesRequest()
             qrRequest.symbologies = [.qr]
-            try? handler.perform([request, qrRequest])
+            // Text first, on its own: a failing QR search can never take the words with it.
+            try? handler.perform([request])
+            try? handler.perform([qrRequest])
             let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             var codes: [String] = []
             for b in qrRequest.results ?? [] {

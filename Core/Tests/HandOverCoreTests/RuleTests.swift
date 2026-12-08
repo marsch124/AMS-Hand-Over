@@ -214,6 +214,30 @@ final class Release021Tests: XCTestCase {
         XCTAssertEqual(DayFolderCleanup.toMove(names: names, today: today, timeZone: tz), ["2026-11-07"])
     }
 
+    // Rule: the Bin clean-up runs only in a folder named "Hand Over".
+    func testDayFolderCleanupOnlyInHandOverFolder() {
+        XCTAssertTrue(DayFolderCleanup.mayRun(inFolderNamed: "Hand Over"))
+        XCTAssertFalse(DayFolderCleanup.mayRun(inFolderNamed: "Downloads"))
+        XCTAssertFalse(DayFolderCleanup.mayRun(inFolderNamed: "Hand Over 2"))
+    }
+
+    // Rule: a kept copy counts its 7 days from the moment it was made, not from the source file's old date.
+    func testSentCopyGetsNewDate() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("sc-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let src = dir.appendingPathComponent("old.png")
+        try Data("x".utf8).write(to: src)
+        let old = Date().addingTimeInterval(-30 * 86400)
+        try fm.setAttributes([.creationDate: old, .modificationDate: old], ofItemAtPath: src.path)
+        let r = SentRecord(id: UUID(), name: "old.png", inboxName: "old.png", size: 1, sentAt: Date(), status: .waiting, savedAs: nil, deliveredAt: nil, kind: .file, from: "iPhone", to: nil)
+        let copies = dir.appendingPathComponent("copies")
+        SentCopies.keep(src, for: r, in: copies)
+        SentCopies.cleanUp(in: copies)
+        XCTAssertTrue(fm.fileExists(atPath: SentCopies.url(in: copies, for: r).path))
+    }
+
     // Rule: a copy is cleared after 7 days; a row may be sent again only with a copy and from this device.
     func testSentCopies() {
         let now = Date()
