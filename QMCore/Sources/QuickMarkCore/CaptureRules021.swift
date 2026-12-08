@@ -28,4 +28,16 @@ public enum CaptureRules {
         r.origin.y = min(max(r.origin.y, bounds.minY), max(bounds.minY, bounds.maxY - r.height))
         return r
     }
+
+    /// The pixels of a frozen screen picture under `rect` (Mac screen coordinates, origin bottom left).
+    /// `screenFrame` is that screen's frame; the picture is the whole screen, top left first.
+    /// nil when the area is empty or not on this screen; an area over the edge is trimmed to the screen.
+    public static func pixelRect(of rect: CGRect, inScreen screenFrame: CGRect, imageWidth: Int, imageHeight: Int) -> CGRect? {
+        guard screenFrame.width > 0, screenFrame.height > 0, imageWidth > 0, imageHeight > 0 else { return nil }
+        let r = rect.intersection(screenFrame)
+        guard !r.isNull, r.width >= 1, r.height >= 1 else { return nil }
+        let sx = CGFloat(imageWidth) / screenFrame.width, sy = CGFloat(imageHeight) / screenFrame.height
+        let px = CGRect(x: (r.minX - screenFrame.minX) * sx, y: (screenFrame.maxY - r.maxY) * sy, width: r.width * sx, height: r.height * sy)
+        return px.integral.intersection(CGRect(x: 0, y: 0, width: imageWidth, height: imageHeight))
+    }
 }

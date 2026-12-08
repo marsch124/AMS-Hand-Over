@@ -86,6 +86,19 @@ final class RulesTests: XCTestCase {
 
 final class CaptureRules021Tests: XCTestCase {
     /// 0.21: only http and https addresses with a host may be opened; a moved frame keeps its size and stays on its screen; the taken-key words.
+    func testCutFromFrozenScreen() {
+        // A Retina screen 1440 x 900 points (2880 x 1800 pixels); a second screen to its right.
+        let main = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        XCTAssertEqual(CaptureRules.pixelRect(of: CGRect(x: 100, y: 700, width: 200, height: 100), inScreen: main, imageWidth: 2880, imageHeight: 1800),
+                       CGRect(x: 200, y: 200, width: 400, height: 200))
+        let right = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        XCTAssertEqual(CaptureRules.pixelRect(of: CGRect(x: 1440, y: 980, width: 100, height: 100), inScreen: right, imageWidth: 1920, imageHeight: 1080),
+                       CGRect(x: 0, y: 0, width: 100, height: 100))
+        XCTAssertEqual(CaptureRules.pixelRect(of: CGRect(x: 1400, y: 0, width: 100, height: 50), inScreen: main, imageWidth: 2880, imageHeight: 1800),
+                       CGRect(x: 2800, y: 1700, width: 80, height: 100))
+        XCTAssertNil(CaptureRules.pixelRect(of: CGRect(x: 2000, y: 0, width: 50, height: 50), inScreen: main, imageWidth: 2880, imageHeight: 1800))
+    }
+
     func testLinkFrameAndTakenKey() {
         XCTAssertEqual(CaptureRules.openableLink("https://example.com/a?b=1")?.host, "example.com")
         XCTAssertNotNil(CaptureRules.openableLink(" http://example.org "))

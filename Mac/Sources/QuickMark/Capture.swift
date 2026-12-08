@@ -16,7 +16,8 @@ final class OverlayView: NSView {
     var mode: CaptureMode = .area
     var screenFrame: NSRect = .zero
     var scale: CGFloat = 2
-    /// A still picture of this screen, only when the magnifier is on.
+    /// A still picture of this screen, taken the moment the key was pressed (before the dimming shows).
+    /// It is drawn under the dimming and the picture is cut from it, so a pop-up menu or list that closes stays in the picture (as with ⌘⇧4).
     var snapshot: CGImage?
     var windows: [PickableWindow] = []
     var onPick: (NSRect) -> Void = { _ in }            // area, in this view's coordinates
@@ -52,6 +53,8 @@ final class OverlayView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        // The frozen screen, so what you see is what you get even when a pop-up closes underneath.
+        if let snap = snapshot { NSImage(cgImage: snap, size: bounds.size).draw(in: bounds) }
         let dim = NSBezierPath(rect: bounds)
         var clear: NSRect?
         if mode == .window, let h = hover { clear = h.rect.offsetBy(dx: -screenFrame.minX, dy: -screenFrame.minY) }
@@ -135,9 +138,12 @@ final class OverlayView: NSView {
         current = start
         needsDisplay = true
     }
+    /// Space is read from the keyboard itself too: the dimmed screen does not take the keyboard from the app in front.
+    private var spaceHeld: Bool { spaceDown || (mode != .window && start != nil && CGEventSource.keyState(.combinedSessionState, key: 49)) }
+
     override func mouseDragged(with event: NSEvent) {
         let now = convert(event.locationInWindow, from: nil)
-        if spaceDown, let sel = selection, let s = start, let c = current, let last = mouse {
+        if spaceHeld, let sel = selection, let s = start, let c = current, let last = mouse {
             // The frame keeps its size and stays on this screen.
             let moved = CaptureRules.movedFrame(sel, by: CGSize(width: now.x - last.x, height: now.y - last.y), within: bounds)
             let dx = moved.minX - sel.minX, dy = moved.minY - sel.minY
@@ -155,7 +161,7 @@ final class OverlayView: NSView {
             if let w = windowAt(NSEvent.mouseLocation) { onPickWindow(w) } else { onCancel() }
             return
         }
-        if !spaceDown { current = convert(event.locationInWindow, from: nil) }
+        if !spaceHeld { current = convert(event.locationInWindow, from: nil) }
         spaceDown = false
         if let sel = selection, sel.width >= 5, sel.height >= 5 { onPick(sel) } else { onCancel() }
     }
@@ -169,7 +175,8 @@ final class OverlayView: NSView {
     }
 }
 
-final class OverlayWindow: NSWindow {
+/// A panel that never brings Hand Over to the front, so the app in front keeps its open menus and pop-up lists.
+final class OverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
@@ -212,20 +219,24 @@ final class CaptureController {
         guard !busy, !starting else { return }
         guard checkAccess() else { return }
         starting = true
-        NSApp.activate(ignoringOtherApps: true)
+        // Hand Over is NOT brought to the front: that would close the other app's open menu or pop-up list.
+        // A still picture of each screen comes first, before anything is shown; the area is cut from it.
         let screens = NSScreen.screens
-        if AppSettings.aidMagnifier {
-            // A still picture of each screen first, for the magnifier.
-            var snaps: [Int: CGImage] = [:]
-            let group = DispatchGroup()
-            for (i, s) in screens.enumerated() {
-                group.enter()
-                Self.grab(s.frame) { img in snaps[i] = img; group.leave() }
-            }
-            group.notify(queue: .main) { self.showOverlays(mode, snaps) }
-        } else {
-            showOverlays(mode, [:])
+        let pickable = mode == .window ? Self.pickableWindows() : []
+        var snaps: [Int: CGImage] = [:]
+        let group = DispatchGroup()
+        for (i, s) in screens.enumerated() {
+            group.enter()
+            Self.grab(s.frame) { img in snaps[i] = img; group.leave() }
         }
+        group.notify(queue: .main) { self.showOverlays(mode, snaps, pickable) }
+    }
+
+    /// The part of a frozen screen picture under `rect` (Mac screen coordinates), or nil if it is not all on that screen.
+    static func cut(_ snap: CGImage, screenFrame: NSRect, rect: NSRect) -> CGImage? {
+        let r = CaptureRules.pixelRect(of: rect, inScreen: screenFrame, imageWidth: snap.width, imageHeight: snap.height)
+        guard let r else { return nil }
+        return snap.cropping(to: r)
     }
 
     private func checkAccess() -> Bool {
@@ -235,10 +246,9 @@ final class CaptureController {
         return false
     }
 
-    private func showOverlays(_ mode: CaptureMode, _ snaps: [Int: CGImage]) {
+    private func showOverlays(_ mode: CaptureMode, _ snaps: [Int: CGImage], _ pickable: [PickableWindow]) {
         starting = false
         let mouse = NSEvent.mouseLocation
-        let pickable = mode == .window ? Self.pickableWindows() : []
         for (i, screen) in NSScreen.screens.enumerated() {
             let w = Self.makeOverlayWindow(screen.frame)
             let v = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size))
@@ -257,7 +267,13 @@ final class CaptureController {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { h(global) }
                     return
                 }
-                // A moment for the dimming to leave the screen, then the picture.
+                // Cut from the still picture taken when the key was pressed, so a closed pop-up is still in it.
+                if let snap = v.snapshot, let part = Self.cut(snap, screenFrame: v.screenFrame, rect: global) {
+                    if mode != .text { AppSettings.lastArea = global }
+                    if mode == .text { self.onTextCaptured(part, global) } else { self.onCaptured(part, global) }
+                    return
+                }
+                // No still picture: a moment for the dimming to leave the screen, then a fresh picture.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.capture(global, mode: mode) }
             }
             v.onPickWindow = { [weak self] win in
@@ -311,8 +327,12 @@ final class CaptureController {
 
     /// The see-through window that dims one screen.
     static func makeOverlayWindow(_ frame: NSRect) -> OverlayWindow {
-        let w = OverlayWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        let w = OverlayWindow(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         w.setFrame(frame, display: false)
+        w.hidesOnDeactivate = false
+        w.becomesKeyOnlyIfNeeded = false
+        w.isFloatingPanel = true
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         w.level = .screenSaver
         w.isOpaque = false
         w.backgroundColor = .clear

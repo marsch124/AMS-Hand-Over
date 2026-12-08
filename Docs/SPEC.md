@@ -369,3 +369,12 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Problem list: Try again keyed by a UUID per problem, not by file name.
 - `SentCopies.keep` sets the copy's dates to now, so the 7 days count from the copy (test testSentCopyGetsNewDate).
 - Temporary notification picture files are cleaned up.
+
+### Release 0.21.1 (8 Dec 2026), build 24, Mac only: pop-ups stay in the picture
+- His report: pressing a capture key made the open pop-up menu or list of the app in front disappear; ⌘⇧4 keeps it.
+- Cause: `CaptureController.begin` called `NSApp.activate(ignoringOtherApps:)` and made the dimming window key, so the front app lost focus and closed its menus.
+- Fix: `begin` no longer activates the app. It first grabs a still picture of every screen (`grab(screen.frame)`, all screens, always — before only with the magnifier), then shows the dimming. `OverlayView` draws the still under the dimming; a dragged area (area and text mode) is cut from that still with `CaptureRules.pixelRect(of:inScreen:imageWidth:imageHeight:)` (test `testCutFromFrozenScreen`). If no still exists, the old fresh capture runs. The window list for window mode is read before the stills. Window mode still takes the clicked window fresh with ScreenCaptureKit (window alone).
+- `OverlayWindow` is an `NSPanel` with `.nonactivatingPanel`, `hidesOnDeactivate = false`, `canJoinAllSpaces` + `fullScreenAuxiliary`. Esc via the global `EscapeHotKey` as before. Space is also read with `CGEventSource.keyState(.combinedSessionState, key: 49)`, since key events may stay with the front app.
+- `pickHandler` captures (timer, scrolling, recording) and full screen / repeat area are unchanged (fresh pictures).
+- iPhone/iPad not uploaded; their code is unchanged (they show 0.21.1 only from the shared version number at their next upload).
+- QMCore tests 13 (before 12).

@@ -50,6 +50,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.21.1", date: "8 December 2026", sections: [
+            ("Fixed", [
+                "Pop-up menus and lists stay in the picture, as with \u{2318}\u{21E7}4. Before, pressing a capture key brought Hand Over to the front, so the app you were in closed its open pop-up menu or list before you could drag over it. Now the screen is frozen the moment you press the key (area, window and text capture), you drag over that still picture, and the picture is cut from it, so whatever was open is in it, even if it closes meanwhile.",
+                "Hand Over no longer comes to the front while you pick an area; the app you were in keeps the keyboard. Esc still cancels and Space still moves the frame.",
+                "The timer, scrolling and recording captures still take a fresh picture after you pick the area, as before.",
+                "Not tried by hand yet: a real pop-up menu, and Space on a Mac where Hand Over is not in front.",
+            ]),
+        ]),
         Release(version: "0.21", date: "8 December 2026", sections: [
             ("New", [
                 "Hide: a new tool in the marking window, key B, brown, with the eye-with-a-line symbol. Drag over what should not be readable (a name, a number, a face) and it becomes a mosaic of solid blocks. The block size is the shorter side of the picture divided by 60, never under 10 pixels, so it grows with the picture. It has no colour or thickness; the number keys beep there. Select can move it, resize it with its eight handles, duplicate it and remove it, and \u{2318}Z takes it back. Hide is part of everything you make from the picture: Beautify, Copy, Save, Send and Drag, and it shows in Recent pictures. The iPhone and iPad have the same tool.",

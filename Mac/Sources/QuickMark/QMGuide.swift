@@ -37,7 +37,8 @@ struct QMRelease: Identifiable {
 enum QMGuideData {
     static let parts: [QMGuidePart] = [
         QMGuidePart(title: "Capture an area", symbol: "viewfinder", colour: QMPalette.app, picture: "guide-capture", lines: [
-            "Press ⌃ ⌥ Q, or type capture in AMS Launch Mate: the screen dims.",
+            "Press ⌃ ⌥ Q, or type capture in AMS Launch Mate: the screen freezes and dims.",
+            "An open pop-up menu or list stays in the picture, as with ⌘⇧4.",
             "Drag over what you want; its size in pixels shows.",
             "Esc cancels; Repeat last area (⌃ ⌥ R) takes the same spot again.",
             "Hold Space while you drag to move the frame instead of growing it.",
