@@ -57,6 +57,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     if CommandLine.arguments.contains("-qmSelectFirst") { st.select(.select); st.selection = st.marks[1].id }
                 }
             }
+            // -qmDemoHide: one Hide mark (mosaic) over the account number of the invented invoice picture, for the guide picture.
+            if CommandLine.arguments.contains("-qmDemoHide") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                    guard let st = self.quickMark.editor?.state else { return }
+                    st.marks = [Mark(kind: .hide(CGRect(x: 24, y: 167, width: 436, height: 40)), colour: MarkColour.red.ns, width: 4)]
+                }
+            }
             if CommandLine.arguments.contains("-qmKeysOff") { UserDefaults.standard.set(false, forKey: AppSettings.barKeysKey) }
             if CommandLine.arguments.contains("-qmKeysOn") { UserDefaults.standard.set(true, forKey: AppSettings.barKeysKey) }
             if CommandLine.arguments.contains("-qmBeautifyOn") {
