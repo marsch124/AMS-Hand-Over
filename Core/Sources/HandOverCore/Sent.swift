@@ -59,11 +59,11 @@ public final class SentStore: @unchecked Sendable {
     public func save(_ r: SentRecord) {
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
-        try? enc.encode(r).write(to: dir.appendingPathComponent("\(r.id.uuidString).json"), options: .atomic)
+        if let d = try? enc.encode(r) { try? CoordinatedFiles.write(d, to: dir.appendingPathComponent("\(r.id.uuidString).json")) }
     }
 
     public func remove(_ r: SentRecord) {
-        try? fm.removeItem(at: dir.appendingPathComponent("\(r.id.uuidString).json"))
+        CoordinatedFiles.remove(dir.appendingPathComponent("\(r.id.uuidString).json"))
     }
 
     /// Looks for receipts: a waiting file with a receipt is delivered; the receipt is then cleared away.

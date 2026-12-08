@@ -259,4 +259,29 @@ final class Release021Tests: XCTestCase {
         XCTAssertEqual(ArrivalNotice.message(groups: [("Mac", ["Report.pdf"]), ("iPad", [])]), "From your Mac: Report.pdf")
         XCTAssertNil(ArrivalNotice.message(groups: [("Mac", [])]))
     }
+
+    /// 0.22: writes into the shared folder go through coordination (tells iCloud at once); move refuses a taken name.
+    func testCoordinatedFilesAndUploadNote() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("coord-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let a = root.appendingPathComponent("a.txt"), b = root.appendingPathComponent("b.txt")
+        try CoordinatedFiles.write(Data("hi".utf8), to: a)
+        XCTAssertEqual(try String(contentsOf: a, encoding: .utf8), "hi")
+        try CoordinatedFiles.move(a, to: b)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: a.path))
+        try CoordinatedFiles.write(Data("x".utf8), to: a)
+        XCTAssertThrowsError(try CoordinatedFiles.move(a, to: b))
+        CoordinatedFiles.remove(b)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: b.path))
+        XCTAssertFalse(CoordinatedFiles.isUploaded(a))   // not an iCloud file: never reported as in iCloud
+        // Sending leaves no half-written file in the inbox.
+        let t = FolderTransport(root: root.appendingPathComponent("T"), isICloud: false)
+        try t.prepare()
+        let name = try t.put(from: a, name: "a.txt", kind: .file, progress: nil)
+        let left = try FileManager.default.contentsOfDirectory(atPath: t.inbox.path)
+        XCTAssertTrue(left.contains(name))
+        XCTAssertFalse(left.contains { $0.hasPrefix(".partial-") })
+        XCTAssertTrue(UploadNote.line(uploaded: true, target: "Mac").contains("in iCloud now"))
+        XCTAssertTrue(UploadNote.line(uploaded: false, target: "iPad").contains("the iPad"))
+    }
 }

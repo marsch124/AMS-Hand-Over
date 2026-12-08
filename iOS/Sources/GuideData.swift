@@ -59,6 +59,10 @@ enum GuideData {
             GuideLine("One picture: blue Mark marks it first, green Send sends it as it is, to where the To switch above points."),
             GuideLine("Several pictures (2 to 10): Mark each one, one by one with Skip, or Send all."),
             GuideLine("Text and web links sent to the Mac land on its clipboard."),
+            GuideLine("After Send, it says \u{201C}Putting it into iCloud\u{2026}\u{201D} and waits until iCloud has the file (20 seconds at most)."),
+            GuideLine("Green tick \u{201C}Handed over to Mac\u{201D}: it is in iCloud now; the Mac takes it within seconds when it is awake."),
+            GuideLine("If iCloud is slow, the note says so: the file is safe on this iPhone, goes on its own, and shows as Waiting until the Mac has it."),
+            GuideLine("The Share sheet itself can take a few seconds to open; that is the iPhone starting it."),
         ]),
         GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, lines: [
             GuideLine("Settings has a switch \u{201C}Tell me when something arrives\u{201D} (on)."),
@@ -91,7 +95,7 @@ enum GuideData {
         GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
         GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet."),
-        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago."),
+        GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago. In the Share sheet: \u{201C}Handed over to Mac\u{201D}, the file is in iCloud."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
         GuideSign(sample: .words("Mark", Palette.mark), meaning: "Blue button in the Share sheet: mark the picture before it goes to the Mac."),
@@ -109,6 +113,26 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.22", date: "8 December 2026", sections: [
+            ("New", [
+                "Share sheet, \u{201C}Putting it into iCloud\u{2026}\u{201D}: after Send the screen now says so and waits until iCloud really has the file, at most 20 seconds. Then the green tick \u{201C}Handed over to Mac\u{201D} appears with the line \u{201C}It is in iCloud now; the Mac takes it within seconds when it is awake.\u{201D} Before, the tick came at once, before the file had left the iPhone.",
+                "If iCloud takes longer than 20 seconds, the note says: \u{201C}iCloud is slow just now. It is safe on this iPhone and goes on its own; it shows as Waiting in the app until the Mac has it.\u{201D}",
+            ]),
+            ("Changed", [
+                "The green tick screen in the Share sheet now stays 2 seconds; before it stayed 0.9 seconds, too short to read.",
+                "The file is now first copied and checked in a private place outside the iCloud folder, then moved into the iCloud folder in one step, so iCloud never sees a half-written file.",
+                "The same careful way is used for the Send button in the main app, for sends between iPhone and iPad, and for receipts and the Sent list.",
+                "Good to know: the Share sheet itself can take a few seconds to open after you tap Hand Over; that is the iPhone starting it, not Hand Over.",
+                "How it works: the part Share sheet describes the new step and the two tick lines; Signs in this app says the green tick in the Share sheet means the file is in iCloud.",
+                "The Mac app is unchanged in this release; it gets the same fix at its next release.",
+            ]),
+            ("Fixed", [
+                "A picture shared to the Mac could wait 30 minutes or more on the iPhone before it reached the Mac (on 8 December two screenshots landed 28 and 39 minutes late). The cause: the iPhone put files into the iCloud folder without telling iCloud, so iCloud only noticed them the next time it looked round. Now every putting in, moving and removing of a file in the iCloud folder tells iCloud at once.",
+            ]),
+            ("Not tried yet", [
+                "Not tried on a real iPhone yet: the new waiting step and the two tick lines, and whether the Mac now gets pictures within seconds.",
+            ]),
+        ]),
         Release(version: "0.21", date: "8 December 2026", sections: [
             ("New", [
                 "Hide: a new tool in Mark, brown, the last in the row, with an eye-with-a-line symbol. Drag over what should not be readable and it becomes solid blocks of the average colour. The blocks are the shorter side of the picture divided by 60, never under 10 pixels. They look the same in the preview and in the sent picture (also with Beautify and Crop); in the small Share sheet preview they may look a different size. Select can move it, drag its four corners, Duplicate and Delete it; Undo and Redo work. It has no colour or thickness. Old marks still open. The Mac has the same tool.",

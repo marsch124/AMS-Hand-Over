@@ -62,6 +62,9 @@ final class ShareViewController: UIViewController {
     private var sentCount = 0
     private var sendErrors: [String] = []
     private var routeCache: (target: String, transport: FolderTransport, store: SentStore)?
+    private var sentURLs: [URL] = []
+    /// The sends went into iCloud (not a local test folder): only then is there an upload to wait for.
+    private var sentToICloud = false
 
     private func startMark() {
         guard !state.staged.isEmpty else { return }
@@ -135,9 +138,13 @@ final class ShareViewController: UIViewController {
             state.phase = .failed
             return
         }
-        state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target)
-        state.phase = .done
-        Task { try? await Task.sleep(nanoseconds: 900_000_000); finish() }
+        Task {
+            await waitForUpload()
+            state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target)
+            state.phase = .done
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            finish()
+        }
     }
 
     private func confirmBig(total: Int64) async -> Bool {
@@ -167,11 +174,32 @@ final class ShareViewController: UIViewController {
     private func deliver(_ f: Staged) async throws {
         let (transport, store) = try await route()
         let to = ShareRule.recordTo(state.target)
-        _ = try await Task.detached {
+        let record = try await Task.detached {
             try Sender.sendWithRetry(file: f.url, transport: transport, store: store, kind: f.kind, removeSourceAfter: true, to: to) { p in
                 Task { @MainActor in self.state.progress = p }
             }
         }.value
+        sentURLs.append(transport.inbox.appendingPathComponent(record.inboxName))
+        sentToICloud = transport.isICloud
+    }
+
+    /// Waits (at most UploadNote.maxWait) until iCloud has every sent file, so the note can say whether it has left
+    /// this device (0.22). Files outside iCloud (tests) count as done.
+    private func waitForUpload() async {
+        let urls = sentURLs
+        sentURLs = []
+        guard !urls.isEmpty, sentToICloud else { return }
+        state.progress = 0
+        state.phase = .sending
+        state.uploading = true
+        let end = Date().addingTimeInterval(UploadNote.maxWait)
+        var done = false
+        while !done && Date() < end {
+            done = await Task.detached { urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) || CoordinatedFiles.isUploaded($0) } }.value
+            if !done { try? await Task.sleep(nanoseconds: 500_000_000) }
+        }
+        state.uploading = false
+        state.doneSub = UploadNote.line(uploaded: done, target: state.target)
     }
 
     private func send(_ files: [Staged]) async {
@@ -184,9 +212,10 @@ final class ShareViewController: UIViewController {
             catch { if !errors.contains(error.localizedDescription) { errors.append(error.localizedDescription) }; failed.append(f) }
         }
         if errors.isEmpty {
+            await waitForUpload()
             state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target)
             state.phase = .done
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
             finish()
         } else { state.staged = failed; state.message = errors.joined(separator: "\n"); state.phase = .failed }
     }
@@ -266,6 +295,10 @@ final class ShareState: ObservableObject {
     @Published var progress: Double = 0
     @Published var message: String?
     @Published var doneText = "Handed over"
+    /// The line under the tick: in iCloud already, or iCloud is slow (0.22).
+    @Published var doneSub = ""
+    /// The files are written; waiting for iCloud to take them.
+    @Published var uploading = false
     /// Where it goes: "Mac" or the other device ("iPad" on the iPhone, "iPhone" on the iPad).
     @Published var target = "Mac"
     /// Which picture the marking round is on (0-based).
@@ -315,7 +348,7 @@ struct ShareView: View {
             switch state.phase {
             case .reading, .sending:
                 ProgressView()
-                Text(state.phase == .reading ? "Reading what you shared…" : ShareRule.sendingNote(state.target)).font(.headline)
+                Text(state.phase == .reading ? "Reading what you shared…" : state.uploading ? ShareRule.uploadingNote : ShareRule.sendingNote(state.target)).font(.headline)
                 if state.phase == .sending && state.progress > 0 { ProgressView(value: state.progress).tint(Palette.send).frame(maxWidth: 200) }
             case .offer:
                 let many = state.staged.count > 1
@@ -348,7 +381,7 @@ struct ShareView: View {
             case .done:
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(Palette.delivered)
                 Text(state.doneText).font(.headline)
-                Text("It shows as Waiting in the app until \(state.target == "Mac" ? "the Mac" : "the \(state.target)") has it.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(state.doneSub.isEmpty ? UploadNote.line(uploaded: true, target: state.target) : state.doneSub).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 36)).foregroundStyle(Palette.problem)
                 Text(state.message ?? "Something went wrong.").font(.subheadline).multilineTextAlignment(.center)

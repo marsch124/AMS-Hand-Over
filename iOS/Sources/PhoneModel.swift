@@ -228,7 +228,7 @@ final class PhoneModel: ObservableObject {
                     // No receipt, no removal: the sender would wait forever. Leave it, the next round tries again.
                     guard (try? mine.writeReceipt(Receipt(name: e.name, savedAs: name, receivedAt: Date()), for: e.name)) != nil else { try? fm.removeItem(at: dest); continue }
                     mine.removeMeta(for: e.name)
-                    try? fm.removeItem(at: e.url)
+                    CoordinatedFiles.remove(e.url)
                 }
             }
             for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
@@ -508,7 +508,8 @@ final class PhoneModel: ObservableObject {
     }
 
     func remove(_ r: SentRecord) {
-        store?.remove(r)
+        // Off the main thread: a coordinated iCloud removal can wait a moment for iCloud (0.22).
+        if let store { Task.detached { store.remove(r) } }
         records.removeAll { $0.id == r.id }
     }
 }

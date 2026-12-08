@@ -106,7 +106,9 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
 
     private func put(from source: URL, name: String, into dir: URL, isInbox: Bool, kind: ItemKind, progress: (@Sendable (Double) -> Void)?) throws -> String {
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let tmp = dir.appendingPathComponent(".partial-\(UUID().uuidString)")
+        // The copy is made and checked outside the iCloud folder, then moved in by one coordinated move (0.22),
+        // so iCloud never sees a half-written file and is told at once that a new one is there.
+        let tmp = fm.temporaryDirectory.appendingPathComponent(".partial-\(UUID().uuidString)")
         do {
             try copyChunked(source, to: tmp, progress: progress)
         } catch {
@@ -126,13 +128,19 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
             // The flag goes in first, so the Mac never sees the file without it.
             if isInbox {
                 let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
-                try? enc.encode(ItemMeta(kind: kind, createdAt: Date())).write(to: metaURL(final), options: .atomic)
+                if let d = try? enc.encode(ItemMeta(kind: kind, createdAt: Date())) { try? CoordinatedFiles.write(d, to: metaURL(final)) }
             }
             do {
-                try fm.moveItem(at: tmp, to: dir.appendingPathComponent(final))
+                try CoordinatedFiles.move(tmp, to: dir.appendingPathComponent(final))
                 progress?(1)
                 return final
-            } catch { if isInbox { try? fm.removeItem(at: metaURL(final)) }; continue }
+            } catch {
+                if isInbox { CoordinatedFiles.remove(metaURL(final)) }
+                // Only a taken name is worth another try with the next free name; any other failure ends here.
+                let ns = error as NSError
+                if ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteFileExistsError { continue }
+                break
+            }
         }
         try? fm.removeItem(at: tmp)
         throw HandOverError.copyFailed(name)
@@ -165,14 +173,14 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
         return try? dec.decode(ItemMeta.self, from: d)
     }
 
-    public func removeMeta(for inboxName: String) { try? fm.removeItem(at: metaURL(inboxName)) }
+    public func removeMeta(for inboxName: String) { CoordinatedFiles.remove(metaURL(inboxName)) }
 
     // Heartbeat
     private var heartbeatURL: URL { root.appendingPathComponent("heartbeat.json") }
 
     public func writeHeartbeat(_ date: Date) {
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-        try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970]).write(to: heartbeatURL, options: .atomic)
+        if let d = try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970]) { try? CoordinatedFiles.write(d, to: heartbeatURL) }
     }
 
     public func readHeartbeat() -> Date? {
@@ -195,9 +203,9 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
     }
 
     public func removeOutbox(_ entry: InboxEntry) {
-        try? fm.removeItem(at: outbox.appendingPathComponent(entry.name))
-        try? fm.removeItem(at: outbox.appendingPathComponent(".\(entry.name).icloud"))
-        for n in markNames(for: entry.name) { try? fm.removeItem(at: outbox.appendingPathComponent(n)) }
+        CoordinatedFiles.remove(outbox.appendingPathComponent(entry.name))
+        CoordinatedFiles.remove(outbox.appendingPathComponent(".\(entry.name).icloud"))
+        for n in markNames(for: entry.name) { CoordinatedFiles.remove(outbox.appendingPathComponent(n)) }
     }
 
     /// The taken-marks of one outbox file (also their iCloud placeholders), as file names in the outbox.
@@ -209,7 +217,7 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
 
     public func markTaken(_ entry: InboxEntry, size: Int64, device: String) {
         let u = outbox.appendingPathComponent(OutboxShare.markName(for: entry.name, device: device))
-        try? JSONSerialization.data(withJSONObject: ["size": size]).write(to: u, options: .atomic)
+        if let d = try? JSONSerialization.data(withJSONObject: ["size": size]) { try? CoordinatedFiles.write(d, to: u) }
     }
 
     public func takenBy(_ entry: InboxEntry) -> [String: Int64] {
@@ -236,8 +244,9 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
 
     public func writeDevice(id: String, kind: String, date: Date) {
         try? fm.createDirectory(at: devicesDir, withIntermediateDirectories: true)
-        try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970, "kind": kind])
-            .write(to: devicesDir.appendingPathComponent("\(id).json"), options: .atomic)
+        if let d = try? JSONSerialization.data(withJSONObject: ["lastSeen": date.timeIntervalSince1970, "kind": kind]) {
+            try? CoordinatedFiles.write(d, to: devicesDir.appendingPathComponent("\(id).json"))
+        }
     }
 
     /// When a device of this kind ("iPhone", "iPad") last opened Hand Over, if ever.
@@ -282,10 +291,10 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
 
     public func writeReceipt(_ receipt: Receipt, for inboxName: String) throws {
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
-        try enc.encode(receipt).write(to: receiptURL(inboxName), options: .atomic)
+        try CoordinatedFiles.write(enc.encode(receipt), to: receiptURL(inboxName))
     }
 
-    public func removeReceipt(for inboxName: String) { try? fm.removeItem(at: receiptURL(inboxName)) }
+    public func removeReceipt(for inboxName: String) { CoordinatedFiles.remove(receiptURL(inboxName)) }
 }
 
 public enum TransportFactory {

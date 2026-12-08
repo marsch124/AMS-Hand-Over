@@ -50,7 +50,7 @@ public final class Receiver: @unchecked Sendable {
                 if ItemRouting.route(for: kind) == .clipboard, let sink = textSink, let text = TextItem.read(e.url, kind: kind) {
                     // Straight onto the clipboard; the inbox file goes only after that.
                     sink(text)
-                    try? fm.removeItem(at: e.url)
+                    CoordinatedFiles.remove(e.url)
                     try? transport.writeReceipt(Receipt(name: e.name, savedAs: "Clipboard", receivedAt: now()), for: e.name)
                     transport.removeMeta(for: e.name)
                     result.received.append(Received(name: e.name, url: nil, kind: kind, text: text))

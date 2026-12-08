@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (0.21, build 23)
+# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.21.x)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -384,3 +384,15 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - iPhone/iPad not uploaded; their code is unchanged (they show 0.21.1 only from the shared version number at their next upload).
 - Reviewer points fixed: the cursor is set by hand in mouseMoved/mouseDown (cursor rects work only for the active app); the still is drawn only in the dirty rect from a cached NSImage.
 - QMCore tests 13 (before 12).
+
+### Release 0.22 (8 Dec 2026), iPhone/iPad build 26: files reach iCloud at once, "Putting it into iCloud..."
+- iPhone and iPad only; the Mac app is unchanged (it gets the shared Core fix at its next release).
+- Fixed: a picture shared to the Mac could wait 30 minutes or more on the iPhone (seen 8 Dec: two screenshots landed 28 and 39 minutes late). Cause: the iPhone wrote files into the iCloud folder with plain file calls, so iCloud noticed them only on its next look round. Now every write, move and removal in the iCloud folder is coordinated, which tells iCloud at once.
+- New Core file `CoordinatedFiles.swift` (uses NSFileCoordinator): `write` (coordinated write of data/file into the iCloud folder), `move` (coordinated move into place), `remove` (coordinated removal), `isUploaded` (true when the file's iCloud upload has finished; used to wait).
+- The copy is made and checked (size, readable) outside the iCloud folder first, in a temp folder; then moved into the iCloud folder in one coordinated step. iCloud never sees a half-written file. Before: the file was written straight into the iCloud folder.
+- The same code serves the main app's Send button, iPhone to iPad sends, receipts and the Sent list, so all of them gain the fix.
+- Share sheet: after Send the screen shows "Putting it into iCloud..." and waits until `isUploaded` is true, at most `UploadNote.maxWait` = 20 seconds. `UploadNote.line` gives the text: uploaded in time: "It is in iCloud now; the Mac takes it within seconds when it is awake." (under the green tick "Handed over to Mac"); not in time: "iCloud is slow just now. It is safe on this iPhone and goes on its own; it shows as Waiting in the app until the Mac has it." Rule `ShareRule.uploadingNote` decides which note shows while waiting and after.
+- The green tick screen stays 2 seconds (before 0.9).
+- Known: the Share sheet itself can take a few seconds to open after tapping Hand Over (iOS starting the extension); not changed.
+- Guide: How it works part "Share sheet" has four new lines (waiting step, the two tick lines, slow opening); Signs in this app: the green tick also means "in iCloud / handed over" in the Share sheet; What's new 0.22 (New, Changed, Fixed, Not tried yet).
+- Not tried on a real iPhone: the waiting step, both tick lines, and the speed to the Mac.
