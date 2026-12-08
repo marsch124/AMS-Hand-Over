@@ -32,7 +32,7 @@ enum QMPalette {
     static let cropNS = nsDynamic(day: (0.30, 0.30, 0.60), night: (0.62, 0.62, 0.95))
     static let crop = dynamic(day: (0.30, 0.30, 0.60), night: (0.62, 0.62, 0.95))
     /// The Hide tool: brown (never teal).
-    static let hide = dynamic(day: (0.55, 0.36, 0.16), night: (0.82, 0.62, 0.40))
+    static let hide = dynamic(day: (0.59, 0.39, 0.24), night: (0.78, 0.59, 0.41))   // same as the iPhone's Palette.brown
     static let undo = dynamic(day: (0.55, 0.25, 0.85), night: (0.78, 0.50, 1.0))
 
     /// The heading colour of each Settings page.
