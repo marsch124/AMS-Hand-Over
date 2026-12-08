@@ -6,6 +6,7 @@ enum GuideData {
             GuideLine("Tap Send, which says where it goes (Mac, iPad or iPhone), then pick Photos and Videos or Files; pick as many as you like."),
             GuideLine("Photos go as the original. Over 100 MB the app asks first."),
             GuideLine("A bar shows how far a big file is; a failure is tried again quietly 3 times."),
+            GuideLine("If it still fails, a red line with Try again stays until it is sent or you tap Dismiss."),
         ]),
         GuidePart(title: "iPad", symbol: "ipad", colour: Palette.guide, lines: [
             GuideLine("On a wide iPad screen the main screen has two columns: Send, Last screenshots and Sent on the left, From your Mac on the right."),
@@ -15,12 +16,18 @@ enum GuideData {
         GuidePart(title: "iPhone and iPad", symbol: "ipad.and.iphone", colour: Palette.send, lines: [
             GuideLine("Above Send, pick To: Mac, or your other device (iPad on the iPhone, iPhone on the iPad)."),
             GuideLine("It arrives in From your iPhone or From your iPad when Hand Over is opened there."),
-            GuideLine("The Share sheet in other apps still goes to the Mac."),
+            GuideLine("The Share sheet has the same To switch; with no screen it uses your last choice."),
         ]),
         GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, lines: [
-            GuideLine("Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop."),
+            GuideLine("Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop, Hide."),
             GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
             GuideLine("Undo, or shake the phone. The bottom button (Send to Mac, iPad or iPhone) sends it in one tap."),
+            GuideLine("With a keyboard on the iPad, V A R L P T N C B pick the tools and \u{2318}Return sends; small grey letters show the keys."),
+        ]),
+        GuidePart(title: "Hide what is private", symbol: "eye.slash", colour: Palette.brown, lines: [
+            GuideLine("Hide (brown, last tool): drag over a name, a number or a face."),
+            GuideLine("It becomes solid blocks that cannot be read, in the preview and in the sent picture."),
+            GuideLine("Select moves it, drags its corners, duplicates or removes it; the Share sheet preview may show the blocks in a different size."),
         ]),
         GuidePart(title: "Select and change", symbol: "cursorarrow", colour: Palette.guide, lines: [
             GuideLine("Select (first tool): tap any mark; drag to move, drag its handles to change it."),
@@ -49,8 +56,14 @@ enum GuideData {
         ]),
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
             GuideLine("In any app, tap Share and choose Hand Over."),
-            GuideLine("One picture: blue Mark marks it first, green Send sends it as it is."),
-            GuideLine("Text and web links land on the Mac clipboard; the Share sheet always sends to the Mac."),
+            GuideLine("One picture: blue Mark marks it first, green Send sends it as it is, to where the To switch above points."),
+            GuideLine("Several pictures (2 to 10): Mark each one, one by one with Skip, or Send all."),
+            GuideLine("Text and web links sent to the Mac land on its clipboard."),
+        ]),
+        GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, lines: [
+            GuideLine("Settings has a switch \u{201C}Tell me when something arrives\u{201D} (on)."),
+            GuideLine("The iPhone looks now and then, often within the hour; a notice says \u{201C}From your Mac: Report.pdf\u{201D}. Open Hand Over to get things at once."),
+            GuideLine("If notifications are off for Hand Over in the iPhone\u{2019}s Settings, an amber line says so and opens them."),
         ]),
         GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, lines: [
             GuideLine("The Mac tells the phone every minute that it is there; an iPad or iPhone counts as seen while Hand Over is open on it."),
@@ -58,10 +71,10 @@ enum GuideData {
             GuideLine("If it is away, files wait safely in iCloud until it is back or opened."),
         ]),
         GuidePart(title: "Sent list", symbol: "clock", colour: Palette.waiting, lines: [
-            GuideLine("Every file you send shows in the Sent list for 30 days."),
-            GuideLine("Waiting: it is on its way and the other device has not taken it yet."),
-            GuideLine("Delivered: the other device has it, and the list says what it is called there."),
+            GuideLine("Every file you send shows in the Sent list for 30 days, with a small picture or symbol first."),
+            GuideLine("Waiting (clock): on its way. Delivered (green tick): the other device has it, and the list says what it is called there."),
             GuideLine("Each item says From iPhone or iPad, To Mac, iPad or iPhone, with small symbols."),
+            GuideLine("Send again sends it once more to where it first went, for 7 days after it was sent."),
         ]),
         GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
             GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
@@ -88,9 +101,33 @@ enum GuideData {
         GuideSign(sample: .symbol("doc", Palette.folder), meaning: "Purple page: a file from your Mac."),
         GuideSign(sample: .words("To  Mac | iPad", Palette.send), meaning: "Above Send: where the next file goes; tap the other part to change it."),
         GuideSign(sample: .symbol("iphone", .secondary), meaning: "Small iPhone or iPad symbol in the Sent list: the device that sent it; the small Mac symbol: where it went."),
+        GuideSign(sample: .symbol("eye.slash", Palette.brown), meaning: "Brown Hide tool in Mark: drag over what should not be readable; it becomes blocks."),
+        GuideSign(sample: .words("To  Mac | iPad", Palette.mark), meaning: "Blue switch at the top of the Share sheet: where this share goes; tap the other part to change it."),
+        GuideSign(sample: .symbol("arrow.clockwise", Palette.send), meaning: "Green Send again in the Sent list, and Try again in the red Problem box: send it once more."),
+        GuideSign(sample: .symbol("keyboard", .secondary), meaning: "Small grey letter on a tool button (iPad with a keyboard): the key that picks that tool."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.waiting), meaning: "Amber triangle in Settings: notifications are off for Hand Over, so nothing tells you when something arrives; tap to open the iPhone\u{2019}s Settings."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.21", date: "8 December 2026", sections: [
+            ("New", [
+                "Hide: a new tool in Mark, brown, the last in the row, with an eye-with-a-line symbol. Drag over what should not be readable and it becomes solid blocks of the average colour. The blocks are the shorter side of the picture divided by 60, never under 10 pixels. They look the same in the preview and in the sent picture (also with Beautify and Crop); in the small Share sheet preview they may look a different size. Select can move it, drag its four corners, Duplicate and Delete it; Undo and Redo work. It has no colour or thickness. Old marks still open. The Mac has the same tool.",
+                "Keyboard on the iPad (or an iPhone with a keyboard): V A R L P T N C B pick the tools, \u{2318}Z undoes, \u{21E7}\u{2318}Z redoes, \u{2318}Return sends, Esc lets go of the selected mark or goes back to Select, Delete removes the mark. A small grey letter shows on each tool button while a keyboard is connected. They are off while a text box or the Messages sheet is open. Before, there were no keys in Mark.",
+                "Share sheet, the \u{201C}To\u{201D} switch: the offer screen has the same two-part switch as the main screen, Mac and iPad on the iPhone, Mac and iPhone on the iPad, above the buttons. The Send button says \u{201C}Send to Mac\u{201D}, \u{201C}Send to iPad\u{201D} or \u{201C}Send to iPhone\u{201D}, and so does Send on the Mark screen. The note says \u{201C}Sending to iPad\u{2026}\u{201D}, then \u{201C}Handed over to iPad\u{201D}, and a line tells that it shows as Waiting in the app until the iPad has it. A share with no screen (text, a link, several files) uses your last choice. The Sent list says \u{201C}To iPad\u{201D}. Before, the Share sheet always sent to the Mac.",
+                "Several pictures in the Share sheet: with 2 to 10 pictures the title is \u{201C}Send these 3 pictures\u{201D} with two buttons, a blue \u{201C}Mark each one\u{201D} and a green \u{201C}Send all\u{201D}. Marking goes one by one: a thin bar above shows \u{201C}Picture 1 of 3\u{201D} in blue, with Skip on the right. Send sends that picture in the background and opens the next; Skip leaves it unsent; Cancel stops (if nothing was sent yet you go back to the offer screen). The last note says \u{201C}Handed over 2 of 3 to Mac\u{201D}; if every picture was skipped the sheet closes. Before, several pictures went at once with no choice.",
+                "Sent list, small pictures: each row starts with a small 44 by 44 picture of what you sent (tap for a big look), or a symbol for a photo, text, link or file. The green tick or orange clock now sits in the status line under the name.",
+                "Send again: a green button under a sent item sends it once more to where it first went. It shows only while the app still has a copy, kept 7 days (up to 100 MB; the iPhone may remove it sooner), and only for what this device sent.",
+                "Try again: in the red Problem box each line now reads \u{201C}name: reason\u{201D} with a \u{201C}Try again\u{201D} button beside it. The file is kept until it is sent or you tap Dismiss. Before, a failed file had no button to try again.",
+                "Tell me when something arrives: Settings has a new first section with a switch (on). The iPhone looks for new things in the background at least 15 minutes apart, often within the hour, sometimes later, and sends one notice, for example \u{201C}From your Mac: Report.pdf\u{201D}, \u{201C}From your Mac: 2 new things\u{201D} or \u{201C}From your Mac and iPad: 3 new things\u{201D}, with \u{201C}Open Hand Over to get it.\u{201D}. The same thing never gets a second notice. Hand Over asks for permission the first time you open it after the update. If notifications are off for Hand Over in the iPhone\u{2019}s Settings, an amber line says so, with a button that opens them. Before, nothing told you.",
+            ]),
+            ("Changed", [
+                "Mark: the tool row now has nine tools and does not scroll sideways: the spacing is 2, the symbols 18 points and the titles shrink to 70 %. It may look tight on a small iPhone.",
+                "The Share sheet title for one picture is now \u{201C}Send this picture\u{201D}; before it said \u{201C}Send this picture to your Mac\u{201D}. The buttons are Mark and Send to <where>.",
+                "How it works has the new parts \u{201C}Hide what is private\u{201D} and \u{201C}Tell me when something arrives\u{201D}, and the parts Send, iPhone and iPad, Mark, Share sheet and Sent list are updated. Signs in this app has the new marks.",
+                "The iPhone and iPad jump from 0.15 to 0.21: 0.16 to 0.20 were for the Mac only. The Mac app is 0.21 (23) too.",
+                "Not tried on a real iPhone yet: the notices in the background, the Share sheet with several pictures, and the Hide blocks next to a Share sheet preview.",
+            ]),
+        ]),
         Release(version: "0.15", date: "7 December 2026", sections: [
             ("New", [
                 "Above the Send button there is now a choice \"To\" with two parts, Mac and iPad on the iPhone, Mac and iPhone on the iPad, each with a small symbol and a word; before, everything went to the Mac only.",

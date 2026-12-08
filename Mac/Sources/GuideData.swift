@@ -6,25 +6,30 @@ enum GuideData {
             GuideLine("The app sits in the menu bar and watches the iCloud Drive inbox."),
             GuideLine("A file is taken only when it has fully arrived; the inbox copy is removed at once."),
             GuideLine("A quiet sound and a notice tell you it arrived; nothing ever opens by itself."),
+            GuideLine("The notice for a picture has Mark, Copy and Show in Finder; other files have Copy and Show in Finder."),
         ]),
         GuidePart(title: "Day folders", symbol: "folder", colour: Palette.folder, lines: [
             GuideLine("Files go into Downloads/Hand Over/2026-12-05, one folder per day."),
             GuideLine("Screenshots are renamed \"Screenshot 2026-12-05 20.15.30.png\"; other files keep their name."),
             GuideLine("Same name twice? \" 2\", \" 3\" is added. Nothing is overwritten."),
+            GuideLine("In Settings you can move day folders older than 30 days to the Bin; it is off until you switch it on."),
         ]),
         GuidePart(title: "Text and links", symbol: "doc.on.clipboard", colour: Palette.news, lines: [
             GuideLine("Text or a link sent from the iPhone goes straight onto the Mac clipboard."),
             GuideLine("A notice says \"Copied to the clipboard\"; paste it anywhere."),
             GuideLine("The menu keeps the last five; click a text to copy it again."),
+            GuideLine("A picture that arrives goes on the clipboard too, so you can paste it at once; Settings, General switches it off."),
         ]),
         GuidePart(title: "Send to iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.waiting, lines: [
             GuideLine("Drop files on the menu bar icon, or choose Send to iPhone in the menu."),
             GuideLine("In the Quick Mark editor, Send to iPhone carries the marked picture the same way."),
             GuideLine("They wait in iCloud; the iPhone app lists them to open or share."),
+            GuideLine("Send clipboard to iPhone, under it in the menu, sends what you copied last: files, else a picture, else text."),
         ]),
         GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
             GuideLine("The menu shows the last five items; click one to find it in Finder."),
             GuideLine("Every minute the Mac tells the phone it is there (\"Mac reachable?\")."),
+            GuideLine("Grey lines above Send to iPhone say when the iPhone and iPad were last seen: a green tick if just now, a clock if not."),
             GuideLine("Settings and Quit AMS Hand Over are at the end of the menu."),
         ]),
     ]
@@ -39,9 +44,36 @@ enum GuideData {
         GuideSign(sample: .symbol("ipad.and.iphone", Palette.waiting), meaning: "iPhone and iPad symbol on the Start page: you do this step on the iPhone or iPad."),
         GuideSign(sample: .symbol("desktopcomputer", Palette.guide), meaning: "Mac symbol on the Start page: you do this step on the Mac."),
         GuideSign(sample: .words("Show in Finder", Palette.folder), meaning: "Button on the notice: opens the received file in Finder."),
+        GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Clock in the menu, beside \u{201C}iPhone last seen\u{201D} or \u{201C}iPad last seen\u{201D}: that device was seen more than two and a half minutes ago. The green tick circle next to it means it was seen within that time. A device never seen has no line."),
+        GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.waiting), meaning: "Amber triangle on a menu line or in Settings, Keys: a capture key is taken by another app and does nothing until you change it. Amber always means something needs your attention; red means something went wrong."),
+        GuideSign(sample: .symbol("arrow.up.doc.on.clipboard", Palette.waiting), meaning: "Send clipboard to iPhone in the menu: sends what you copied last. Greyed when the clipboard is empty."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.21", date: "8 December 2026", sections: [
+            ("New", [
+                "Hide: a new tool in the marking window, key B, brown, with the eye-with-a-line symbol. Drag over what should not be readable (a name, a number, a face) and it becomes a mosaic of solid blocks. The block size is the shorter side of the picture divided by 60, never under 10 pixels, so it grows with the picture. It has no colour or thickness; the number keys beep there. Select can move it, resize it with its eight handles, duplicate it and remove it, and \u{2318}Z takes it back. Hide is part of everything you make from the picture: Beautify, Copy, Save, Send and Drag, and it shows in Recent pictures. The iPhone and iPad have the same tool.",
+                "Pin: a new button in the bottom row, \u{2318}P, in front of Settings. It keeps the finished picture floating above all windows, on every desktop, bottom-right, at most 40 % of the screen; several pins step aside so none hides another. Drag a pin to move it; drag its lower-right corner to make it bigger or smaller (the shape stays); rest the pointer on it for a Close button; right-click for Copy, Close or Close all pins. The marking window stays open and shows a small \u{201C}Pinned\u{201D} note, and the picture is also kept in Recent pictures. A switch for the button is in Settings, Quick Mark, The marking bar.",
+                "Change a text: double-click a text mark (with Select or Text) and the same box opens again with the old words. \u{2318}Return or a click outside finishes, Esc leaves it as it was, emptied removes the mark, and one \u{2318}Z takes the whole change back. Before, a text could not be changed after it was placed.",
+                "Choose the tools: Settings, Quick Mark, The marking bar has a new part, \u{201C}Tools in the top row\u{201D}, with one switch each for Pan, Zoom, Arrow, Rectangle, Line, Pen, Text, Counter, Crop and Hide (all on). A tool you switch off disappears from the bar but its key still works. Select, Copy and Close always show.",
+                "Text capture also reads QR codes: a block \u{201C}QR code\u{201D} shows the full content (you can select it), with Copy and, only for a web link, a full-colour Open link button. If there are words and a QR code, both show, the words first, and the words go on the clipboard. If there is only a QR code, its content goes on the clipboard and the line says \u{201C}QR code copied to the clipboard\u{201D}. Before, only words were read.",
+                "After you stop a recording, a small panel \u{201C}Recording saved\u{201D} shows the file name and four buttons: Show in Finder, Send to iPhone, Copy and Close (Esc). A green \u{201C}Sent to iPhone\u{201D} or a red \u{201C}Could not send\u{201D} tells how it went. Before, Finder opened by itself when a recording ended.",
+                "Capture keys that another app already uses are shown: in Settings, Keys an amber triangle appears under the key with \u{201C}Another app uses \u{2303} \u{2325} F already. This key does nothing until you change it here or in the other app.\u{201D}, and the menu gets an amber line at the top, \u{201C}A capture key is taken by another app \u{2014} open Keys\u{2026}\u{201D}, which opens the Keys page. It is checked when the app starts and when you change a key or go back to the standard keys. Before, a taken key simply did nothing and nothing said why.",
+                "Move the frame: hold Space while you drag over an area or over text and the frame moves instead of growing. The hints say so: \u{201C}Drag over the area to mark. Space moves the frame. Esc cancels.\u{201D}",
+                "Put an arriving picture on the clipboard: Settings, General has a new switch (on), under \u{201C}Quiet sound when something arrives\u{201D}. A picture sent from the iPhone or iPad is then also on the clipboard, ready to paste into Notes, Mail or Finder. If text and a picture arrive together, the picture is the one on the clipboard. Before, only text went there.",
+                "Move old day folders to the Bin: Settings, General has a new switch, off from the start. When it is on, day folders older than 30 days in your Hand Over folder (only folders named like 2026-12-05) go to the Bin, not deleted for good. It runs when the app starts, every 24 hours and right after you press Save with the switch on. A folder exactly 30 days old stays; 31 days goes.",
+                "Send clipboard to iPhone: a new line in the menu, under Send to iPhone\u{2026}. It sends what you last copied: files first, else a picture (named like \u{201C}Screenshot 2026-12-08 14.05.30.png\u{201D}), else text (named \u{201C}Text 2026-12-08 14.05.30.txt\u{201D}). When nothing is copied the line is grey and says \u{201C}(clipboard is empty)\u{201D}.",
+                "Last seen in the menu: two grey lines above Send to iPhone\u{2026}, for example \u{201C}iPhone last seen 2 min ago\u{201D} and \u{201C}iPad last seen just now\u{201D}, with a green tick circle when the device was seen within the last 150 seconds and a clock when it was longer ago. A device that has never been seen has no line.",
+                "The notice for an arrived picture now shows a small picture and has the buttons Mark (opens it in the marking window), Copy and Show in Finder. Other files have Copy and Show in Finder; text has no button. Before, there was only Show in Finder.",
+            ]),
+            ("Changed", [
+                "The marking bar is a little wider because of the new buttons: 892 points with the grey keys (before 800) and 793 without (before 710). These are worked out by the app now and not counted by hand, so the bar always fits what is switched on.",
+                "The hint of Select is longer: \u{201C}Click a mark; drag moves it, Delete removes it, double-click a text to change it.\u{201D} (before: without the last part).",
+                "How it works has the new parts \u{201C}Hide what is private\u{201D} and \u{201C}Pin a picture\u{201D}, and the parts for capture, text, recording, keys and the menu are updated. Signs in this app has the new marks.",
+                "The Mac app and the iPhone and iPad are both 0.21 (23) now; 0.16 to 0.20 were for the Mac only.",
+                "Not tried by hand yet: pasting an arrived picture, Send clipboard with text, picture and file, the menu lines, the notice buttons and the Bin cleaning of an old folder.",
+            ]),
+        ]),
         Release(version: "0.20", date: "8 December 2026", sections: [
             ("New", [
                 "Number keys: in the marking window, 1 to 6 pick the colour (1 red, 2 orange, 3 yellow, 4 green, 5 blue, 6 black) and 7, 8, 9 pick thin, medium, thick. They change the tool you are using, or the selected mark. A tool without a colour or thickness beeps. The colour and thickness lists show each choice\u{2019}s number. Before, you had to press the dot or the line symbol and choose.",

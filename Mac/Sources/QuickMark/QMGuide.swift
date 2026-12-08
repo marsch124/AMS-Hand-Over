@@ -40,6 +40,7 @@ enum QMGuideData {
             "Press ⌃ ⌥ Q, or type capture in AMS Launch Mate: the screen dims.",
             "Drag over what you want; its size in pixels shows.",
             "Esc cancels; Repeat last area (⌃ ⌥ R) takes the same spot again.",
+            "Hold Space while you drag to move the frame instead of growing it.",
         ]),
         QMGuidePart(title: "Window or whole screen", symbol: "macwindow", colour: QMPalette.guide, picture: "guide-window", lines: [
             "Press ⌃ ⌥ W and click a window: it is taken whole.",
@@ -48,13 +49,20 @@ enum QMGuideData {
             "Open picture… in the menu (or drop one on the icon) marks a picture you have.",
         ]),
         QMGuidePart(title: "Mark it", symbol: "pencil.tip.crop.circle", colour: QMPalette.arrow, picture: "guide-mark", lines: [
-            "Tools are symbols with their key beside them (V H Z A R L P T N C); rest the pointer on one to read what it does.",
+            "Tools are symbols with their key beside them (V H Z A R L P T N C B); rest the pointer on one to read what it does.",
             "Each tool has its own colour dot, thickness symbol and options; keys 1 to 6 pick the colour and 7 8 9 the thickness.",
             "After one mark the tool stays; Esc goes back to Select.",
+            "Settings, Quick Mark, The marking bar chooses which tools show; a tool you switch off still works with its key.",
+        ]),
+        QMGuidePart(title: "Hide what is private", symbol: "eye.slash", colour: QMPalette.hide, picture: "guide-hide", lines: [
+            "Hide (B, brown): drag over a name, a number or a face.",
+            "It turns into a mosaic of solid blocks that cannot be read.",
+            "Select moves, resizes, duplicates or removes it; it is in every copy, save and send.",
         ]),
         QMGuidePart(title: "Select, move, crop", symbol: "cursorarrow", colour: QMPalette.crop, picture: "guide-select", lines: [
             "Select (Esc or V): click a mark, drag to move, handles resize and turn it.",
             "Delete removes the mark; a colour in the bar changes it.",
+            "Double-click a text to change its words; \u{2318}Return finishes, Esc leaves it.",
             "Crop (C), or drag the picture's edges inward; ⌘Z undoes, ⇧⌘Z redoes.",
         ]),
         QMGuidePart(title: "Zoom and pan", symbol: "plus.magnifyingglass", colour: QMPalette.news, picture: "guide-zoom", lines: [
@@ -76,6 +84,7 @@ enum QMGuideData {
             "Timer capture (menu): area or full screen after 3 or 5 seconds.",
             "Scrolling capture: drag an area, scroll slowly, press Done for one tall picture.",
             "Record an area: a video until Stop; it lands in Movies, Hand Over.",
+            "Then a small panel offers Show in Finder, Send to iPhone and Copy; Finder no longer opens by itself.",
         ]),
         QMGuidePart(title: "Beautify, history, sending", symbol: "sparkles", colour: QMPalette.app, picture: "guide-send-more", lines: [
             "Switch on Beautify (sparkles): background, rounded corners and a soft shadow round the picture.",
@@ -86,16 +95,19 @@ enum QMGuideData {
             "Press ⌃ ⌥ Ö and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
             "Translate turns them into English (or Swedish); Esc closes the box.",
+            "A QR code in the area is read too: its content shows with Copy, and Open link for a web address.",
         ]),
         QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
             "The green symbol beside the cross copies (Return or ⌘C); the window stays open.",
             "Rest the pointer on any symbol to read its name, key and what it does.",
             "Drag the dotted handle to move the bar; Settings, Quick Mark chooses which buttons show.",
+            "Pin (\u{2318}P) keeps the finished picture floating above all windows; drag it, resize it, right-click to close.",
         ]),
         QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
             "Settings, Keys: five keys that work in every app; ⌘, or the gear opens Settings from the marking window.",
             "Click a box and press the new keys; ⌃, ⌥ or ⌘ must be in them.",
             "A key that another one already uses is refused with a note.",
+            "An amber triangle under a key means another app uses it already, so it does nothing until you change it.",
         ]),
     ]
 
@@ -124,6 +136,10 @@ enum QMGuideData {
         QMGuideSign(sample: .symbol("checkmark.circle", QMPalette.ok), meaning: "Green tick: allowed, or text copied."),
         QMGuideSign(sample: .symbol("command", Color.secondary), meaning: "Small grey letters beside a symbol: its key (⌘ = Command, ⇧ = Shift)."),
         QMGuideSign(sample: .symbol("exclamationmark.triangle", QMPalette.amber), meaning: "Orange triangle or note: not allowed yet, or something to fix (for example a key already in use)."),
+        QMGuideSign(sample: .symbol("exclamationmark.triangle.fill", QMPalette.amber), meaning: "Amber triangle in Settings, Keys and in the menu: another app uses this capture key already, so it does nothing until you change it."),
+        QMGuideSign(sample: .symbol("eye.slash", QMPalette.hide), meaning: "Brown eye with a line: the Hide tool; what you drag over becomes a mosaic that cannot be read."),
+        QMGuideSign(sample: .symbol("pin", Color.secondary), meaning: "Pin: keeps the finished picture floating above all windows; \u{201C}Pinned\u{201D} shows when it is done."),
+        QMGuideSign(sample: .symbol("qrcode", QMPalette.guide), meaning: "QR code block in the text box: the content of a QR code found in the area."),
     ]
 
     /// Newest first. A new version goes at the top.
