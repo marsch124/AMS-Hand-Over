@@ -50,6 +50,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.23.1", date: "8 December 2026", sections: [
+            ("Fixed", [
+                "The colour list and the thickness list in the marking bar showed empty rows (only a tick, or one colour patch). Now each is a plain Mac list: every row shows its colour dot or line, its name (Red, Orange \u{2026} or Thin, Medium, Thick), its number key on the right, and a tick on the one in use.",
+                "The colour dot and the thickness line in the bar now have a small arrow beside them, so you can see they open a list.",
+            ]),
+        ]),
         Release(version: "0.23", date: "8 December 2026", sections: [
             ("Changed", [
                 "Shift while drawing an arrow or a line now keeps it straight in 5\u{00B0} steps. Before, Shift jumped in 45\u{00B0} steps (flat, upright or diagonal only). Now you get 72 directions round the circle instead of 8.",

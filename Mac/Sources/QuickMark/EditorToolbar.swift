@@ -143,34 +143,41 @@ struct ToolbarView: View {
     }
 
     /// The colour of the next mark (or of the selected one): one dot; a press lists the six colours.
+    /// An AppKit menu, not a SwiftUI Menu: in this floating bar the SwiftUI list drew blank rows (his report, 8 Dec 2026).
     private var colourMenu: some View {
         let chosen = state.chosenColour(for: state.barTool)
         let now = MarkColour.allCases.first { $0.ns == chosen }
-        return Menu {
-            Picker("Colour", selection: Binding<MarkColour?>(get: { now }, set: { if let c = $0 { state.setColour(c) } })) {
-                ForEach(MarkColour.allCases) { c in
-                    Label { Text("\(c.name)   \((MarkColour.allCases.firstIndex(of: c) ?? 0) + 1)") } icon: { Image(nsImage: Self.dot(c.ns)) }.tag(Optional(c))
-                }
-            }
-            .pickerStyle(.inline).labelsHidden()
-        } label: { Image(nsImage: Self.dot(chosen ?? NSColor.gray, size: 15)) }
-        .menuStyle(.borderlessButton).fixedSize()
+        return Button {
+            BarMenu.pop(MarkColour.allCases.enumerated().map { i, c in
+                BarMenu.Entry(title: c.name, key: "\(i + 1)", image: Self.dot(c.ns, size: 14), on: c == now) { state.setColour(c) }
+            })
+        } label: {
+            HStack(spacing: 2) {
+                Image(nsImage: Self.dot(chosen ?? NSColor.gray, size: 15))
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
+            }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).fixedSize()
         .hoverTip("Colour: \(now?.name ?? "mixed")", key: "1 \u{2013} 6", "Press to choose another of the six colours, or press a number key.", id: "colour")
+        .accessibilityLabel("Colour").accessibilityValue(now?.name ?? "mixed")
         .accessibilityIdentifier("colour-menu")
     }
 
     /// The thickness of the next mark (or of the selected one): one line symbol; a press lists the three.
     private var thicknessMenu: some View {
-        Menu {
-            Picker("Thickness", selection: Binding(get: { state.shownThickness }, set: { state.setThickness($0) })) {
-                ForEach(Thickness.allCases, id: \.self) { t in
-                    Label { Text("\(t.rawValue.capitalized)   \((Thickness.allCases.firstIndex(of: t) ?? 0) + 7)") } icon: { Image(nsImage: Self.lineImage(t)) }.tag(t)
-                }
-            }
-            .pickerStyle(.inline).labelsHidden()
-        } label: { Image(nsImage: Self.lineImage(state.shownThickness)) }
-        .menuStyle(.borderlessButton).fixedSize()
+        Button {
+            BarMenu.pop(Thickness.allCases.enumerated().map { i, t in
+                BarMenu.Entry(title: t.rawValue.capitalized, key: "\(i + 7)", image: Self.lineImage(t), on: t == state.shownThickness) { state.setThickness(t) }
+            })
+        } label: {
+            HStack(spacing: 2) {
+                Image(nsImage: Self.lineImage(state.shownThickness))
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
+            }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).fixedSize()
         .hoverTip("Thickness: \(state.shownThickness.rawValue.capitalized)", key: "7  8  9", "Press to choose Thin, Medium or Thick, or press 7, 8 or 9.", id: "thickness")
+        .accessibilityLabel("Thickness").accessibilityValue(state.shownThickness.rawValue.capitalized)
         .accessibilityIdentifier("thickness")
     }
 
@@ -399,5 +406,30 @@ struct ToolbarView: View {
         .background(RoundedRectangle(cornerRadius: 9).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.15), lineWidth: 1))
         .fixedSize()
+    }
+}
+
+/// A plain Mac menu that pops up under the pointer: each row has a picture, its name, its key and a tick on the chosen one.
+enum BarMenu {
+    struct Entry { let title: String; let key: String; let image: NSImage; let on: Bool; let run: () -> Void }
+    private final class Target: NSObject {
+        let run: () -> Void
+        init(_ run: @escaping () -> Void) { self.run = run }
+        @objc func go() { run() }
+    }
+    static func pop(_ entries: [Entry]) {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for e in entries {
+            let t = Target(e.run)
+            let item = NSMenuItem(title: e.title, action: #selector(Target.go), keyEquivalent: e.key)
+            item.keyEquivalentModifierMask = []
+            item.target = t
+            item.representedObject = t   // keeps the target alive while the menu is open
+            item.image = e.image
+            item.state = e.on ? .on : .off
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 }
