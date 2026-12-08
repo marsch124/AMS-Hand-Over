@@ -377,4 +377,5 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - `OverlayWindow` is an `NSPanel` with `.nonactivatingPanel`, `hidesOnDeactivate = false`, `canJoinAllSpaces` + `fullScreenAuxiliary`. Esc via the global `EscapeHotKey` as before. Space is also read with `CGEventSource.keyState(.combinedSessionState, key: 49)`, since key events may stay with the front app.
 - `pickHandler` captures (timer, scrolling, recording) and full screen / repeat area are unchanged (fresh pictures).
 - iPhone/iPad not uploaded; their code is unchanged (they show 0.21.1 only from the shared version number at their next upload).
+- Reviewer points fixed: the cursor is set by hand in mouseMoved/mouseDown (cursor rects work only for the active app); the still is drawn only in the dirty rect from a cached NSImage.
 - QMCore tests 13 (before 12).

@@ -18,7 +18,8 @@ final class OverlayView: NSView {
     var scale: CGFloat = 2
     /// A still picture of this screen, taken the moment the key was pressed (before the dimming shows).
     /// It is drawn under the dimming and the picture is cut from it, so a pop-up menu or list that closes stays in the picture (as with ⌘⇧4).
-    var snapshot: CGImage?
+    var snapshot: CGImage? { didSet { frozen = snapshot.map { NSImage(cgImage: $0, size: bounds.size) } } }
+    private var frozen: NSImage?
     var windows: [PickableWindow] = []
     var onPick: (NSRect) -> Void = { _ in }            // area, in this view's coordinates
     var onPickWindow: (PickableWindow) -> Void = { _ in }
@@ -54,7 +55,8 @@ final class OverlayView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         // The frozen screen, so what you see is what you get even when a pop-up closes underneath.
-        if let snap = snapshot { NSImage(cgImage: snap, size: bounds.size).draw(in: bounds) }
+        // Only the part that changed is copied, so moving the pointer stays quick on big screens.
+        frozen?.draw(in: dirtyRect, from: dirtyRect, operation: .copy, fraction: 1)
         let dim = NSBezierPath(rect: bounds)
         var clear: NSRect?
         if mode == .window, let h = hover { clear = h.rect.offsetBy(dx: -screenFrame.minX, dy: -screenFrame.minY) }
@@ -126,12 +128,17 @@ final class OverlayView: NSView {
 
     private func windowAt(_ global: NSPoint) -> PickableWindow? { windows.first { $0.rect.contains(global) } }
 
+    /// Cursor areas work only for the app in front, and Hand Over stays behind: set the cursor by hand.
+    private func setCursor() { (mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set() }
+
     override func mouseMoved(with event: NSEvent) {
+        setCursor()
         mouse = convert(event.locationInWindow, from: nil)
         if mode == .window { hover = windowAt(NSEvent.mouseLocation) }
         needsDisplay = true
     }
     override func mouseDown(with event: NSEvent) {
+        setCursor()
         if mode == .window { return }
         start = convert(event.locationInWindow, from: nil)
         mouse = start
