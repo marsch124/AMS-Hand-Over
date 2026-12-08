@@ -370,6 +370,13 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - `SentCopies.keep` sets the copy's dates to now, so the 7 days count from the copy (test testSentCopyGetsNewDate).
 - Temporary notification picture files are cleaned up.
 
+### Release 0.22.1 (8 Dec 2026), build 27, Mac only: marking bar stays on top
+- His report: the bar vanished while marking a tall area (Dive Log window, nearly full screen height).
+- Cause: no room below or above the area, so `placeToolbar` put the bar inside the area; the picture window and the bar were both at level `.floating`, and a click on the picture (key window) ordered it over the bar.
+- Fix: `EditorController` sets the bar at level floating + 1 (Settings opened from the bar is also floating + 1 and comes to the front when opened; hover labels stay at floating + 2).
+- Also carries the 0.22 Core change (coordinated writes into iCloud) to the Mac.
+- iPhone/iPad not uploaded.
+
 ### Release 0.21.2 (8 Dec 2026), build 25, Mac only: thinner menu bar sign, smaller pen
 - His ask: thinner lines in the menu bar sign, and a smaller pen so it does not stick out so much.
 - `Tools/make-icon.py`: menu bar images (`TrayPen`, `Tray`) drawn with `BAR_STROKE` 1.8 grid units (before 2.6; 18-pt image = 0.75 pt per unit, so about 1.35 pt instead of 1.95) and `BAR_PEN` 0.8 (pen 20 % shorter and slimmer, nib stays in the tray at 9, 16.5). The crop window moves down 44 px of 880 (1.2 units), so the sign is centred. App icons unchanged (same script, pen size 1, stroke 1.9 / 2.9).

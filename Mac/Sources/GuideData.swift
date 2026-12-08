@@ -50,6 +50,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.22.1", date: "8 December 2026", sections: [
+            ("Fixed", [
+                "The marking bar no longer disappears while you mark. When the picked area was nearly as tall as the screen, the bar had no room below or above it and sat inside the picture; the first click on the picture then lifted the picture over the bar and hid it. Now the bar always stays on top of the picture.",
+                "Files you send to the iPhone go into iCloud straight away, the same way the iPhone does since 0.22. Before, iCloud sometimes noticed them only on its next round.",
+            ]),
+        ]),
         Release(version: "0.21.2", date: "8 December 2026", sections: [
             ("Changed", [
                 "The menu bar sign (a pen in a tray) has thinner lines: about 1.4 points instead of 2. It now sits as quietly as the Mac's own signs.",

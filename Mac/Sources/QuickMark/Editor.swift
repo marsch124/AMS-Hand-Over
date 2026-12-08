@@ -49,7 +49,8 @@ final class EditorController {
         toolbar.isOpaque = false
         toolbar.backgroundColor = .clear
         toolbar.hasShadow = true
-        toolbar.level = .floating
+        // One layer above the picture: a click on the picture must never hide the bar (it sits inside a tall area).
+        toolbar.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
         toolbar.isReleasedWhenClosed = false
         toolbar.hidesOnDeactivate = false
 
