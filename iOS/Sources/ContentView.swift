@@ -77,6 +77,11 @@ struct ContentView: View {
         }
         .task { await model.refresh() }
         .task {
+            // The first time after the update the system asks once; then the next look is planned.
+            await ArrivalNotifier.askIfNeeded()
+            ArrivalNotifier.schedule()
+        }
+        .task {
             // While the app is open, look again every 20 seconds (the Mac's heartbeat, receipts, files from the Mac).
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 20_000_000_000)
@@ -84,7 +89,8 @@ struct ContentView: View {
             }
         }
         .onChange(of: phase) { _, p in
-            if p == .active { Task { await model.refresh() } } else { model.markAllSeen() }
+            if p == .active { ArrivalNotifier.clearShown(); Task { await model.refresh() } }
+            else { model.markAllSeen(); ArrivalNotifier.schedule() }
         }
     }
 
@@ -154,9 +160,17 @@ struct ContentView: View {
             if !model.problems.isEmpty {
                 Section {
                     ForEach(model.problems, id: \.self) { p in
-                        Label { Text(p).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
+                        HStack(spacing: 8) {
+                            Label { Text(p).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
+                            if model.retry[p] != nil {
+                                Spacer(minLength: 4)
+                                Button { model.tryAgain(p) } label: { Label("Try again", systemImage: "arrow.clockwise").font(.subheadline) }
+                                    .buttonStyle(.borderless).foregroundStyle(Palette.send)
+                                    .accessibilityIdentifier("problems.tryagain")
+                            }
+                        }
                     }
-                    Button("Dismiss") { model.problems = [] }.foregroundStyle(Palette.problem)
+                    Button("Dismiss") { model.dismissProblems() }.foregroundStyle(Palette.problem)
                 } header: { Text("Problem").foregroundStyle(Palette.problem) }
                 .accessibilityIdentifier("problems")
             }
@@ -248,7 +262,7 @@ struct ContentView: View {
                     Text("Nothing sent yet.").foregroundStyle(.secondary)
                 }
                 ForEach(model.records) { r in
-                    SentRow(record: r)
+                    SentRow(record: r, copy: model.copyURL(r), again: model.canSendAgain(r)) { model.sendAgain(r) }
                         .swipeActions { Button("Remove", role: .destructive) { model.remove(r) } }
                 }
             } header: { Text("Sent").foregroundStyle(Palette.waiting) }
@@ -276,10 +290,13 @@ struct SmallIconLabel: LabelStyle {
 
 struct SentRow: View {
     let record: SentRecord
+    var copy: URL?
+    var again: Bool
+    var onAgain: () -> Void
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: record.status == .delivered ? "checkmark.circle.fill" : "clock")
-                .foregroundStyle(record.status == .delivered ? Palette.delivered : Palette.waiting)
+            // Small picture of the thing (a symbol when this device has no copy: the other device sent it, or it is old).
+            FileThumb(url: copy, saved: false, symbol: symbol).accessibilityIdentifier("sent.thumb")
             VStack(alignment: .leading, spacing: 1) {
                 Text(record.name).font(.body).lineLimit(2)
                 HStack(spacing: 4) {
@@ -290,11 +307,28 @@ struct SentRow: View {
                 }
                 .font(.subheadline).labelStyle(SmallIconLabel())
                 .accessibilityIdentifier("sent.fromto")
-                Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: record.status == .delivered ? "checkmark.circle.fill" : "clock")
+                        .foregroundStyle(record.status == .delivered ? Palette.delivered : Palette.waiting)
+                    Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if again {
+                    Button(action: onAgain) { Label("Send again", systemImage: "arrow.clockwise").font(.subheadline) }
+                        .buttonStyle(.borderless).foregroundStyle(Palette.send)
+                        .padding(.top, 2)
+                        .accessibilityIdentifier("sent.again")
+                }
             }
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sent.row")
+    }
+    private var symbol: String {
+        switch record.kind {
+        case .some(.screenshot): return "photo"
+        case .some(.text): return "text.alignleft"
+        case .some(.link): return "link"
+        default: return "doc"
+        }
     }
     private var statusLine: String {
         let size = ByteCountFormatter.string(fromByteCount: record.size, countStyle: .file)
@@ -310,9 +344,41 @@ struct SentRow: View {
 
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(ArrivalNotifier.switchKey) private var notify = true
+    @State private var denied = false
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Toggle(isOn: $notify) {
+                        Label { Text("Tell me when something arrives") } icon: { Image(systemName: "bell.badge").foregroundStyle(Palette.folder) }
+                    }
+                    .tint(Palette.send)
+                    .accessibilityIdentifier("settings.notify")
+                    .onChange(of: notify) { _, on in
+                        Task {
+                            if on { await ArrivalNotifier.askIfNeeded(); ArrivalNotifier.schedule() } else { ArrivalNotifier.schedule() }
+                            denied = await ArrivalNotifier.isDenied()
+                        }
+                    }
+                    if notify && denied {
+                        Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
+                            Label("Notifications are off for Hand Over in the iPhone's Settings", systemImage: "exclamationmark.triangle.fill")
+                                .font(.subheadline).foregroundStyle(Palette.waiting)
+                        }
+                        .accessibilityIdentifier("settings.notify.off")
+                        Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: {
+                            Label("Open the iPhone's Settings", systemImage: "gearshape").font(.subheadline)
+                        }
+                        .accessibilityIdentifier("settings.notify.open")
+                    }
+                } footer: {
+                    Text("The iPhone decides when it looks — often within the hour, sometimes later. Open Hand Over to get things at once.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .task { denied = await ArrivalNotifier.isDenied() }
+                .onChange(of: phase) { _, _ in Task { denied = await ArrivalNotifier.isDenied() } }
                 NavigationLink { HowItWorksView(parts: GuideData.parts, signs: GuideData.signs).navigationTitle("How it works").navigationBarTitleDisplayMode(.inline) } label: {
                     Label { Text("How it works") } icon: { Image(systemName: "questionmark.circle").foregroundStyle(Palette.guide) }
                 }
@@ -344,8 +410,9 @@ struct SettingsSheet: View {
 
 /// A small picture of a file from the Mac (a screenshot, a PDF, a document); a plain symbol until it is ready or when there is none.
 struct FileThumb: View {
-    let url: URL
+    let url: URL?
     let saved: Bool
+    var symbol: String? = nil
     @State private var image: UIImage?
 
     var body: some View {
@@ -353,7 +420,7 @@ struct FileThumb: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: saved ? "photo.badge.checkmark" : "doc").foregroundStyle(Palette.folder)
+                Image(systemName: symbol ?? (saved ? "photo.badge.checkmark" : "doc")).foregroundStyle(Palette.folder)
             }
         }
         .frame(width: 44, height: 44)
@@ -361,6 +428,7 @@ struct FileThumb: View {
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityIdentifier("frommac.thumb")
         .task(id: url) {
+            guard let url else { image = nil; return }
             let scale = UIScreen.main.scale
             let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 44, height: 44), scale: scale, representationTypes: .thumbnail)
             if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { image = rep.uiImage }

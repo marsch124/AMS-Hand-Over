@@ -49,6 +49,8 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         LSApplicationCategoryType: public.app-category.utilities
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.schabbauer.AMSHandOver.refresh]
         NSUbiquitousContainers:
           iCloud.com.schabbauer.AMSHandOver:
             NSUbiquitousContainerIsDocumentScopePublic: true

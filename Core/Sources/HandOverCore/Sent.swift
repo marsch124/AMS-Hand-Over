@@ -90,7 +90,7 @@ public final class SentStore: @unchecked Sendable {
 public enum Sender {
     /// Copies one file into the inbox, checks the copy, writes a "Sent" entry, and only then (if asked)
     /// deletes the phone's own temporary file. On any error nothing is deleted.
-    public static func send(file: URL, name: String? = nil, transport: HandOverTransport, store: SentStore, kind: ItemKind = .file, removeSourceAfter: Bool, to: String? = nil, progress: (@Sendable (Double) -> Void)? = nil) throws -> SentRecord {
+    public static func send(file: URL, name: String? = nil, transport: HandOverTransport, store: SentStore, kind: ItemKind = .file, removeSourceAfter: Bool, to: String? = nil, keepCopyIn: URL? = nil, progress: (@Sendable (Double) -> Void)? = nil) throws -> SentRecord {
         let shown = name ?? file.lastPathComponent
         let scoped = file.startAccessingSecurityScopedResource()
         defer { if scoped { file.stopAccessingSecurityScopedResource() } }
@@ -99,14 +99,15 @@ public enum Sender {
         let inboxName = try transport.put(from: file, name: shown, kind: kind, progress: progress)
         let record = SentRecord(id: UUID(), name: shown, inboxName: inboxName, size: size, sentAt: Date(), status: .waiting, savedAs: nil, deliveredAt: nil, kind: kind, from: DeviceKind.current, to: to)
         store.save(record)
+        if let keepCopyIn { SentCopies.keep(file, for: record, in: keepCopyIn) }
         if removeSourceAfter { try? FileManager.default.removeItem(at: file) }
         return record
     }
 
     /// The same, but a failure is tried again quietly 3 times first (1, 2, 4 seconds apart). Run it off the main thread.
-    public static func sendWithRetry(file: URL, name: String? = nil, transport: HandOverTransport, store: SentStore, kind: ItemKind = .file, removeSourceAfter: Bool, to: String? = nil, progress: (@Sendable (Double) -> Void)? = nil) throws -> SentRecord {
+    public static func sendWithRetry(file: URL, name: String? = nil, transport: HandOverTransport, store: SentStore, kind: ItemKind = .file, removeSourceAfter: Bool, to: String? = nil, keepCopyIn: URL? = nil, progress: (@Sendable (Double) -> Void)? = nil) throws -> SentRecord {
         try RetryPolicy.run {
-            try send(file: file, name: name, transport: transport, store: store, kind: kind, removeSourceAfter: removeSourceAfter, to: to, progress: progress)
+            try send(file: file, name: name, transport: transport, store: store, kind: kind, removeSourceAfter: removeSourceAfter, to: to, keepCopyIn: keepCopyIn, progress: progress)
         }
     }
 }

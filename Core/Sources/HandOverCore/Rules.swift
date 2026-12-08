@@ -131,3 +131,62 @@ public enum NewFromMac {
         Set(current).subtracting(seen)
     }
 }
+
+/// Sent copies (0.21): the phone keeps a copy of every sent file up to 100 MB in its Caches for 7 days,
+/// named by the Sent record's id, so a row can show a picture and offer "Send again".
+public enum SentCopies {
+    public static let maxBytes: Int64 = 100_000_000
+    public static let keepDays = 7
+    public static func shouldKeep(size: Int64) -> Bool { size > 0 && size <= maxBytes }
+    /// Rule: a copy older than 7 days is cleared.
+    public static func isExpired(_ date: Date, now: Date) -> Bool {
+        now.timeIntervalSince(date) > Double(keepDays) * 86400
+    }
+    /// Where the copy of a record lives: `<folder>/<id>.<extension of the name>`.
+    public static func url(in folder: URL, for r: SentRecord) -> URL {
+        let ext = (r.name as NSString).pathExtension
+        return folder.appendingPathComponent(ext.isEmpty ? r.id.uuidString : "\(r.id.uuidString).\(ext)")
+    }
+    /// Rule: a row may be sent again when its copy exists and this device sent it (the Sent list is shared with the other device).
+    public static func canSendAgain(_ r: SentRecord, copyExists: Bool, device: String) -> Bool {
+        copyExists && r.fromShown == device
+    }
+    /// Copies the file into the folder (best effort; a failure only means no "Send again").
+    public static func keep(_ file: URL, for r: SentRecord, in folder: URL) {
+        guard shouldKeep(size: r.size) else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = url(in: folder, for: r)
+        try? fm.removeItem(at: dest)
+        try? fm.copyItem(at: file, to: dest)
+    }
+    /// Clears copies older than 7 days (by the time they were made).
+    public static func cleanUp(in folder: URL, now: Date = Date()) {
+        let fm = FileManager.default
+        for u in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+            let d = (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? now
+            if isExpired(d, now: now) { try? fm.removeItem(at: u) }
+        }
+    }
+}
+
+/// The notice for things that arrived while the app was closed (0.21).
+public enum ArrivalNotice {
+    /// Rule: names listed now that were not announced before; sorted, each once. Hidden, partial, receipt, meta and taken-mark names never count.
+    public static func newNames(current: [String], announced: Set<String>) -> [String] {
+        let real = current.filter { n in
+            !n.hasPrefix(".") && !n.hasSuffix(Receipt.suffix) && !n.hasSuffix(ItemMeta.suffix) && !OutboxShare.isMark(n)
+        }
+        return Array(Set(real).subtracting(announced)).sorted()
+    }
+    /// "From your Mac: Report.pdf" or "From your Mac: 2 new things"; two sources: "From your Mac and iPad: 3 new things".
+    public static func message(groups: [(source: String, names: [String])]) -> String? {
+        let g = groups.filter { !$0.names.isEmpty }
+        guard !g.isEmpty else { return nil }
+        let total = g.reduce(0) { $0 + $1.names.count }
+        let who = g.map { $0.source }
+        let from = who.count == 1 ? "From your \(who[0])" : "From your " + who.joined(separator: " and ")
+        if total == 1 { return "\(from): \(g[0].names[0])" }
+        return "\(from): \(total) new things"
+    }
+}

@@ -24,6 +24,10 @@ struct Outgoing: Identifiable {
     var kind: ItemKind
     var size: Int64
     var removeAfter: Bool
+    /// The name to show on the other side (a kept copy is named by its id); nil = the file's own name.
+    var name: String? = nil
+    /// Where it goes; nil = the chosen target.
+    var dest: String? = nil
 }
 
 /// A file the Mac sent to the phone, now kept in the app.
@@ -68,6 +72,10 @@ final class PhoneModel: ObservableObject {
     @Published var markSource: MarkSource?
     /// Files over 100 MB wait here for Send or Cancel.
     @Published var bigPending: [Outgoing]?
+    /// A failed send keeps its file; the red line gets "Try again" (key = the line's text).
+    @Published var retry: [String: Outgoing] = [:]
+    /// Ids of Sent records whose copy is still here (0.21).
+    @Published var copies: Set<UUID> = []
     private var transport: FolderTransport?
     private var store: SentStore?
     private var savingToPhotos = false
@@ -98,6 +106,38 @@ final class PhoneModel: ObservableObject {
         return id
     }
 
+    /// Copies of what was sent, 7 days, for the small pictures and "Send again" (Caches may be emptied by the system; then the button is simply gone).
+    nonisolated static var copiesDir: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Sent copies", isDirectory: true)
+    }
+    func copyURL(_ r: SentRecord) -> URL? {
+        let u = SentCopies.url(in: Self.copiesDir, for: r)
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+    func canSendAgain(_ r: SentRecord) -> Bool {
+        SentCopies.canSendAgain(r, copyExists: copyURL(r) != nil, device: DeviceKind.current)
+    }
+    /// Sends the kept copy again, to where it went the first time.
+    func sendAgain(_ r: SentRecord) {
+        guard canSendAgain(r), let u = copyURL(r) else { return }
+        var o = outgoing(u, kind: r.kind ?? .file, removeAfter: false)
+        o.name = r.name
+        o.dest = r.toShown
+        submit([o])
+    }
+    func tryAgain(_ line: String) {
+        guard let o = retry[line] else { return }
+        retry[line] = nil
+        problems.removeAll { $0 == line }
+        submit([o])
+    }
+    /// Dismiss: the red lines go, and so do the files kept for "Try again".
+    func dismissProblems() {
+        for o in retry.values where o.removeAfter { try? FileManager.default.removeItem(at: o.url.deletingLastPathComponent()) }
+        retry = [:]
+        problems = []
+    }
+
     private var fromMacDir: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("From Mac", isDirectory: true)
     }
@@ -107,6 +147,7 @@ final class PhoneModel: ObservableObject {
         do {
             let t = try await TransportFactory.make(fallbackLocal: fallbackLocal)
             transport = t
+            SentCopies.cleanUp(in: Self.copiesDir)
             let s = SentStore(transport: t)
             let me = DeviceKind.current, them = DeviceKind.other(of: me)
             let a = DeviceChannel.transport(root: t.root, isICloud: t.isICloud, to: them)
@@ -136,6 +177,7 @@ final class PhoneModel: ObservableObject {
             await importFromOther()
             // After taking files, so receipts written just now already show as Delivered.
             records = await Task.detached { store.refresh() }.value
+            copies = Set(records.compactMap { copyURL($0) != nil ? $0.id : nil })
             await refreshTargetLine()
             await refreshShots()
         } while refreshAgain
@@ -369,26 +411,32 @@ final class PhoneModel: ObservableObject {
     private func send(_ items: [Outgoing]) async {
         guard await ready(), let base0 = transport, let store else { return }
         // To the Mac: its inbox. To the iPhone or iPad: that device's folder; the Sent entry says where.
-        let to: String? = target == "Mac" ? nil : target
-        let transport: FolderTransport = (to == nil ? base0 : toOther) ?? base0
         busy = true
         progress = 0
-        problems = []
+        // Old lines that cannot be tried again go; those with a kept file stay until sent or dismissed.
+        problems.removeAll { retry[$0] == nil }
         var errors: [String] = []
         let n = Double(items.count)
         for (i, item) in items.enumerated() {
             sendingName = item.url.lastPathComponent
             let base = Double(i)
+            let dest = item.dest ?? target
+            let to: String? = dest == "Mac" ? nil : dest
+            let transport: FolderTransport = (to == nil ? base0 : toOther) ?? base0
             do {
                 _ = try await Task.detached {
-                    try Sender.sendWithRetry(file: item.url, transport: transport, store: store, kind: item.kind, removeSourceAfter: item.removeAfter, to: to) { p in
+                    try Sender.sendWithRetry(file: item.url, name: item.name, transport: transport, store: store, kind: item.kind, removeSourceAfter: item.removeAfter, to: to, keepCopyIn: Self.copiesDir) { p in
                         Task { @MainActor in self.progress = (base + p) / n }
                     }
                 }.value
-            } catch { errors.append(error.localizedDescription) }
+            } catch {
+                let line = "\(item.name ?? item.url.lastPathComponent): \(error.localizedDescription)"
+                errors.append(line)
+                retry[line] = item
+            }
             progress = (base + 1) / n
         }
-        problems = errors
+        problems.append(contentsOf: errors.filter { !problems.contains($0) })
         busy = false
         progress = nil
         await refresh()
@@ -410,7 +458,7 @@ final class PhoneModel: ObservableObject {
             }
         }
         busy = false
-        problems = errors
+        problems = problems.filter { retry[$0] != nil } + errors
         // One picture: Mark first. Several, or a video: straight away.
         if out.count == 1, let o = out.first, UTType(filenameExtension: o.url.pathExtension)?.conforms(to: .image) == true {
             markSource = MarkSource(url: o.url, name: o.url.lastPathComponent, kind: o.kind)
