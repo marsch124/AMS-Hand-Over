@@ -68,6 +68,7 @@ final class EditorController {
         state.onQuickSend = { [weak self] in self?.quickSend() }
         state.onSetZoom = { [weak self] z in self?.canvas.setZoom(z) }
         state.onSettings = { QuickMarkController.settingsHook() }
+        state.onPin = { [weak self] in self?.pin() }
         state.onResetBarPlace = { [weak self] in
             AppSettings.barPlace = nil
             self?.placeToolbar()
@@ -208,6 +209,16 @@ final class EditorController {
         do { try png.write(to: url) } catch { canvas.showTick("Could not send"); return }
         remember(png)
         if !QuickSend.send(url) { canvas.showTick("Messages could not open") }
+    }
+
+    /// Pin: the finished picture (as Copy makes it) floats in a small window above all windows. This window stays as it is.
+    func pin() {
+        guard let flat = flatImage(), let png = MarkDrawing.pngData(flat) else { canvas.showTick("Could not pin"); return }
+        remember(png)
+        let scale = max(1, CGFloat(image.width) / max(1, screenRect.width))
+        let screen = NSScreen.screens.first { $0.frame.intersects(screenRect) } ?? NSScreen.main ?? NSScreen.screens[0]
+        PinWindow.open(flat, pointSize: CGSize(width: CGFloat(flat.width) / scale, height: CGFloat(flat.height) / scale), on: screen)
+        canvas.showTick("Pinned")
     }
 
     private func close() {

@@ -87,6 +87,36 @@ struct ToolbarView: View {
     @AppStorage("barButton.beautify") private var bBeautify = true
     @AppStorage("barButton.style") private var bStyle = true
     @AppStorage("barButton.settings") private var bSettings = true
+    @AppStorage("barButton.pin") private var bPin = true
+    @AppStorage("barTool.pan") private var tPan = true
+    @AppStorage("barTool.zoom") private var tZoom = true
+    @AppStorage("barTool.arrow") private var tArrow = true
+    @AppStorage("barTool.rectangle") private var tRectangle = true
+    @AppStorage("barTool.line") private var tLine = true
+    @AppStorage("barTool.pen") private var tPen = true
+    @AppStorage("barTool.text") private var tText = true
+    @AppStorage("barTool.counter") private var tCounter = true
+    @AppStorage("barTool.crop") private var tCrop = true
+    @AppStorage("barTool.hide") private var tHide = true
+
+    /// The tools that show in the top row: Select always, the others when their switch in Settings is on.
+    private var shownTools: [Tool] {
+        let on: [Tool: Bool] = [.pan: tPan, .zoom: tZoom, .arrow: tArrow, .rectangle: tRectangle, .line: tLine, .pen: tPen,
+                                .text: tText, .counter: tCounter, .crop: tCrop, .hide: tHide]
+        return Tool.allCases.filter { $0 == .select || on[$0] == true }
+    }
+    /// The bottom-row buttons that show, with the length of each one's grey key (for the width of the bar).
+    private var shownButtonKeys: [Int] {
+        var k: [Int] = []
+        if bSend { k.append(2) }; if bPhotos { k.append(3) }; if bQuick { k.append(3) }; if bSave { k.append(2) }
+        if bDrag { k.append(0) }; if bBeautify { k.append(2) }; if bStyle { k.append(0) }; if bPin { k.append(2) }; if bSettings { k.append(2) }
+        return k
+    }
+    /// The bar's width in points: the wider of its two rows (`BarWidth` in the Core package). It follows the grey keys,
+    /// the shown tools and the shown buttons at once.
+    private var barWidth: CGFloat {
+        CGFloat(BarWidth.width(showKeys: showKeys, toolCount: shownTools.count, buttonKeyChars: shownButtonKeys))
+    }
 
     /// A filled dot in a drawing colour, for the colour button and its list.
     private static func dot(_ c: NSColor, size: CGFloat = 13) -> NSImage {
@@ -216,7 +246,9 @@ struct ToolbarView: View {
                     Text("Hold Shift for a straight arrow at 45° steps.").foregroundStyle(.secondary)
                 }
             case .select:
-                Text("Click a mark; drag moves it, Delete removes it.").foregroundStyle(.secondary)
+                Text("Click a mark; drag moves it, Delete removes it, double-click a text to change it.").foregroundStyle(.secondary)
+            case .hide:
+                Text("Drag over what should not be readable.").foregroundStyle(.secondary)
             case .pan:
                 Text("Drag to move the picture. Space + drag works with every tool.").foregroundStyle(.secondary)
             case .zoom:
@@ -314,7 +346,7 @@ struct ToolbarView: View {
                 .hoverTip("Move the bar", "Drag to put the bar where you want it; it stays there. Double-click: back under the picture.", id: "grip")
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
-                    ForEach(Tool.allCases) { toolButton($0) }
+                    ForEach(shownTools) { toolButton($0) }
                     Divider().frame(height: 16).padding(.horizontal, 7)
                     options
                     Spacer(minLength: 0)
@@ -332,6 +364,7 @@ struct ToolbarView: View {
                     }
                     if bBeautify { beautifyButton }
                     if bStyle { styleMenu }
+                    if bPin { action("pin", "Pin", key: "\u{2318}P", "Keeps the finished picture floating above all windows.", id: "pin") { state.onPin() } }
                     if bSettings { action("gearshape", "Settings", key: "\u{2318},", "Opens Settings on the Quick Mark page; your marks stay.", id: "settings") { state.onSettings() } }
                     Spacer(minLength: 8)
                     HStack(spacing: 3) {
@@ -362,12 +395,9 @@ struct ToolbarView: View {
         }
         .font(.callout)
         .padding(.vertical, 6).padding(.leading, 3).padding(.trailing, 6)
-        .frame(width: Self.width(showKeys: showKeys))
+        .frame(width: barWidth)
         .background(RoundedRectangle(cornerRadius: 9).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.15), lineWidth: 1))
         .fixedSize()
     }
-
-    /// 0.19: 1050. 0.20: 800 with the grey keys (set by the widest row of tool choices, Text), 710 without them.
-    static func width(showKeys: Bool) -> CGFloat { showKeys ? 800 : 710 }
 }

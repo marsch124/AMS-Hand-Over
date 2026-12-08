@@ -46,6 +46,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     private var didCheckpoint = false
     private var start: CGPoint = .zero
     private var textView: MarkTextView?
+    /// The text mark whose words are being changed in place (it is not drawn meanwhile).
+    private var editingID: UUID?
     private var tick: String?
     private var sink: AnyCancellable?
 
@@ -81,7 +83,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         let move = NSAffineTransform(); move.translateX(by: pan.x, yBy: pan.y); move.scale(by: zoom); move.concat()
         NSImage(cgImage: base, size: bounds.size).draw(in: bounds, from: .zero, operation: .copy, fraction: 1,
                                                        respectFlipped: true, hints: nil)
-        MarkDrawing.draw(state.marks + (draft.map { [$0] } ?? []))
+        MarkDrawing.draw(state.marks.filter { $0.id != editingID } + (draft.map { [$0] } ?? []), base: base, pointSize: bounds.size)
         if let tv = textView {
             NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
             let p = NSBezierPath(rect: tv.frame.insetBy(dx: -3, dy: -2))
@@ -90,7 +92,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             p.stroke()
         }
         drawCrop()
-        if let m = state.selectedMark, state.tool == .select { drawSelection(m) }
+        if let m = state.selectedMark, state.tool == .select, m.id != editingID { drawSelection(m) }
         if let z = zoomDraft {
             NSColor.systemBlue.setStroke()
             let zp = NSBezierPath(rect: z); zp.lineWidth = 1 / zoom; zp.setLineDash([4 / zoom, 3 / zoom], count: 2, phase: 0); zp.stroke()
@@ -226,6 +228,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             return [(.rotate, turn(CGPoint(x: f.midX, y: f.minY - 24), m)), (.scale, turn(CGPoint(x: f.maxX + 4, y: f.maxY + 4), m))]
         case .counter(let c, _, let r): return [(.scale, CGPoint(x: c.x + r + 4, y: c.y))]
         case .pen: return []
+        case .hide(let r): return CropHandle.allCases.map { (.box($0), handlePoint($0, in: r)) }
         }
     }
 
@@ -249,6 +252,17 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        // A double-click on a text mark (Select or Text tool) changes its words in place.
+        if event.clickCount == 2, state.tool == .select || state.tool == .text {
+            if isEditingText, editingID == nil, (textView?.string.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty { dropText() }
+            else if isEditingText { commitText() }
+            let q = viewPoint(event)
+            if let m = state.marks.last(where: { $0.hit(q, tolerance: 5 / zoom) }), case .text = m.kind {
+                drag = nil
+                beginEditing(m)
+                return
+            }
+        }
         if isEditingText { commitText(); return }   // a click outside commits
         if state.tool == .text, zoom != 1 { resetView() }   // text is typed on the whole picture
         let p = viewPoint(event)
@@ -287,7 +301,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             let label = state.counter.take()
             let radius: CGFloat = state.thickness == .thin ? 10 : state.thickness == .medium ? 13 : 18
             state.marks.append(Mark(kind: .counter(centre: p, label: label, radius: radius), colour: state.colour.ns))
-        case .arrow, .rectangle, .line, .pen:
+        case .arrow, .rectangle, .line, .pen, .hide:
             drag = .draw
             draft = makeDraft(from: p, to: p)
         }
@@ -299,6 +313,9 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         switch state.tool {
         case .arrow: return Mark(kind: .arrow(a, b, bend: 0.3), colour: c, width: w)
         case .line: return Mark(kind: .line(a, b, dashed: state.lineDashed, cap: state.lineCap), colour: c, width: w)
+        case .hide:
+            let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
+            return Mark(kind: .hide(CGRect(x: r.x, y: r.y, width: r.width, height: r.height)), colour: .clear, width: 0)
         case .rectangle:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
             return Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
@@ -391,18 +408,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             // Work in the rectangle's own (unturned) frame, then keep the opposite corner where it was.
             let c = original.centre
             let local = original.angle == 0 ? p : { let q = Geometry.rotate(MarkPoint(Double(p.x), Double(p.y)), around: MarkPoint(Double(c.x), Double(c.y)), by: -Double(original.angle)); return CGPoint(x: q.x, y: q.y) }()
-            var nr = r
-            let minS: CGFloat = 6
-            switch ch {
-            case .topLeft: nr = CGRect(x: min(local.x, r.maxX - minS), y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
-            case .top: nr = CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
-            case .topRight: nr = CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
-            case .right: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
-            case .bottomRight: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: max(local.y, r.minY + minS))
-            case .bottom: nr = CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
-            case .bottomLeft: nr = CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
-            case .left: nr = CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
-            }
+            let nr = resizedRect(r, ch, to: local)
             m.kind = .rect(nr, filled: f, rounded: ro)
             if original.angle != 0 {
                 // The opposite corner (or side) must not move on the screen.
@@ -411,6 +417,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
                 let after = turn(handlePoint(opposite(ch), in: nr), m)
                 m = m.moved(by: CGSize(width: before.x - after.x, height: before.y - after.y))
             }
+        case (.box(let ch), .hide(let r)): m.kind = .hide(resizedRect(r, ch, to: p))
         case (.scale, .text(let o, let s, let sz, let b, let bx)):
             let c = original.centre
             let startD = max(1, hypot(handles(of: original).first { $0.0 == .scale }!.1.x - c.x, handles(of: original).first { $0.0 == .scale }!.1.y - c.y))
@@ -426,6 +433,21 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         return m
     }
 
+    /// The rectangle with one handle dragged to `local` (at least 6 points either way).
+    private func resizedRect(_ r: CGRect, _ ch: CropHandle, to local: CGPoint) -> CGRect {
+        let minS: CGFloat = 6
+        switch ch {
+        case .topLeft: return CGRect(x: min(local.x, r.maxX - minS), y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+        case .top: return CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+        case .topRight: return CGRect(x: r.minX, y: min(local.y, r.maxY - minS), width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
+        case .right: return CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: r.maxY)
+        case .bottomRight: return CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: max(local.x, r.minX + minS), maxY: max(local.y, r.minY + minS))
+        case .bottom: return CGRect(x: r.minX, y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
+        case .bottomLeft: return CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: max(local.y, r.minY + minS))
+        case .left: return CGRect(x: min(local.x, r.maxX - minS), y: r.minY, width: 0, height: 0).with(maxX: r.maxX, maxY: r.maxY)
+        }
+    }
+
     private func opposite(_ h: CropHandle) -> CropHandle {
         switch h {
         case .topLeft: return .bottomRight; case .top: return .bottom; case .topRight: return .bottomLeft; case .right: return .left
@@ -437,16 +459,27 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     private func beginText(at p: CGPoint) {
         let size = CGFloat(TextSizing.points(state.textSize, followsPicture: state.textFollows, pictureWidth: Double(bounds.width)))
-        let pad = Mark.textPad(box: state.textBox)
+        openTextBox(at: p, size: size, bold: state.textBold, box: state.textBox, colour: state.colour.ns, words: "")
+    }
+
+    /// Double-click on a text mark: the same box as for new text, filled with the old words.
+    private func beginEditing(_ m: Mark) {
+        guard case .text(let o, let s, let size, let bold, let box) = m.kind else { return }
+        state.selection = m.id
+        editingID = m.id
+        openTextBox(at: o, size: size, bold: bold, box: box, colour: m.colour, words: s)
+    }
+
+    private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String) {
+        let pad = Mark.textPad(box: box)
         let width = max(60, bounds.width - p.x - 4)
         let tv = MarkTextView(frame: NSRect(x: p.x, y: p.y, width: width, height: size * 1.3 + pad * 2))
         tv.isRichText = false
         tv.allowsUndo = true
-        let c = state.colour.ns
-        tv.font = Mark.textFont(size: size, bold: state.textBold)
-        tv.drawsBackground = state.textBox
-        if state.textBox { tv.backgroundColor = c }
-        tv.textColor = state.textBox ? MarkDrawing.contrast(c) : c
+        tv.font = Mark.textFont(size: size, bold: bold)
+        tv.drawsBackground = box
+        if box { tv.backgroundColor = c }
+        tv.textColor = box ? MarkDrawing.contrast(c) : c
         tv.insertionPointColor = tv.textColor ?? c
         tv.textContainerInset = NSSize(width: pad, height: pad)
         tv.textContainer?.lineFragmentPadding = 0
@@ -457,10 +490,16 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         tv.delegate = self
         tv.onCommit = { [weak self] in self?.commitText() }
         tv.onDrop = { [weak self] in self?.dropText() }
-        pendingText = (size, state.textBold, state.textBox, c)
+        tv.setAccessibilityIdentifier("text-edit")
+        pendingText = (size, bold, box, c)
         addSubview(tv)
         textView = tv
         window?.makeFirstResponder(tv)
+        if !words.isEmpty {
+            tv.string = words
+            tv.setSelectedRange(NSRange(location: (words as NSString).length, length: 0))
+            textDidChange(Notification(name: NSText.didChangeNotification))
+        }
         needsDisplay = true
     }
     private var pendingText: (size: CGFloat, bold: Bool, box: Bool, colour: NSColor)?
@@ -481,11 +520,30 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         tv.removeFromSuperview()
         textView = nil
         window?.makeFirstResponder(self)
+        if let id = editingID {
+            // Changing the words of a mark that is already there: one undo step; empty words remove the mark.
+            editingID = nil
+            if let i = state.marks.firstIndex(where: { $0.id == id }), case .text(let o, let old, let size, let bold, let box) = state.marks[i].kind {
+                switch TextEditRule.outcome(old: old, typed: tv.string) {
+                case .unchanged: break
+                case .change(let words):
+                    state.checkpoint()
+                    state.marks[i].kind = .text(origin: o, words, size: size, bold: bold, box: box)
+                case .remove:
+                    state.checkpoint()
+                    state.marks.remove(at: i)
+                    state.selection = nil
+                }
+            }
+            needsDisplay = true
+            return
+        }
         if !s.isEmpty { state.add(Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)) }
         needsDisplay = true
     }
 
     func dropText() {
+        editingID = nil
         textView?.removeFromSuperview()
         textView = nil
         window?.makeFirstResponder(self)
@@ -551,6 +609,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case ("m", true): state.onQuickSend(); return true
         case ("s", false): state.onSave(); return true
         case ("b", false): state.beautify.toggle(); return true
+        case ("p", false): state.onPin(); return true
         case ("w", false): state.onCancel(); return true
         default: break
         }
@@ -599,7 +658,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             return
         }
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
-            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom]
+            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide]
             if let t = map[c] { state.select(t); return }
             // 1–6: the six colours, 7 8 9: thin, medium, thick — for the tool in use or the selected mark.
             if let n = Int(c), (1...9).contains(n) {

@@ -28,6 +28,8 @@ struct QMGeneralPage: View {
             Section {
                 Toggle("Show the grey keys beside the symbols", isOn: $barKeys).accessibilityIdentifier("set-bar-keys")
                 ForEach(BarButton.allCases) { b in BarButtonToggle(button: b) }
+                Text("Tools in the top row").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                ForEach(Tool.allCases.filter(\.hasBarSwitch)) { t in BarToolToggle(tool: t) }
                 HStack {
                     Text(barMoved ? "You moved the bar; it opens there." : "The bar opens under the picture.").foregroundStyle(.secondary)
                     Spacer()
@@ -36,7 +38,7 @@ struct QMGeneralPage: View {
                     }
                 }
                 .onAppear { barMoved = AppSettings.barPlace != nil }
-                Text("A button you switch off still works with its key. Copy and Close always show. Drag the dotted handle at the bar\u{2019}s left end to move it.").font(.caption).foregroundStyle(.secondary)
+                Text("A button or tool you switch off still works with its key. Select, Copy and Close always show. Drag the dotted handle at the bar\u{2019}s left end to move it.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("The marking bar").foregroundStyle(QMPalette.arrow) }
             Section {
                 Picker("Background", selection: $beauty) {
@@ -155,5 +157,16 @@ private struct BarButtonToggle: View {
     var body: some View {
         Toggle(isOn: $on) { Label(button.title, systemImage: button.symbol) }
             .accessibilityIdentifier("set-bar-\(button.rawValue)")
+    }
+}
+
+/// One switch per tool of the marking bar's top row (Select always shows), with the tool's own symbol and colour.
+private struct BarToolToggle: View {
+    let tool: Tool
+    @AppStorage private var on: Bool
+    init(tool: Tool) { self.tool = tool; _on = AppStorage(wrappedValue: true, AppSettings.barToolKey(tool)) }
+    var body: some View {
+        Toggle(isOn: $on) { Label { Text(tool.title) } icon: { Image(systemName: tool.symbol).foregroundStyle(tool.paletteColour) } }
+            .accessibilityIdentifier("set-bar-tool-\(tool.rawValue)")
     }
 }

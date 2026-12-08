@@ -21,6 +21,8 @@ enum AppSettings {
     static let barPlaceKey = "barPlace"
     /// 0.20: the bottom-row buttons that show (their keys always work).
     static func barButtonKey(_ b: BarButton) -> String { "barButton.\(b.rawValue)" }
+    /// 0.21: the tools of the top row that show (Select always does; a hidden tool's key still works).
+    static func barToolKey(_ t: Tool) -> String { "barTool.\(t.rawValue)" }
     static var barPlace: NSPoint? {
         get {
             guard let s = UserDefaults.standard.string(forKey: barPlaceKey) else { return nil }
@@ -39,6 +41,7 @@ enum AppSettings {
             borderKey: false, showAtStartKey: true, languageKey: TextLanguage.automatic.rawValue, barKeysKey: true,
         ])
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: BarButton.allCases.map { (barButtonKey($0), true) }))
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: Tool.allCases.filter(\.hasBarSwitch).map { (barToolKey($0), true) }))
     }
 
     /// Done also saves a PNG in the Quick Mark folder (off from the start since 0.2).
@@ -135,7 +138,7 @@ enum KeyWords {
 
 /// The buttons of the marking bar's bottom row that can be switched off (Copy and Close always stay).
 enum BarButton: String, CaseIterable, Identifiable {
-    case send, photos, quickSend, save, drag, beautify, style, settings
+    case send, photos, quickSend, save, drag, beautify, style, pin, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -146,6 +149,7 @@ enum BarButton: String, CaseIterable, Identifiable {
         case .drag: return "Drag picture"
         case .beautify: return "Beautify"
         case .style: return "Style"
+        case .pin: return "Pin"
         case .settings: return "Settings"
         }
     }
@@ -158,6 +162,7 @@ enum BarButton: String, CaseIterable, Identifiable {
         case .drag: return "rectangle.and.hand.point.up.left"
         case .beautify: return "sparkles"
         case .style: return "paintpalette"
+        case .pin: return "pin"
         case .settings: return "gearshape"
         }
     }

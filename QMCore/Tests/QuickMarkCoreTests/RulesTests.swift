@@ -83,3 +83,28 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(HandOverLink.parse(URL(string: "https://capture/area")!))
     }
 }
+
+final class EditorLaneRulesTests: XCTestCase {
+    func testHideBlockSize() {
+        XCTAssertEqual(HideRule.blockSize(pictureWidth: 1200, pictureHeight: 800), 13)   // 800 / 60
+        XCTAssertEqual(HideRule.blockSize(pictureWidth: 300, pictureHeight: 4000), 10)    // never under 10
+        XCTAssertEqual(HideRule.blockSize(pictureWidth: 300, pictureHeight: 400), 10)
+        XCTAssertEqual(HideRule.blockSize(pictureWidth: 1170, pictureHeight: 2532), 19)
+        XCTAssertEqual(HideRule.blockSize(pictureWidth: 4032, pictureHeight: 3024), 50)
+        let c = HideRule.cells(x: 25, y: 5, width: 30, height: 10, block: 10, pictureWidth: 100, pictureHeight: 100)
+        XCTAssertEqual(c?.cols, 2...5)
+        XCTAssertEqual(c?.rows, 0...1)
+    }
+    func testTextEditPinAndBarWidth() {
+        XCTAssertEqual(TextEditRule.outcome(old: "Hi", typed: "  "), .remove)
+        XCTAssertEqual(TextEditRule.outcome(old: "Hi", typed: "Hi\n"), .unchanged)
+        XCTAssertEqual(TextEditRule.outcome(old: "Hi", typed: "Hello"), .change("Hello"))
+        let s = PinRule.size(picture: (1000, 500), screen: (1440, 900))
+        XCTAssertEqual(s.w, 576, accuracy: 0.01); XCTAssertEqual(s.h, 288, accuracy: 0.01)
+        XCTAssertEqual(PinRule.size(picture: (200, 100), screen: (1440, 900)).w, 200)
+        let all = BarWidth.width(showKeys: true, toolCount: 11, buttonKeyChars: [2, 3, 3, 2, 0, 2, 0, 2, 2])
+        let noKeys = BarWidth.width(showKeys: false, toolCount: 11, buttonKeyChars: [2, 3, 3, 2, 0, 2, 0, 2, 2])
+        let fewer = BarWidth.width(showKeys: true, toolCount: 5, buttonKeyChars: [2, 3, 3, 2, 0, 2, 0, 2, 2])
+        XCTAssertLessThan(noKeys, all); XCTAssertLessThanOrEqual(fewer, all)
+    }
+}
