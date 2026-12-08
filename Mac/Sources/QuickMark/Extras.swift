@@ -30,6 +30,7 @@ struct MarkRecord: Codable {
         case .pen(let p): kind = "pen"; points = pts(p)
         case .text(let o, let s, let size, let bold, let box): kind = "text"; points = pts([o]); text = s; number = Double(size); flags = ["bold": bold, "box": box]
         case .counter(let c, let label, let r): kind = "counter"; points = pts([c]); text = label; number = Double(r)
+        case .hide(let r): kind = "hide"; points = [r.minX, r.minY, r.width, r.height].map(Double.init)
         }
     }
 
@@ -45,6 +46,7 @@ struct MarkRecord: Codable {
         case "line" where p.count == 2: k = .line(p[0], p[1], dashed: flags?["dashed"] ?? false, cap: LineCap(rawValue: cap ?? "") ?? .none)
         case "pen" where !p.isEmpty: k = .pen(p)
         case "text" where p.count == 1: k = .text(origin: p[0], text ?? "", size: CGFloat(number ?? 18), bold: flags?["bold"] ?? true, box: flags?["box"] ?? false)
+        case "hide" where points.count == 4: k = .hide(CGRect(x: points[0], y: points[1], width: points[2], height: points[3]))
         case "counter" where p.count == 1: k = .counter(centre: p[0], label: text ?? "1", radius: CGFloat(number ?? 13))
         default: return nil
         }
@@ -230,4 +232,137 @@ enum Snap {
         let ang = (atan2(dy, dx) / step).rounded() * step
         return CGPoint(x: a.x + cos(ang) * len, y: a.y + sin(ang) * len)
     }
+}
+
+// MARK: Pin (the finished picture floating above all windows)
+
+/// A small borderless window with the finished picture; it floats above all windows on every desktop.
+/// Drag anywhere to move it, drag the lower-right corner to resize it (the shape stays), right-click for Copy / Close / Close all pins.
+final class PinWindow: NSPanel {
+    private static var open: [PinWindow] = []
+    private let png: Data
+
+    override var canBecomeKey: Bool { false }
+
+    static func open(_ image: CGImage, pointSize: CGSize, on screen: NSScreen) {
+        guard let data = MarkDrawing.pngData(image) else { return }
+        let fit = PinRule.size(picture: (Double(pointSize.width), Double(pointSize.height)), screen: (Double(screen.frame.width), Double(screen.frame.height)))
+        let size = NSSize(width: fit.w, height: fit.h)
+        // Bottom right of the screen, each new pin a little up and left of the last one.
+        let vis = screen.visibleFrame, n = CGFloat(open.count % 8)
+        let origin = NSPoint(x: max(vis.minX, vis.maxX - size.width - 24 - n * 28), y: max(vis.minY, vis.minY + 24 + n * 28))
+        let w = PinWindow(contentRect: NSRect(origin: origin, size: size), png: data, image: NSImage(cgImage: image, size: pointSize))
+        open.append(w)
+        w.orderFrontRegardless()
+    }
+
+    static func closeAll() { for w in open { w.orderOut(nil) }; open.removeAll() }
+    fileprivate func closePin() { orderOut(nil); PinWindow.open.removeAll { $0 === self } }
+    fileprivate func copyPicture() {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setData(png, forType: .png)
+    }
+
+    private init(contentRect: NSRect, png: Data, image: NSImage) {
+        self.png = png
+        super.init(contentRect: contentRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .statusBar
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        contentView = PinView(frame: NSRect(origin: .zero, size: contentRect.size), image: image)
+        setAccessibilityIdentifier("pin-window")
+    }
+}
+
+private final class PinView: NSView {
+    private let image: NSImage
+    private let aspect: Double
+    private var hovering = false { didSet { closeButton.isHidden = !hovering; needsDisplay = true } }
+    private var resizing = false
+    private let closeButton = NSButton()
+    private var pin: PinWindow? { window as? PinWindow }
+
+    init(frame: NSRect, image: NSImage) {
+        self.image = image
+        aspect = Double(image.size.width / max(1, image.size.height))
+        super.init(frame: frame)
+        // A small close button (a cross and the word "Close"), shown while the pointer rests on the picture.
+        closeButton.isBordered = false
+        closeButton.wantsLayer = true
+        closeButton.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.62).cgColor
+        closeButton.layer?.cornerRadius = 8
+        closeButton.attributedTitle = NSAttributedString(string: "Close", attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white])
+        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Close")?.withSymbolConfiguration(.init(pointSize: 9, weight: .bold))
+        closeButton.contentTintColor = .white
+        closeButton.imagePosition = .imageLeading
+        closeButton.target = self
+        closeButton.action = #selector(closeTapped)
+        closeButton.isHidden = true
+        closeButton.setAccessibilityIdentifier("pin-close")
+        closeButton.setAccessibilityLabel("Close")
+        closeButton.frame = NSRect(x: frame.width - 66, y: frame.height - 24, width: 60, height: 18)
+        closeButton.autoresizingMask = [.minXMargin, .minYMargin]
+        addSubview(closeButton)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect], owner: self, userInfo: nil))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        image.draw(in: bounds, from: .zero, operation: .copy, fraction: 1)
+        if hovering {   // the corner you drag to resize
+            NSColor.black.withAlphaComponent(0.55).setStroke()
+            for d in [6.0, 10.0, 14.0] {
+                let p = NSBezierPath(); p.lineWidth = 1.5
+                p.move(to: NSPoint(x: bounds.maxX - d, y: 3)); p.line(to: NSPoint(x: bounds.maxX - 3, y: d)); p.stroke()
+            }
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    @objc private func closeTapped() { pin?.closePin() }
+
+    private func inCorner(_ p: NSPoint) -> Bool { p.x > bounds.maxX - 20 && p.y < 20 }
+
+    override func resetCursorRects() {
+        addCursorRect(NSRect(x: bounds.maxX - 20, y: 0, width: 20, height: 20), cursor: .crosshair)
+        addCursorRect(bounds.insetBy(dx: 0, dy: 0), cursor: .openHand)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let w = window else { return }
+        if inCorner(convert(event.locationInWindow, from: nil)) { resizing = true; return }
+        w.performDrag(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard resizing, let w = window else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        let s = PinRule.resized(width: Double(p.x), aspect: aspect)
+        // The top left corner stays where it is.
+        let top = w.frame.maxY
+        w.setFrame(NSRect(x: w.frame.minX, y: top - s.h, width: s.w, height: s.h), display: true)
+    }
+
+    override func mouseUp(with event: NSEvent) { resizing = false }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let m = NSMenu()
+        let copy = NSMenuItem(title: "Copy", action: #selector(copyTapped), keyEquivalent: ""); copy.target = self
+        let close = NSMenuItem(title: "Close", action: #selector(closeTapped), keyEquivalent: ""); close.target = self
+        let all = NSMenuItem(title: "Close all pins", action: #selector(closeAllTapped), keyEquivalent: ""); all.target = self
+        m.addItem(copy); m.addItem(close); m.addItem(all)
+        return m
+    }
+    @objc private func copyTapped() { pin?.copyPicture() }
+    @objc private func closeAllTapped() { PinWindow.closeAll() }
 }

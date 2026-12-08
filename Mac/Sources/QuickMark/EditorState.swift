@@ -12,6 +12,7 @@ extension Mark {
         case .pen: return .pen
         case .text: return .text
         case .counter: return .counter
+        case .hide: return .hide
         }
     }
 }
@@ -65,6 +66,7 @@ final class EditorState: ObservableObject {
     var onQuickSend: () -> Void = {}
     var onSetZoom: (CGFloat) -> Void = { _ in }
     var onSettings: () -> Void = {}
+    var onPin: () -> Void = {}
     var onResetBarPlace: () -> Void = {}
     var dragPayload: () -> (png: Data, name: String)? = { nil }
 

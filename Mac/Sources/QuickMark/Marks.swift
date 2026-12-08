@@ -3,12 +3,13 @@ import SwiftUI
 import QuickMarkCore
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, pan, zoom, arrow, rectangle, line, pen, text, counter, crop
+    case select, pan, zoom, arrow, rectangle, line, pen, text, counter, crop, hide
     var id: String { rawValue }
     var title: String {
         switch self {
         case .select: return "Select"
         case .pan: return "Pan"
+        case .hide: return "Hide"
         default: return rawValue.capitalized
         }
     }
@@ -25,6 +26,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .text: return "T"
         case .counter: return "N"
         case .crop: return "C"
+        case .hide: return "B"
         }
     }
     var symbol: String {
@@ -39,12 +41,13 @@ enum Tool: String, CaseIterable, Identifiable {
         case .text: return "textformat"
         case .counter: return "1.circle"
         case .crop: return "crop"
+        case .hide: return "eye.slash"
         }
     }
     /// One plain line for the label that shows while the pointer rests on the tool's symbol.
     var tip: String {
         switch self {
-        case .select: return "Click a mark; drag moves it, Option-drag copies, \u{2318}D duplicates, Delete removes. Esc picks this tool too."
+        case .select: return "Click a mark; drag moves it, Option-drag copies, \u{2318}D duplicates, Delete removes, double-click a text changes it. Esc picks this tool too."
         case .pan: return "Drag to move a zoomed picture. Space + drag does the same with every tool."
         case .zoom: return "Click to zoom in, Option-click to zoom out, drag a frame to zoom to it."
         case .arrow: return "Drag to draw an arrow. The orange handle bends it."
@@ -54,10 +57,13 @@ enum Tool: String, CaseIterable, Identifiable {
         case .text: return "Click on the picture and type."
         case .counter: return "Each click puts the next numbered circle."
         case .crop: return "Drag over the part of the picture to keep."
+        case .hide: return "Drag over what should not be readable."
         }
     }
     /// Tools that draw a mark have a colour of their own.
-    var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom }
+    var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom && self != .hide }
+    /// Every tool but Select can be switched off in the bar's top row (Settings); its key still works.
+    var hasBarSwitch: Bool { self != .select }
     var hasThickness: Bool { [.arrow, .rectangle, .line, .pen].contains(self) }
     var defaultColour: MarkColour {
         switch self {
@@ -79,6 +85,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pen: return QMPalette.pen
         case .counter: return QMPalette.counter
         case .crop: return QMPalette.crop
+        case .hide: return QMPalette.hide
         case .select: return Color.primary
         case .pan: return QMPalette.guide
         case .zoom: return QMPalette.news
@@ -96,6 +103,8 @@ struct Mark: Identifiable {
         case pen([CGPoint])
         case text(origin: CGPoint, String, size: CGFloat, bold: Bool, box: Bool)
         case counter(centre: CGPoint, label: String, radius: CGFloat)
+        /// Coarse blocks of the picture underneath (a mosaic, not a blur).
+        case hide(CGRect)
     }
     var id = UUID()
     var kind: Kind
@@ -133,6 +142,7 @@ struct Mark: Identifiable {
         case .text(let o, let s, let size, let bold, let box):
             return CGRect(origin: o, size: Self.textSizeNeeded(s, size: size, bold: bold, box: box))
         case .counter(let c, _, let r): return CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+        case .hide(let r): return r
         }
     }
     var centre: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
@@ -150,6 +160,7 @@ struct Mark: Identifiable {
         case .pen(let pts): m.kind = .pen(pts.map(mv))
         case .text(let o, let s, let sz, let b, let bx): m.kind = .text(origin: mv(o), s, size: sz, bold: b, box: bx)
         case .counter(let c, let l, let r): m.kind = .counter(centre: mv(c), label: l, radius: r)
+        case .hide(let r): m.kind = .hide(r.offsetBy(dx: d.width, dy: d.height))
         }
         return m
     }
@@ -215,6 +226,7 @@ struct Mark: Identifiable {
             return false
         case .text: return frame.insetBy(dx: -t, dy: -t).contains(p)
         case .counter(let c, _, let r): return hypot(p.x - c.x, p.y - c.y) <= r + t
+        case .hide(let r): return r.insetBy(dx: -t, dy: -t).contains(p)
         }
     }
 }
@@ -262,7 +274,7 @@ enum MarkDrawing {
     }
 
     /// Draws marks into the current graphics context, which must be flipped (origin top left).
-    static func draw(_ marks: [Mark]) {
+    static func draw(_ marks: [Mark], base: CGImage? = nil, pointSize: CGSize = .zero) {
         for mark in marks {
             NSGraphicsContext.saveGraphicsState()
             if mark.angle != 0 {
@@ -320,6 +332,8 @@ enum MarkDrawing {
                     fg = contrast(mark.colour)
                 }
                 (s as NSString).draw(at: CGPoint(x: o.x + pad, y: o.y + pad), withAttributes: [.font: Mark.textFont(size: size, bold: bold), .foregroundColor: fg])
+            case .hide(let r):
+                if let base, pointSize.width > 0 { drawMosaic(r, base: base, pointSize: pointSize) }
             case .counter(let c, let label, let r):
                 NSBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
                 let font = NSFont.systemFont(ofSize: r * (label.count > 1 ? 0.95 : 1.15), weight: .bold)
@@ -329,6 +343,70 @@ enum MarkDrawing {
             }
             NSGraphicsContext.restoreGraphicsState()
         }
+    }
+
+    // MARK: Hide (mosaic)
+
+    /// The average colour of every block of the whole picture, kept for the last picture asked for.
+    private final class MosaicGrid {
+        let image: CGImage, block: Int, cols: Int, rows: Int
+        var rgb: [UInt8]
+        init?(_ image: CGImage) {
+            self.image = image
+            let w = image.width, h = image.height
+            block = HideRule.blockSize(pictureWidth: w, pictureHeight: h)
+            cols = (w + block - 1) / block; rows = (h + block - 1) / block
+            rgb = [UInt8](repeating: 0, count: cols * rows * 3)
+            guard w > 0, h > 0, let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let data = ctx.data else { return nil }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+            for cy in 0..<rows {
+                for cx in 0..<cols {
+                    var r = 0, g = 0, b = 0, n = 0
+                    let x1 = min(w, (cx + 1) * block), y1 = min(h, (cy + 1) * block)
+                    for y in (cy * block)..<y1 {
+                        let row = y * w * 4
+                        for x in (cx * block)..<x1 {
+                            let i = row + x * 4
+                            let a = Int(px[i + 3])
+                            if a == 0 { continue }
+                            r += Int(px[i]) * 255 / a; g += Int(px[i + 1]) * 255 / a; b += Int(px[i + 2]) * 255 / a; n += 1
+                        }
+                    }
+                    let o = (cy * cols + cx) * 3
+                    if n > 0 { rgb[o] = UInt8(r / n); rgb[o + 1] = UInt8(g / n); rgb[o + 2] = UInt8(b / n) }
+                }
+            }
+        }
+    }
+    private static var mosaicCache: MosaicGrid?
+
+    /// Draws the blocks over `r` (points): the picture's pixel grid is cut into squares, each one a single colour.
+    private static func drawMosaic(_ r: CGRect, base: CGImage, pointSize: CGSize) {
+        if mosaicCache?.image !== base { mosaicCache = MosaicGrid(base) }
+        guard let g = mosaicCache else { return }
+        let sx = CGFloat(base.width) / pointSize.width, sy = CGFloat(base.height) / pointSize.height
+        // The mark's rectangle in whole picture pixels.
+        let px0 = Int((r.minX * sx).rounded()), py0 = Int((r.minY * sy).rounded())
+        let px1 = Int((r.maxX * sx).rounded()), py1 = Int((r.maxY * sy).rounded())
+        guard let cells = HideRule.cells(x: px0, y: py0, width: px1 - px0, height: py1 - py0, block: g.block,
+                                         pictureWidth: base.width, pictureHeight: base.height) else { return }
+        let gc = NSGraphicsContext.current
+        let was = gc?.shouldAntialias ?? true
+        gc?.shouldAntialias = false
+        for cy in cells.rows {
+            for cx in cells.cols {
+                let o = (cy * g.cols + cx) * 3
+                NSColor(srgbRed: CGFloat(g.rgb[o]) / 255, green: CGFloat(g.rgb[o + 1]) / 255, blue: CGFloat(g.rgb[o + 2]) / 255, alpha: 1).setFill()
+                let cx0 = max(px0, cx * g.block), cx1 = min(px1, (cx + 1) * g.block, base.width)
+                let cy0 = max(py0, cy * g.block), cy1 = min(py1, (cy + 1) * g.block, base.height)
+                NSRect(x: CGFloat(cx0) / sx, y: CGFloat(cy0) / sy, width: CGFloat(cx1 - cx0) / sx, height: CGFloat(cy1 - cy0) / sy).fill()
+            }
+        }
+        gc?.shouldAntialias = was
     }
 
     /// The captured picture plus the marks as one picture, as sharp as the screen was.
@@ -353,7 +431,7 @@ enum MarkDrawing {
         ctx.setShouldAntialias(true)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-        draw(marks)
+        draw(marks, base: base, pointSize: pointSize)
         NSGraphicsContext.restoreGraphicsState()
         guard let out = ctx.makeImage() else { return nil }
         return border ? withBorderAndShadow(out, scale: sx) : out
