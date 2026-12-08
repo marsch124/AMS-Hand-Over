@@ -139,4 +139,14 @@ final class EditorLaneRulesTests: XCTestCase {
         let fewer = BarWidth.width(showKeys: true, toolCount: 5, buttonKeyChars: [2, 3, 3, 2, 0, 2, 0, 2, 2])
         XCTAssertLessThan(noKeys, all); XCTAssertLessThanOrEqual(fewer, all)
     }
+
+    /// 0.23: Shift snaps to 5 degrees steps (was 45 degrees), length kept.
+    func testShiftSnapsToFiveDegrees() {
+        let a = MarkPoint(0, 0)
+        let q = Geometry.snapped(from: a, to: MarkPoint(100, 12))   // about 6.8 degrees -> 5 degrees
+        XCTAssertEqual(atan2(q.y, q.x) * 180 / .pi, 5, accuracy: 0.001)
+        XCTAssertEqual((q.x * q.x + q.y * q.y).squareRoot(), (100.0 * 100 + 144).squareRoot(), accuracy: 0.001)
+        let flat = Geometry.snapped(from: a, to: MarkPoint(100, 2))
+        XCTAssertEqual(flat.y, 0, accuracy: 0.001)
+    }
 }

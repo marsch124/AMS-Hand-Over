@@ -42,6 +42,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     private(set) var zoom: CGFloat = 1 { didSet { if state.zoomShown != zoom { state.zoomShown = zoom } } }
     private(set) var pan: CGPoint = .zero
     private var spaceDown = false
+    /// Set by the editor: the picture window was moved by Space + drag (the bar follows unless he placed it himself).
+    var onWindowMoved: (() -> Void)?
     private var drag: Drag?
     private var didCheckpoint = false
     private var start: CGPoint = .zero
@@ -268,7 +270,17 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         let p = viewPoint(event)
         start = p
         didCheckpoint = false
-        if spaceDown || state.tool == .pan {
+        let spaceHeld = spaceDown || CGEventSource.keyState(.combinedSessionState, key: 49)
+        if spaceHeld || state.tool == .pan {
+            // At normal size there is nothing to scroll: Space + drag (or the Pan tool) moves the whole picture window (his ask, 8 Dec 2026).
+            if zoom <= 1.001, let w = window {
+                NSCursor.closedHand.set()
+                w.performDrag(with: event)   // returns on mouse-up
+                spaceDown = CGEventSource.keyState(.combinedSessionState, key: 49)
+                onWindowMoved?()
+                window?.invalidateCursorRects(for: self)
+                return
+            }
             drag = .pan(from: convert(event.locationInWindow, from: nil), pan: pan)
             NSCursor.closedHand.set()
             return
@@ -340,7 +352,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             zoomDraft = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y))
         case .draw:
             let straight = event.modifierFlags.contains(.shift) && (state.tool == .arrow || state.tool == .line)
-            draft = makeDraft(from: start, to: straight ? Snap.to45(from: start, to: p) : p)
+            draft = makeDraft(from: start, to: straight ? Snap.toStep(from: start, to: p) : p)
             if straight, case .arrow(let a, let b, _)? = draft?.kind { draft?.kind = .arrow(a, b, bend: 0) }
         case .move(let s, let original):
             guard abs(p.x - s.x) + abs(p.y - s.y) > 2 || didCheckpoint else { return }
@@ -351,11 +363,13 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             var q = p
             if event.modifierFlags.contains(.shift), case .end(let i) = h {
                 switch original.kind {
-                case .arrow(let a, let b, _), .line(let a, let b, _, _): q = Snap.to45(from: i == 0 ? b : a, to: p)
+                case .arrow(let a, let b, _), .line(let a, let b, _, _): q = Snap.toStep(from: i == 0 ? b : a, to: p)
                 default: break
                 }
             }
-            replace(applyHandle(h, to: original, at: q))
+            var changed = applyHandle(h, to: original, at: q)
+            if event.modifierFlags.contains(.shift), case .end = h, case .arrow(let a, let b, _) = changed.kind { changed.kind = .arrow(a, b, bend: 0) }   // Shift = straight
+            replace(changed)
         case .cropHandle(let h):
             once()
             let r = CropRule.drag(h, current: tuple(cropFrame), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))

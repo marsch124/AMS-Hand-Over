@@ -51,6 +51,9 @@ final class EditorState: ObservableObject {
     @Published var zoomShown: CGFloat = 1
     /// After Done the window stays open; the next Esc closes it.
     @Published var finished = false
+    /// True for two seconds right after Copy: the Copy button is green with a tick only then.
+    @Published var justCopied = false
+    var copiedRound = 0
 
     private var undoStack: [Snapshot] = []
     private var redoStack: [Snapshot] = []

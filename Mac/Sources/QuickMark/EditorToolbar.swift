@@ -213,7 +213,7 @@ struct ToolbarView: View {
                 Toggle("Rounded corners", isOn: state.roundedB).accessibilityIdentifier("opt-rounded")
             case .line:
                 Toggle("Dashed", isOn: state.dashedB).accessibilityIdentifier("opt-dashed")
-                Text("Shift: 45°").foregroundStyle(.secondary)
+                Text("Shift: 5° steps").foregroundStyle(.secondary)
                 Text("Ends").fixedSize()
                 Picker("Ends", selection: state.capB) {
                     Text("Plain").tag(LineCap.none); Text("Dot").tag(LineCap.dot); Text("Bar").tag(LineCap.bar)
@@ -243,14 +243,14 @@ struct ToolbarView: View {
                     Button("Straighten") { state.straightenSelected() }.accessibilityIdentifier("arrow-straighten")
                     Text("Drag the orange handle to bend it.").foregroundStyle(.secondary)
                 } else {
-                    Text("Hold Shift for a straight arrow at 45° steps.").foregroundStyle(.secondary)
+                    Text("Hold Shift for a straight arrow in 5° steps.").foregroundStyle(.secondary)
                 }
             case .select:
                 Text("Click a mark; drag moves it; double-click a text to change it.").foregroundStyle(.secondary)
             case .hide:
                 Text("Drag over what should not be readable.").foregroundStyle(.secondary)
             case .pan:
-                Text("Drag to move the picture. Space + drag works with every tool.").foregroundStyle(.secondary)
+                Text("Drag to move the picture (at normal size: the whole window). Space + drag works with every tool.").foregroundStyle(.secondary)
             case .zoom:
                 Text("Click zooms in, Option-click zooms out; drag a frame to zoom to it.").foregroundStyle(.secondary)
             default: EmptyView()
@@ -324,18 +324,18 @@ struct ToolbarView: View {
         .hoverTip(state.beautify ? "Beautify: on" : "Beautify: off", key: "\u{2318}B", "Background, rounded corners and a soft shadow round the finished picture.", id: "beautify")
     }
 
-    /// Copy: the main button, full colour, but no bigger than its neighbours; it sits beside Close.
+    /// Copy: looks like its neighbours; it turns green with a tick for two seconds right after copying (his ask, 8 Dec 2026).
     private var copyButton: some View {
         Button { state.onDone() } label: {
-            HStack(spacing: 3) { Image(systemName: state.finished ? "checkmark" : "doc.on.doc").frame(height: 15); keyHint("\u{2318}C", onColour: true) }
-                .foregroundStyle(.white)
+            HStack(spacing: 3) { Image(systemName: state.justCopied ? "checkmark" : "doc.on.doc").frame(height: 15); keyHint("\u{2318}C", onColour: state.justCopied) }
+                .foregroundStyle(state.justCopied ? Color.white : Color.primary)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 5).fill(QMPalette.done))   // always full colour, also in a window that is not in front
+                .background(RoundedRectangle(cornerRadius: 5).fill(state.justCopied ? QMPalette.done : Color.primary.opacity(0.08)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).keyboardShortcut("c", modifiers: .command)
-        .accessibilityLabel(state.finished ? "Copied" : "Copy").accessibilityIdentifier("done")
-        .hoverTip(state.finished ? "Copied" : "Copy", key: "\u{2318}C or Return", "Puts the picture on the clipboard; the window stays open.", id: "done")
+        .accessibilityLabel(state.justCopied ? "Copied" : "Copy").accessibilityIdentifier("done")
+        .hoverTip(state.justCopied ? "Copied" : "Copy", key: "\u{2318}C or Return", "Puts the picture on the clipboard; the window stays open.", id: "done")
     }
 
     var body: some View {

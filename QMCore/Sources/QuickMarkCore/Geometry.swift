@@ -9,6 +9,16 @@ public struct MarkPoint: Equatable {
 
 /// The three marks and how their shapes are worked out.
 public enum Geometry {
+    /// Shift while drawing: `b` turned round `a` to the nearest `stepDegrees` (5 since 0.23; was 45), same length.
+    public static func snapped(from a: MarkPoint, to b: MarkPoint, stepDegrees: Double = 5) -> MarkPoint {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len = (dx * dx + dy * dy).squareRoot()
+        guard len > 0 else { return b }
+        let step = stepDegrees * .pi / 180
+        let ang = (atan2(dy, dx) / step).rounded() * step
+        return MarkPoint(a.x + cos(ang) * len, a.y + sin(ang) * len)
+    }
+
     /// The two end points of an arrow head (the "wings") at the tip `to`, for a line that starts at `from`.
     /// The head length grows a little with the stroke width and never passes 40 % of the line.
     /// A line shorter than 2 points has no head (returns nil).

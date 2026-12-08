@@ -70,6 +70,7 @@ final class EditorController {
         state.onSetZoom = { [weak self] z in self?.canvas.setZoom(z) }
         state.onSettings = { QuickMarkController.settingsHook() }
         state.onPin = { [weak self] in self?.pin() }
+        canvas.onWindowMoved = { [weak self] in if AppSettings.barPlace == nil { self?.placeToolbar() } }
         state.onResetBarPlace = { [weak self] in
             AppSettings.barPlace = nil
             self?.placeToolbar()
@@ -116,6 +117,7 @@ final class EditorController {
             toolbar.setFrameOrigin(p)
             return
         }
+        let screenRect = window.frame   // where the picture is now (Space + drag can move it)
         let screen = NSScreen.screens.first { $0.frame.intersects(screenRect) } ?? NSScreen.main ?? NSScreen.screens[0]
         let vis = screen.visibleFrame
         var x = screenRect.midX - size.width / 2
@@ -159,6 +161,12 @@ final class EditorController {
         result = (ok, saved)
         state.finished = true
         canvas.showTick("Copied")
+        state.copiedRound += 1
+        let round = state.copiedRound
+        state.justCopied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            if let s = self?.state, s.copiedRound == round { s.justCopied = false }
+        }
         if AppSettings.sound { NSSound(named: "Tink")?.play() }
         return ok
     }
@@ -217,7 +225,7 @@ final class EditorController {
         guard let flat = flatImage(), let png = MarkDrawing.pngData(flat) else { canvas.showTick("Could not pin"); return }
         remember(png)
         let scale = max(1, CGFloat(image.width) / max(1, screenRect.width))
-        let screen = NSScreen.screens.first { $0.frame.intersects(screenRect) } ?? NSScreen.main ?? NSScreen.screens[0]
+        let screen = NSScreen.screens.first { $0.frame.intersects(window.frame) } ?? NSScreen.main ?? NSScreen.screens[0]
         PinWindow.open(flat, pointSize: CGSize(width: CGFloat(flat.width) / scale, height: CGFloat(flat.height) / scale), on: screen)
         canvas.showTick("Pinned")
     }

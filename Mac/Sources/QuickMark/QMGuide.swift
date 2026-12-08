@@ -68,7 +68,7 @@ enum QMGuideData {
         ]),
         QMGuidePart(title: "Zoom and pan", symbol: "plus.magnifyingglass", colour: QMPalette.news, picture: "guide-zoom", lines: [
             "Zoom (Z): click to zoom in, Option-click out, drag a frame to zoom to it; pinch, \u{2318}+ and \u{2318}\u{2212} work in every tool.",
-            "Pan (H): drag the picture; or hold Space and drag, or use two fingers.",
+            "Pan (H), or hold Space and drag: moves the picture: when zoomed in, the view; at normal size, the whole picture window.",
             "\u{2318}0 shows the whole picture again; the grey badge shows the zoom.",
         ]),
         QMGuidePart(title: "Curved arrow", symbol: "arrow.up.right", colour: QMPalette.arrow, picture: "guide-curve", lines: [
@@ -78,7 +78,7 @@ enum QMGuideData {
         ]),
         QMGuidePart(title: "Copies, straight lines, style", symbol: "square.on.square", colour: QMPalette.pen, picture: "guide-copies", lines: [
             "Option-drag a mark to copy it; \u{2318}D duplicates the selected mark.",
-            "Hold Shift while drawing an arrow or line: straight, in 45\u{00B0} steps.",
+            "Hold Shift while drawing an arrow or line: straight, in 5\u{00B0} steps.",
             "Style menu: save the colours and options under a name and put them back in one click.",
         ]),
         QMGuidePart(title: "Timer, scrolling, recording", symbol: "timer", colour: QMPalette.crop, picture: "guide-capture-more", lines: [
@@ -125,7 +125,7 @@ enum QMGuideData {
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
         QMGuideSign(sample: .symbol("lineweight", Color.secondary), meaning: "The line symbol in the bar: the thickness of the next mark (or the selected mark); press it to change."),
-        QMGuideSign(sample: .symbol("doc.on.doc", QMPalette.app), meaning: "Green symbol with two sheets: Copy; a tick there and the green \u{201C}Copied\u{201D} pill mean the picture is on the clipboard."),
+        QMGuideSign(sample: .symbol("doc.on.doc", QMPalette.app), meaning: "Symbol with two sheets: Copy. It turns green with a tick for two seconds, and the green \u{201C}Copied\u{201D} pill shows: the picture is on the clipboard."),
         QMGuideSign(sample: .symbol("arrow.uturn.backward", QMPalette.undo), meaning: "Purple Undo and Redo: step back or forward; grey when there is nothing to step to."),
         QMGuideSign(sample: .symbol("rectangle.and.hand.point.up.left", Color.secondary), meaning: "A small picture under a hand: drag the finished picture out of the window from here."),
         QMGuideSign(sample: .symbol("line.3.horizontal", Color.secondary), meaning: "Dotted handle at the left end of the bar: drag it to move the bar; double-click puts it back under the picture."),

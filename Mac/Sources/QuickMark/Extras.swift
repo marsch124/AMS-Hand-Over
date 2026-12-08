@@ -228,14 +228,10 @@ enum QuickSend {
 // MARK: Straight help
 
 enum Snap {
-    /// `b` turned round `a` to the nearest 45 degrees, same length.
-    static func to45(from a: CGPoint, to b: CGPoint) -> CGPoint {
-        let dx = b.x - a.x, dy = b.y - a.y
-        let len = hypot(dx, dy)
-        guard len > 0 else { return b }
-        let step = CGFloat.pi / 4
-        let ang = (atan2(dy, dx) / step).rounded() * step
-        return CGPoint(x: a.x + cos(ang) * len, y: a.y + sin(ang) * len)
+    /// `b` turned round `a` to the nearest 5 degrees, same length (Shift while drawing).
+    static func toStep(from a: CGPoint, to b: CGPoint) -> CGPoint {
+        let q = Geometry.snapped(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
+        return CGPoint(x: q.x, y: q.y)
     }
 }
 

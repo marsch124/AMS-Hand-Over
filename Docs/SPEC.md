@@ -160,7 +160,7 @@ Hand Over's Settings window gets two pages next to General, How it works and Wha
 
 ### QM 8. Signs added to "Signs in this app"
 
-A tool's colour (and the colour its marks start in); ring round a colour; dashed blue frame with handles (selected mark); square handle (resize) and round handle (end point / size); green round handle (turn); white frame with darker picture outside (crop); numbered circle (Counter); green Copy button and "Copied" pill; purple Undo/Redo; light-green "Drag picture" box; thin blue edge round the picture; light-green frame while choosing a window; white crosshair lines and loupe; green tick (allowed / text copied); orange triangle or note (not allowed yet / to fix). The numbered circles in the guide are dark green (`Palette.badge`) and mean "line n".
+A tool's colour (and the colour its marks start in); ring round a colour; dashed blue frame with handles (selected mark); square handle (resize) and round handle (end point / size); green round handle (turn); white frame with darker picture outside (crop); numbered circle (Counter); Copy button green with a tick for 2 s after copying, and "Copied" pill; purple Undo/Redo; light-green "Drag picture" box; thin blue edge round the picture; light-green frame while choosing a window; white crosshair lines and loupe; green tick (allowed / text copied); orange triangle or note (not allowed yet / to fix). The numbered circles in the guide are dark green (`Palette.badge`) and mean "line n".
 
 ### QM 9. Look
 
@@ -182,7 +182,7 @@ Double-click to edit a text again; turning a pen stroke or a counter; a Windows 
 - Select still selects, moves (drag or arrow keys), resizes and turns marks.
 
 ### QM 13. Release 0.5 additions (Mac)
-- **Straight help:** Shift while drawing an arrow/line, or dragging one of its ends, snaps the direction to 45° steps (length kept); a Shift-drawn arrow gets bend 0.
+- **Straight help:** Shift while drawing an arrow/line, or dragging one of its ends, snaps the direction to 5° steps (0.23; was 45°; length kept); the arrow is made straight (bend 0), when drawn and when an end is dragged.
 - **Straighten** button in the options row while an arrow is selected (bend 0).
 - **Copies:** Option-drag on a mark in Select moves a new copy (new id, one undo step); ⌘D duplicates the selected mark 12 pt down-right and selects it. ⌘C stays "Copy picture".
 - **Zoom slider** in the tool row: 1x–8x (the canvas itself allows 16x by pinch/keys), percentage shown, "Fit" when zoomed.
@@ -403,3 +403,9 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Known: the Share sheet itself can take a few seconds to open after tapping Hand Over (iOS starting the extension); not changed.
 - Guide: How it works part "Share sheet" has four new lines (waiting step, the two tick lines, slow opening); Signs in this app: the green tick also means "in iCloud / handed over" in the Share sheet; What's new 0.22 (New, Changed, Fixed, Not tried yet).
 - Not tried on a real iPhone: the waiting step, both tick lines, and the speed to the Mac.
+
+### Release 0.23 (8 Dec 2026), Mac build 28: 5° Shift steps, quiet Copy button, Space + drag moves the window
+- Mac only; iPhone/iPad stay 0.22 (26).
+- Shift straight help: `Geometry.snapped(from:to:stepDegrees:)` in QMCore (default 5°; before 45° via `Snap.to45`). `Snap.toStep` in Extras.swift calls it. Used while drawing an arrow/line and while dragging an arrow/line end. With Shift, an arrow gets bend 0 both when drawn and when an end is dragged (before only when drawn). Bar hints read "Shift: 5° steps". Test `testShiftSnapsToFiveDegrees`.
+- Copy button: `EditorState.justCopied` is true for 2 s after Copy (`copiedRound` guards older timers). Then the button is green (`QMPalette.done`) with a white tick and white key; otherwise it looks like the other bottom-row buttons (primary colour on a light grey fill, two-sheets symbol). `finished` (used by Esc and the next capture) is unchanged. Before: always full green, tick from the first copy until the window closed. His ask, overruling the "main button always full colour" rule for this button.
+- Space + drag / Pan tool at zoom 1: `EditorCanvas.mouseDown` calls `window.performDrag(with:)` (the borderless picture window moves). Space is read from `spaceDown` or `CGEventSource.keyState(.combinedSessionState, key: 49)`. After the move, `onWindowMoved` re-places the bar if `AppSettings.barPlace` is nil; `placeToolbar` now uses the window's current frame instead of the capture rect. Zoomed in: pans the view as before.

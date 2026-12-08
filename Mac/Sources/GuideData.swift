@@ -50,6 +50,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.23", date: "8 December 2026", sections: [
+            ("Changed", [
+                "Shift while drawing an arrow or a line now keeps it straight in 5\u{00B0} steps. Before, Shift jumped in 45\u{00B0} steps (flat, upright or diagonal only). Now you get 72 directions round the circle instead of 8.",
+                "A Shift-drawn arrow is always straight (no curve). Dragging an arrow\u{2019}s end with Shift held now also makes it straight and keeps the 5\u{00B0} steps; before, the curve stayed.",
+                "The Copy button (\u{2318}C) is no longer green all the time. It looks like the buttons beside it, and turns green with a tick for two seconds right after copying, then goes back. Before, it was always green and kept its tick until the window closed.",
+                "Space + drag moves the picture also at normal size: the whole picture window moves on the screen, and the marking bar follows (unless you placed the bar yourself). Before, Space + drag did nothing unless you had zoomed in. Zoomed in, it still moves the view inside the picture. The Pan tool (H) does the same.",
+            ]),
+        ]),
         Release(version: "0.22.1", date: "8 December 2026", sections: [
             ("Fixed", [
                 "The marking bar no longer disappears while you mark. When the picked area was nearly as tall as the screen, the bar had no room below or above it and sat inside the picture; the first click on the picture then lifted the picture over the bar and hid it. Now the bar always stays on top of the picture.",
