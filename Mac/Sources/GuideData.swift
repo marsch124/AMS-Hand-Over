@@ -50,6 +50,13 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.21.2", date: "8 December 2026", sections: [
+            ("Changed", [
+                "The menu bar sign (a pen in a tray) has thinner lines: about 1.4 points instead of 2. It now sits as quietly as the Mac's own signs.",
+                "The pen in the menu bar sign is a fifth smaller, so it no longer sticks out above the tray; the sign sits in the middle of the bar.",
+                "The green tray on arrival works as before. The app icon is unchanged.",
+            ]),
+        ]),
         Release(version: "0.21.1", date: "8 December 2026", sections: [
             ("Fixed", [
                 "Pop-up menus and lists stay in the picture, as with \u{2318}\u{21E7}4. Before, pressing a capture key brought Hand Over to the front, so the app you were in closed its open pop-up menu or list before you could drag over it. Now the screen is frozen the moment you press the key (area, window and text capture), you drag over that still picture, and the picture is cut from it, so whatever was open is in it, even if it closes meanwhile.",

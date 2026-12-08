@@ -42,7 +42,7 @@ Custom SwiftUI `Canvas`, no PencilKit. Header: Cancel, Undo (button, shake, Comm
 Since 0.21 the offer screen (one or 2 to 10 pictures) has the "To" switch and the Share sheet no longer always sends to the Mac (see Release 0.21). Other shares send at once, no Send/Cancel screen, to the last chosen target (default Mac): a small centred note (reading, sending with progress, "Handed over"). Web link becomes `.webloc` (kind link), text becomes `.txt` (kind text), files and pictures are copied (screenshot-sized PNG flagged). Over 100 MB: Send/Cancel alert. On an error the note shows the message and a Close button.
 
 ## Mac app
-Menu bar item (since 0.11 the whole sign is drawn in system green from an arrival until the menu is opened — before, a 7 pt green dot at the top right; drawn template image `TrayPen` (pen in a tray, made by `Tools/make-icon.py`); files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
+Menu bar item (since 0.11 the whole sign is drawn in system green from an arrival until the menu is opened — before, a 7 pt green dot at the top right; drawn template image `TrayPen` (pen in a tray, made by `Tools/make-icon.py`; since 0.21.2 thinner line 1.8 units and a pen at 0.8 size); files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
 Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); quiet sound ("Tink" at 35% volume, setting "Quiet sound when something arrives", on); never opened automatically.
 Mac to iPhone: drop on the menu bar icon (`DropView` over the status button), "Send to iPhone...", or open a file with the app (`application(_:open:)`; AMS Quick Mark uses this). Files are copied (retry 3 times) into `Outbox/` in the iCloud container; folders are refused with a plain message. Sandbox-safe: only user-chosen or dropped files are read.
 Destination default `~/Downloads/Hand Over/`, changeable (bookmark). Open at login (SMAppService). Settings: General (folder, login, sound; Cancel/Save, Escape = Cancel), How it works, What's new.
@@ -369,6 +369,11 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Problem list: Try again keyed by a UUID per problem, not by file name.
 - `SentCopies.keep` sets the copy's dates to now, so the 7 days count from the copy (test testSentCopyGetsNewDate).
 - Temporary notification picture files are cleaned up.
+
+### Release 0.21.2 (8 Dec 2026), build 25, Mac only: thinner menu bar sign, smaller pen
+- His ask: thinner lines in the menu bar sign, and a smaller pen so it does not stick out so much.
+- `Tools/make-icon.py`: menu bar images (`TrayPen`, `Tray`) drawn with `BAR_STROKE` 1.8 grid units (before 2.6; 18-pt image = 0.75 pt per unit, so about 1.35 pt instead of 1.95) and `BAR_PEN` 0.8 (pen 20 % shorter and slimmer, nib stays in the tray at 9, 16.5). The crop window moves down 44 px of 880 (1.2 units), so the sign is centred. App icons unchanged (same script, pen size 1, stroke 1.9 / 2.9).
+- iPhone/iPad not uploaded.
 
 ### Release 0.21.1 (8 Dec 2026), build 24, Mac only: pop-ups stay in the picture
 - His report: pressing a capture key made the open pop-up menu or list of the app in front disappear; ⌘⇧4 keeps it.
