@@ -110,6 +110,12 @@ struct SettingsView: View {
             Divider()
             Toggle("Open at login", isOn: $draft.openAtLogin).accessibilityIdentifier("settings.login")
             Toggle("Quiet sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
+            Toggle("Put an arriving picture on the clipboard", isOn: $draft.pictureToClipboard).accessibilityIdentifier("settings.pictureClipboard")
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle("Move day folders older than 30 days to the Bin", isOn: $draft.binOldFolders).accessibilityIdentifier("settings.binOld")
+                Text("Only folders named like 2026-12-05 inside your Hand Over folder; they go to the Bin, nothing is deleted for good.")
+                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 20)
+            }
             Divider()
             HStack(spacing: 6) {
                 Image(systemName: model.problem == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")

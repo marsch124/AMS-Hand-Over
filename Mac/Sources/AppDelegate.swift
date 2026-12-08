@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private let queue = DispatchQueue(label: "handover.scan")
     private var scanning = false, again = false
     private var beat: Timer?
+    private var tidyTimer: Timer?
     /// A capture link has arrived (set for good: only the welcome window, half a second after the start, asks).
     private var startedByLink = false
 
@@ -111,9 +112,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        center.setNotificationCategories([UNNotificationCategory(identifier: "received",
-            actions: [UNNotificationAction(identifier: "show", title: "Show in Finder", options: [.foreground])],
-            intentIdentifiers: [])])
+        let show = UNNotificationAction(identifier: "show", title: "Show in Finder", options: [.foreground])
+        let copy = UNNotificationAction(identifier: "copy", title: "Copy", options: [])
+        let mark = UNNotificationAction(identifier: "mark", title: "Mark", options: [.foreground])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: "received", actions: [show], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "receivedFile", actions: [copy, show], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "receivedPicture", actions: [mark, copy, show], intentIdentifiers: []),
+        ])
+        try? FileManager.default.removeItem(at: Self.notifyTemp)   // pictures copied for earlier notifications
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
         if UserDefaults.standard.object(forKey: "settings") == nil { model.save(model.settings); model.applyLogin() }
 
@@ -124,6 +131,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             scan()
             beatOnce()
             beat = Timer.scheduledTimer(withTimeInterval: Heartbeat.interval, repeats: true) { [weak self] _ in self?.beatOnce() }
+            // Old day folders to the Bin (only with the switch on): at the start, then once a day.
+            model.tidyOldFolders()
+            tidyTimer = Timer.scheduledTimer(withTimeInterval: 86400, repeats: true) { [weak self] _ in self?.model.tidyOldFolders() }
         }
     }
 
@@ -152,14 +162,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    private func sendToPhone(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
+    private func sendToPhone(_ urls: [URL], cleanup: (() -> Void)? = nil) {
+        guard !urls.isEmpty else { cleanup?(); return }
         Task { @MainActor in
             if model.transport == nil { _ = await model.start() }
             let r = await model.sendToPhone(urls)
+            cleanup?()
             if let p = r.problems.first { model.problem = p }
             if !r.sent.isEmpty {
                 post(title: "Sent to your iPhone", body: r.sent.count == 1 ? r.sent[0] : "\(r.sent.count) files", paths: [])
+            }
+        }
+    }
+
+    // MARK: Clipboard to the iPhone (0.21)
+
+    private enum ClipboardContent { case files([URL]), picture(NSImage), text(String) }
+
+    /// What the clipboard holds that can travel: copied files first, then a picture, then text.
+    private func clipboardContent() -> ClipboardContent? {
+        let pb = NSPasteboard.general
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty { return .files(urls) }
+        if let img = (pb.readObjects(forClasses: [NSImage.self], options: nil) as? [NSImage])?.first { return .picture(img) }
+        if let t = pb.string(forType: .string), !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .text(t) }
+        return nil
+    }
+
+    @objc private func sendClipboard() {
+        guard let content = clipboardContent() else { return }
+        switch content {
+        case .files(let urls): sendToPhone(urls)
+        case .picture, .text:
+            let dir = Self.notifyTemp.deletingLastPathComponent().appendingPathComponent("handover-clip-\(UUID().uuidString)", isDirectory: true)
+            let now = Date()
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let file: URL
+                if case .picture(let img) = content {
+                    file = dir.appendingPathComponent(ClipboardName.picture(date: now))
+                    guard let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                          let png = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+                    try png.write(to: file)
+                } else if case .text(let t) = content {
+                    file = dir.appendingPathComponent(ClipboardName.text(date: now))
+                    try Data(t.utf8).write(to: file)
+                } else { return }
+                sendToPhone([file], cleanup: { try? FileManager.default.removeItem(at: dir) })
+            } catch {
+                try? FileManager.default.removeItem(at: dir)
+                model.problem = "The clipboard could not be prepared for sending."
             }
         }
     }
@@ -185,7 +236,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 let result = receiver.scan()
                 DispatchQueue.main.async {
                     self.scanning = false
-                    if !result.received.isEmpty { self.model.addRecent(result.received); self.notify(result.received); self.playArrival(); self.setBarImage(arrived: true) }
+                    if !result.received.isEmpty {
+                        self.model.addRecent(result.received)
+                        self.clipboardPictureIfWanted(result.received)
+                        self.notify(result.received); self.playArrival(); self.setBarImage(arrived: true)
+                    }
                     self.model.problem = result.errors.first
                     if self.again { self.again = false; self.scan() }
                 }
@@ -200,6 +255,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         s.play()
     }
 
+    /// 0.21: an arriving picture goes onto the clipboard (several together: the newest wins).
+    private func clipboardPictureIfWanted(_ items: [Received]) {
+        guard model.settings.pictureToClipboard, let u = Self.newestPicture(items) else { return }
+        Self.copyToClipboard(u)
+    }
+
+    /// The newest picture among arrivals: by the file's date, the later one in the list when dates are equal.
+    private static func newestPicture(_ items: [Received]) -> URL? {
+        let pics = items.compactMap { $0.url }.filter { PictureItem.isPicture(name: $0.lastPathComponent) }
+        func date(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
+        var best: URL?
+        for u in pics where best == nil || date(u) >= date(best!) { best = u }
+        return best
+    }
+
+    /// A picture: the image and the file on the clipboard (one item, so it pastes into Mail, Notes, Slack and Finder).
+    /// Any other file: the file.
+    static func copyToClipboard(_ url: URL) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        guard PictureItem.isPicture(name: url.lastPathComponent) else { pb.writeObjects([url as NSURL]); return }
+        let item = NSPasteboardItem()
+        if let img = NSImage(contentsOf: url), let tiff = img.tiffRepresentation {
+            item.setData(tiff, forType: .tiff)
+            if let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) { item.setData(png, forType: .png) }
+        }
+        item.setString(url.absoluteString, forType: .fileURL)
+        pb.writeObjects([item])
+    }
+
+    private static var notifyTemp: URL { FileManager.default.temporaryDirectory.appendingPathComponent("handover-notify", isDirectory: true) }
+
     private func notify(_ items: [Received]) {
         let files = items.filter { $0.url != nil }
         let texts = items.filter { $0.url == nil }
@@ -207,21 +294,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if !files.isEmpty { parts.append(files.count == 1 ? "Received 1 file" : "Received \(files.count) files") }
         if !texts.isEmpty { parts.append(texts.count == 1 ? "Copied to the clipboard" : "Copied the last of \(texts.count) texts to the clipboard") }
         let sub = items.count == 1 ? (files.first?.url?.lastPathComponent ?? String((texts.first?.text ?? "").prefix(80))) : nil
-        post(title: "AMS Hand Over", body: parts.joined(separator: " · "), subtitle: sub, paths: files.compactMap { $0.url?.path })
+        post(title: "AMS Hand Over", body: parts.joined(separator: " · "), subtitle: sub, paths: files.compactMap { $0.url?.path },
+             primary: Self.newestPicture(items) ?? files.last?.url)
     }
 
-    private func post(title: String, body: String, subtitle: String? = nil, paths: [String]) {
+    /// `primary`: the one file that "Mark" and "Copy" act on; a picture also shows small in the notification.
+    private func post(title: String, body: String, subtitle: String? = nil, paths: [String], primary: URL? = nil) {
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         if let subtitle { c.subtitle = subtitle }
-        if !paths.isEmpty { c.categoryIdentifier = "received"; c.userInfo = ["paths": paths] }
+        if !paths.isEmpty {
+            c.categoryIdentifier = "received"; c.userInfo = ["paths": paths]
+            if let primary {
+                c.userInfo = ["paths": paths, "primary": primary.path]
+                if PictureItem.isPicture(name: primary.lastPathComponent) {
+                    c.categoryIdentifier = "receivedPicture"
+                    // The system moves an attachment's file away, so it gets a copy in a temp folder.
+                    let dir = Self.notifyTemp.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                    let copy = dir.appendingPathComponent(primary.lastPathComponent)
+                    if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil,
+                       (try? FileManager.default.copyItem(at: primary, to: copy)) != nil,
+                       let a = try? UNNotificationAttachment(identifier: "picture", url: copy) { c.attachments = [a] }
+                } else { c.categoryIdentifier = "receivedFile" }
+            }
+        }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-        let paths = response.notification.request.content.userInfo["paths"] as? [String] ?? []
-        NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(fileURLWithPath: $0) })
+        let info = response.notification.request.content.userInfo
+        let paths = info["paths"] as? [String] ?? []
+        let primary = (info["primary"] as? String).map { URL(fileURLWithPath: $0) }
+        switch response.actionIdentifier {
+        case "mark": if let primary { quickMark.openPicture(primary) }
+        case "copy": if let primary { Self.copyToClipboard(primary) }
+        default: NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(fileURLWithPath: $0) })
+        }
         done()
     }
 
@@ -285,10 +394,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             }
         }
         menu.addItem(.separator())
+        // One grey line per device that has ever been seen: green tick when fresh, a clock otherwise (a sleeping phone is no problem).
+        if let t = model.transport {
+            let now = Date()
+            for kind in ["iPhone", "iPad"] {
+                guard let seen = t.lastSeen(kind: kind) else { continue }
+                let m = NSMenuItem(title: Heartbeat.text(lastSeen: seen, now: now, name: kind), action: nil, keyEquivalent: "")
+                m.isEnabled = false
+                if Heartbeat.isFresh(lastSeen: seen, now: now) {
+                    let cfg = NSImage.SymbolConfiguration(paletteColors: [.systemGreen])
+                    m.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "Seen a moment ago")?.withSymbolConfiguration(cfg)
+                } else {
+                    m.image = NSImage(systemSymbolName: "clock", accessibilityDescription: "Seen a while ago")
+                }
+                menu.addItem(m)
+            }
+        }
         let toPhone = NSMenuItem(title: "Send to iPhone…", action: #selector(chooseForPhone), keyEquivalent: "")
         toPhone.target = self
         toPhone.image = NSImage(systemSymbolName: "iphone.and.arrow.forward", accessibilityDescription: nil)
         menu.addItem(toPhone)
+        let clip = NSMenuItem(title: "Send clipboard to iPhone", action: #selector(sendClipboard), keyEquivalent: "")
+        clip.target = self
+        clip.image = NSImage(systemSymbolName: "arrow.up.doc.on.clipboard", accessibilityDescription: nil)
+        if clipboardContent() == nil { clip.title = "Send clipboard to iPhone (clipboard is empty)"; clip.action = nil; clip.isEnabled = false }
+        menu.addItem(clip)
         let open = NSMenuItem(title: "Open folder", action: #selector(openFolder), keyEquivalent: "")
         open.target = self
         menu.addItem(open)

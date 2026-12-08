@@ -79,9 +79,32 @@ final class MacModel: ObservableObject {
 
     func save(_ s: MacSettings) {
         let loginChanged = s.openAtLogin != settings.openAtLogin
+        let binTurnedOn = s.binOldFolders && !settings.binOldFolders
         settings = s
         if let d = try? JSONEncoder().encode(s) { defaults.set(d, forKey: "settings") }
         if loginChanged { applyLogin() }
+        if binTurnedOn { tidyOldFolders() }
+    }
+
+    private let tidyQueue = DispatchQueue(label: "handover.tidy", qos: .utility)
+
+    /// 0.21: with the switch on, day folders (exactly yyyy-MM-dd) older than 30 days go to the Bin. Never deletes:
+    /// if the Bin refuses, the folder stays and the reason is logged.
+    func tidyOldFolders() {
+        guard stored.binOldFolders else { return }
+        let root = destination
+        tidyQueue.async {
+            let fm = FileManager.default
+            let names = (try? fm.contentsOfDirectory(atPath: root.path)) ?? []
+            for n in DayFolderCleanup.toMove(names: names, today: Date()) {
+                let u = root.appendingPathComponent(n, isDirectory: true)
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue,
+                      (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
+                do { try fm.trashItem(at: u, resultingItemURL: nil) }
+                catch { NSLog("Hand Over: could not move folder %@ to the Bin, left alone: %@", n, error.localizedDescription) }
+            }
+        }
     }
 
     func applyLogin() {

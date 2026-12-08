@@ -8,9 +8,14 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var openAtLogin: Bool
     /// A quiet sound when something arrives (on by default).
     public var soundOnArrival: Bool
-    public init(destinationPath: String? = nil, destinationBookmark: Data? = nil, openAtLogin: Bool = true, soundOnArrival: Bool = true) {
+    /// An arriving picture goes onto the clipboard at once (on by default, 0.21).
+    public var pictureToClipboard: Bool
+    /// Day folders older than 30 days go to the Bin (off by default, 0.21).
+    public var binOldFolders: Bool
+    public init(destinationPath: String? = nil, destinationBookmark: Data? = nil, openAtLogin: Bool = true, soundOnArrival: Bool = true,
+                pictureToClipboard: Bool = true, binOldFolders: Bool = false) {
         self.destinationPath = destinationPath; self.destinationBookmark = destinationBookmark; self.openAtLogin = openAtLogin
-        self.soundOnArrival = soundOnArrival
+        self.soundOnArrival = soundOnArrival; self.pictureToClipboard = pictureToClipboard; self.binOldFolders = binOldFolders
     }
     // Settings saved by 0.1 have no sound switch: it reads as on.
     public init(from d: Decoder) throws {
@@ -19,6 +24,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
         destinationBookmark = try c.decodeIfPresent(Data.self, forKey: .destinationBookmark)
         openAtLogin = try c.decodeIfPresent(Bool.self, forKey: .openAtLogin) ?? true
         soundOnArrival = try c.decodeIfPresent(Bool.self, forKey: .soundOnArrival) ?? true
+        pictureToClipboard = try c.decodeIfPresent(Bool.self, forKey: .pictureToClipboard) ?? true
+        binOldFolders = try c.decodeIfPresent(Bool.self, forKey: .binOldFolders) ?? false
     }
     public static let fresh = MacSettings()
 }

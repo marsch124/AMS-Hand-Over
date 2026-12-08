@@ -131,3 +131,40 @@ public enum NewFromMac {
         Set(current).subtracting(seen)
     }
 }
+
+/// Rule (0.21): which arrivals are pictures that go onto the clipboard (and get "Mark" in the notification).
+public enum PictureItem {
+    public static let extensions: Set<String> = ["png", "jpg", "jpeg", "heic", "gif", "tiff"]
+    public static func isPicture(name: String) -> Bool {
+        extensions.contains((name as NSString).pathExtension.lowercased())
+    }
+}
+
+/// Rule (0.21): names for what "Send clipboard to iPhone" sends. A picture is named like a screenshot by date;
+/// text is a .txt file, the same kind of item the iPhone's Share sheet makes for text.
+public enum ClipboardName {
+    public static func picture(date: Date, timeZone: TimeZone = .current) -> String {
+        ScreenshotName.renamed(date: date, ext: "png", timeZone: timeZone)
+    }
+    public static func text(date: Date, timeZone: TimeZone = .current) -> String {
+        "Text " + String(ScreenshotName.renamed(date: date, ext: "txt", timeZone: timeZone).dropFirst("Screenshot ".count))
+    }
+}
+
+/// Rule (0.21): which folders inside the Hand Over folder may go to the Bin: only names that are exactly a
+/// `yyyy-MM-dd` day, and strictly more than 30 days before today. Anything else is never touched.
+public enum DayFolderCleanup {
+    public static let keepDays = 30
+    public static func toMove(names: [String], today: Date, timeZone: TimeZone = .current) -> [String] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone; f.dateFormat = "yyyy-MM-dd"; f.isLenient = false
+        return names.filter { n in
+            guard n.count == 10, n.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil,
+                  let d = f.date(from: n), f.string(from: d) == n else { return false }
+            let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: today)).day ?? 0
+            return days > keepDays
+        }
+    }
+}

@@ -178,3 +178,25 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(r.toShown, "iPad")
     }
 }
+
+final class Release021Tests: XCTestCase {
+    // Rule: only pictures go onto the clipboard; the clipboard names follow the screenshot pattern.
+    func testPictureAndClipboardNames() {
+        for n in ["a.PNG", "b.jpg", "c.jpeg", "d.heic", "e.gif", "f.tiff"] { XCTAssertTrue(PictureItem.isPicture(name: n), n) }
+        for n in ["a.pdf", "b.txt", "png", "c.mov"] { XCTAssertFalse(PictureItem.isPicture(name: n), n) }
+        let tz = TimeZone(identifier: "UTC")!
+        let d = Date(timeIntervalSince1970: 1_796_500_000)
+        XCTAssertTrue(ClipboardName.picture(date: d, timeZone: tz).hasPrefix("Screenshot 20"))
+        XCTAssertTrue(ClipboardName.text(date: d, timeZone: tz).hasPrefix("Text 20"))
+        XCTAssertTrue(ClipboardName.text(date: d, timeZone: tz).hasSuffix(".txt"))
+    }
+
+    // Rule: only exact yyyy-MM-dd folders strictly older than 30 days go to the Bin.
+    func testDayFolderCleanup() {
+        let tz = TimeZone(identifier: "UTC")!
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+        let today = cal.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 12))!
+        let names = ["2026-11-08", "2026-11-07", "2026-12-05", "2026-11-8", "2026-13-01", "2026-11-07 old", "Archive", "2026-11-07.zip", "2027-01-01"]
+        XCTAssertEqual(DayFolderCleanup.toMove(names: names, today: today, timeZone: tz), ["2026-11-07"])
+    }
+}
