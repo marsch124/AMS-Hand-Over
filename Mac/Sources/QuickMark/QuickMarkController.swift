@@ -9,6 +9,9 @@ final class QuickMarkController: NSObject {
     var editor: EditorController?
     /// Set by the app: hands a finished picture to the iPhone through Hand Over.
     static var sendHook: (URL) -> Void = { _ in }
+    /// Set by the app: opens Settings (\u{2318},), in front of a picture being marked.
+    static var settingsHook: () -> Void = {}
+    @objc private func openSettings() { Self.settingsHook() }
 
     func start() {
         AppSettings.register()
@@ -102,6 +105,9 @@ final class QuickMarkController: NSObject {
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
+        let settings = NSMenuItem(title: "Settings\u{2026}", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        appMenu.addItem(settings)
         appMenu.addItem(NSMenuItem(title: "Quit AMS Hand Over Mac", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appItem.submenu = appMenu
         let editItem = NSMenuItem()

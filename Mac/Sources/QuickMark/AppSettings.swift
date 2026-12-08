@@ -15,13 +15,30 @@ enum AppSettings {
     /// Set after launch: false when macOS put the menu bar symbol off screen (a full menu bar or a hider).
     static var iconVisible = true
     static let showAtStartKey = "showAtStart"
+    /// 0.20: the small grey keys beside the symbols of the marking bar.
+    static let barKeysKey = "barShowKeys"
+    /// 0.20: where the marking bar was dragged to ("x,y" on the screen); none = under the picture.
+    static let barPlaceKey = "barPlace"
+    /// 0.20: the bottom-row buttons that show (their keys always work).
+    static func barButtonKey(_ b: BarButton) -> String { "barButton.\(b.rawValue)" }
+    static var barPlace: NSPoint? {
+        get {
+            guard let s = UserDefaults.standard.string(forKey: barPlaceKey) else { return nil }
+            let n = s.split(separator: ",").compactMap { Double($0) }
+            return n.count == 2 ? NSPoint(x: n[0], y: n[1]) : nil
+        }
+        set {
+            if let p = newValue { UserDefaults.standard.set("\(p.x),\(p.y)", forKey: barPlaceKey) } else { UserDefaults.standard.removeObject(forKey: barPlaceKey) }
+        }
+    }
     static var showAtStart: Bool { UserDefaults.standard.bool(forKey: showAtStartKey) }
 
     static func register() {
         UserDefaults.standard.register(defaults: [
             saveKey: false, soundKey: true, aidSizeKey: true, aidCrosshairKey: false, aidMagnifierKey: false,
-            borderKey: false, showAtStartKey: true, languageKey: TextLanguage.automatic.rawValue,
+            borderKey: false, showAtStartKey: true, languageKey: TextLanguage.automatic.rawValue, barKeysKey: true,
         ])
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: BarButton.allCases.map { (barButtonKey($0), true) }))
     }
 
     /// Done also saves a PNG in the Quick Mark folder (off from the start since 0.2).
@@ -113,5 +130,35 @@ enum KeyWords {
         if f.contains(.command) { m |= KeyCombo.command }
         if f.contains(.shift) { m |= KeyCombo.shift }
         return KeyCombo(keyCode: Int(event.keyCode), modifiers: m)
+    }
+}
+
+/// The buttons of the marking bar's bottom row that can be switched off (Copy and Close always stay).
+enum BarButton: String, CaseIterable, Identifiable {
+    case send, photos, quickSend, save, drag, beautify, style, settings
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .send: return "Send to iPhone"
+        case .photos: return "To iPhone Photos"
+        case .quickSend: return "Send to \(QuickSend.name)"
+        case .save: return "Save"
+        case .drag: return "Drag picture"
+        case .beautify: return "Beautify"
+        case .style: return "Style"
+        case .settings: return "Settings"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .send: return "iphone.and.arrow.forward"
+        case .photos: return "photo.on.rectangle"
+        case .quickSend: return "message"
+        case .save: return "square.and.arrow.down"
+        case .drag: return "rectangle.and.hand.point.up.left"
+        case .beautify: return "sparkles"
+        case .style: return "paintpalette"
+        case .settings: return "gearshape"
+        }
     }
 }

@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import UserNotifications
 import HandOverCore
+import QuickMarkCore
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate, NSMenuDelegate {
@@ -21,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private let queue = DispatchQueue(label: "handover.scan")
     private var scanning = false, again = false
     private var beat: Timer?
+    /// A capture link has arrived (set for good: only the welcome window, half a second after the start, asks).
+    private var startedByLink = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
         #if DEBUG
@@ -29,12 +32,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         quickMark.start()
         #if DEBUG
         if CommandLine.arguments.contains("-qmDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        if CommandLine.arguments.contains("-qmLight") { NSApp.appearance = NSAppearance(named: .aqua) }
         if let i = CommandLine.arguments.firstIndex(of: "-qmOpenPicture"), i + 1 < CommandLine.arguments.count {
             let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.quickMark.openPicture(url) }
+            // Picture mode: -qmTool:text picks a tool, so each tool's row of the bar can be photographed.
+            // -qmTip:send shows the explaining label of one bar symbol, as if the pointer were on it.
+            if let id = CommandLine.arguments.first(where: { $0.hasPrefix("-qmTip:") }).map({ String($0.dropFirst(7)) }) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { HoverCatcher.debugShow(id) }
+            }
+            // -qmDemoMarks: invented marks on the picture, for the guide pictures.
+            if CommandLine.arguments.contains("-qmDemoMarks") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                    guard let st = self.quickMark.editor?.state else { return }
+                    let red = MarkColour.red.ns, orange = MarkColour.orange.ns, blue = MarkColour.blue.ns, pink = NSColor(srgbRed: 0.88, green: 0.22, blue: 0.50, alpha: 1)
+                    st.marks = [
+                        Mark(kind: .arrow(CGPoint(x: 120, y: 330), CGPoint(x: 260, y: 150), bend: 0.12), colour: red, width: 4),
+                        Mark(kind: .rect(CGRect(x: 300, y: 110, width: 330, height: 150), filled: false, rounded: true), colour: orange, width: 4),
+                        Mark(kind: .counter(centre: CGPoint(x: 680, y: 140), label: "1", radius: 14), colour: pink, width: 4),
+                        Mark(kind: .counter(centre: CGPoint(x: 680, y: 200), label: "2", radius: 14), colour: pink, width: 4),
+                        Mark(kind: .text(origin: CGPoint(x: 300, y: 300), "Check this total", size: 26, bold: true, box: true), colour: blue, width: 4),
+                    ]
+                    if CommandLine.arguments.contains("-qmSelectFirst") { st.select(.select); st.selection = st.marks[1].id }
+                }
+            }
+            if CommandLine.arguments.contains("-qmKeysOff") { UserDefaults.standard.set(false, forKey: AppSettings.barKeysKey) }
+            if CommandLine.arguments.contains("-qmKeysOn") { UserDefaults.standard.set(true, forKey: AppSettings.barKeysKey) }
+            if CommandLine.arguments.contains("-qmBeautifyOn") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { self.quickMark.editor?.state.beautify = true }
+            }
+            if let t = CommandLine.arguments.first(where: { $0.hasPrefix("-qmTool:") }).flatMap({ Tool(rawValue: String($0.dropFirst(8))) }) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { self.quickMark.editor?.state.select(t) }
+            }
         }
         #endif
         QuickMarkController.sendHook = { [weak self] url in self?.sendToPhone([url]) }
+        // \u{2318}, : with a picture open, Settings opens on the Quick Mark page in front of it; closing it gives the keys back to the picture.
+        QuickMarkController.settingsHook = { [weak self] in
+            guard let self else { return }
+            if let e = self.quickMark.editor {
+                SettingsWindowController.show(model: self.model, page: .mark, inFront: true) { [weak e] in
+                    guard let e, e.window.isVisible else { return }
+                    NSApp.activate(ignoringOtherApps: true)
+                    e.window.makeKeyAndOrderFront(nil); e.window.makeFirstResponder(e.canvas)
+                }
+            } else {
+                SettingsWindowController.show(model: self.model)
+            }
+        }
         let placeKey = "NSStatusItem Preferred Position handOver"
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -55,9 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let seenKey = "welcomeShownVersion"
         let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         if UserDefaults.standard.string(forKey: seenKey) != ver {
-            UserDefaults.standard.set(ver, forKey: seenKey)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                if let self { SettingsWindowController.show(model: self.model, page: .start) }
+                // Started by a link (Launch Mate's "Capture area"): the welcome window waits for the next ordinary start,
+                // so it cannot cover the capture.
+                guard let self, !self.startedByLink else { return }
+                UserDefaults.standard.set(ver, forKey: seenKey)
+                SettingsWindowController.show(model: self.model, page: .start)
             }
         }
 
@@ -88,7 +136,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     // MARK: Mac to iPhone
 
     /// Files opened with the app (Open With, or AMS Quick Mark handing a picture over) go to the iPhone.
-    func application(_ application: NSApplication, open urls: [URL]) { sendToPhone(urls) }
+    /// Files dropped on the app go to the iPhone; a link from AMS Launch Mate (amshandover://capture/area) starts a capture.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let files = urls.filter { $0.isFileURL }
+        if !files.isEmpty { sendToPhone(files) }
+        guard let link = urls.lazy.compactMap(HandOverLink.parse).first else { return }
+        if case .capture = link { startedByLink = true }
+        // A moment first: the app may only just have started, and the bar that sent the link must be off the screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            switch link {
+            case .capture(let a): self.quickMark.run(a)
+            case .open: SettingsWindowController.show(model: self.model)
+            }
+        }
+    }
 
     private func sendToPhone(_ urls: [URL]) {
         guard !urls.isEmpty else { return }

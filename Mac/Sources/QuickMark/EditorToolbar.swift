@@ -11,26 +11,19 @@ struct DragOutChip: NSViewRepresentable {
 
 final class DragSourceView: NSView, NSDraggingSource {
     var payload: () -> (png: Data, name: String)? = { nil }
-    override var intrinsicContentSize: NSSize { NSSize(width: 92, height: 22) }
+    override var intrinsicContentSize: NSSize { NSSize(width: 30, height: 22) }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
 
+    /// A symbol only (a picture under a hand), on the same calm ground as the other buttons of the row.
     override func draw(_ dirtyRect: NSRect) {
-        QMPalette.appNS.withAlphaComponent(0.18).setFill()
+        NSColor.labelColor.withAlphaComponent(0.08).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill()
-        QMPalette.appNS.setStroke()
-        let b = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5); b.lineWidth = 1; b.stroke()
-        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor]
-        let t = "Drag picture"
-        let size = (t as NSString).size(withAttributes: attrs)
-        if let img = NSImage(systemSymbolName: "hand.draw", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 11, weight: .regular)) {
-            let tinted = img.copy() as! NSImage
-            tinted.lockFocus(); QMPalette.appNS.set(); NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop); tinted.unlockFocus()
-            let total = tinted.size.width + 4 + size.width
-            let x = (bounds.width - total) / 2
-            tinted.draw(at: NSPoint(x: x, y: (bounds.height - tinted.size.height) / 2), from: .zero, operation: .sourceOver, fraction: 1)
-            (t as NSString).draw(at: NSPoint(x: x + tinted.size.width + 4, y: (bounds.height - size.height) / 2), withAttributes: attrs)
-        }
+        guard let img = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left", accessibilityDescription: "Drag picture")?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .regular)) else { return }
+        let tinted = img.copy() as! NSImage
+        tinted.lockFocus(); NSColor.labelColor.set(); NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop); tinted.unlockFocus()
+        tinted.draw(at: NSPoint(x: (bounds.width - tinted.size.width) / 2, y: (bounds.height - tinted.size.height) / 2), from: .zero, operation: .sourceOver, fraction: 1)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -54,57 +47,136 @@ final class DragSourceView: NSView, NSDraggingSource {
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
 }
 
+/// The handle at the left end of the bar: drag it to put the bar where you want it; a double-click puts it back under the picture.
+final class GripView: NSView {
+    var onReset: () -> Void = {}
+    override var intrinsicContentSize: NSSize { NSSize(width: 12, height: 40) }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 { onReset(); return }
+        guard let w = window else { return }
+        let before = w.frame.origin
+        w.performDrag(with: event)          // returns when the button is let go
+        if w.frame.origin != before { AppSettings.barPlace = w.frame.origin }   // only a drag by hand is remembered
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.secondaryLabelColor.setFill()
+        let cols: [CGFloat] = [bounds.midX - 2.5, bounds.midX + 2.5]
+        for row in 0..<4 {
+            let y = bounds.midY - 7.5 + CGFloat(row) * 5
+            for x in cols { NSBezierPath(ovalIn: NSRect(x: x - 1.1, y: y - 1.1, width: 2.2, height: 2.2)).fill() }
+        }
+    }
+}
+
+struct Grip: NSViewRepresentable {
+    let onReset: () -> Void
+    func makeNSView(context: Context) -> GripView { let v = GripView(); v.onReset = onReset; return v }
+    func updateNSView(_ v: GripView, context: Context) { v.onReset = onReset }
+}
+
 struct ToolbarView: View {
     @ObservedObject var state: EditorState
+    @AppStorage(AppSettings.barKeysKey) private var showKeys = true
+    @AppStorage("barButton.send") private var bSend = true
+    @AppStorage("barButton.photos") private var bPhotos = true
+    @AppStorage("barButton.quickSend") private var bQuick = true
+    @AppStorage("barButton.save") private var bSave = true
+    @AppStorage("barButton.drag") private var bDrag = true
+    @AppStorage("barButton.beautify") private var bBeautify = true
+    @AppStorage("barButton.style") private var bStyle = true
+    @AppStorage("barButton.settings") private var bSettings = true
 
-    private func swatch(_ c: MarkColour) -> some View {
-        let chosen = state.chosenColour(for: state.barTool)
-        return Button { state.setColour(c) } label: {
-            Circle().fill(c.swiftUI).frame(width: 14, height: 14)
-                .overlay(Circle().stroke(Color.primary, lineWidth: chosen == c.ns ? 2 : 0).padding(-3))
-                .padding(4)
+    /// A filled dot in a drawing colour, for the colour button and its list.
+    private static func dot(_ c: NSColor, size: CGFloat = 13) -> NSImage {
+        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
+            c.setFill(); NSBezierPath(ovalIn: r.insetBy(dx: 0.5, dy: 0.5)).fill()
+            NSColor.labelColor.withAlphaComponent(0.6).setStroke()
+            let ring = NSBezierPath(ovalIn: r.insetBy(dx: 0.5, dy: 0.5)); ring.lineWidth = 1; ring.stroke()
+            return true
         }
-        .buttonStyle(.plain)
-        .help(c.name)
-        .accessibilityIdentifier("colour-\(c.rawValue)")
+        img.isTemplate = false
+        return img
+    }
+
+    /// A short line as thick as the choice, for the thickness button and its list.
+    private static func lineImage(_ t: Thickness) -> NSImage {
+        let h: CGFloat = t == .thin ? 1.5 : t == .medium ? 3.5 : 6
+        let img = NSImage(size: NSSize(width: 20, height: 13), flipped: false) { r in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 1, y: (r.height - h) / 2, width: r.width - 2, height: h), xRadius: h / 2, yRadius: h / 2).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+
+    /// The colour of the next mark (or of the selected one): one dot; a press lists the six colours.
+    private var colourMenu: some View {
+        let chosen = state.chosenColour(for: state.barTool)
+        let now = MarkColour.allCases.first { $0.ns == chosen }
+        return Menu {
+            Picker("Colour", selection: Binding<MarkColour?>(get: { now }, set: { if let c = $0 { state.setColour(c) } })) {
+                ForEach(MarkColour.allCases) { c in
+                    Label { Text("\(c.name)   \((MarkColour.allCases.firstIndex(of: c) ?? 0) + 1)") } icon: { Image(nsImage: Self.dot(c.ns)) }.tag(Optional(c))
+                }
+            }
+            .pickerStyle(.inline).labelsHidden()
+        } label: { Image(nsImage: Self.dot(chosen ?? NSColor.gray, size: 15)) }
+        .menuStyle(.borderlessButton).fixedSize()
+        .hoverTip("Colour: \(now?.name ?? "mixed")", key: "1 \u{2013} 6", "Press to choose another of the six colours, or press a number key.", id: "colour")
+        .accessibilityIdentifier("colour-menu")
+    }
+
+    /// The thickness of the next mark (or of the selected one): one line symbol; a press lists the three.
+    private var thicknessMenu: some View {
+        Menu {
+            Picker("Thickness", selection: Binding(get: { state.shownThickness }, set: { state.setThickness($0) })) {
+                ForEach(Thickness.allCases, id: \.self) { t in
+                    Label { Text("\(t.rawValue.capitalized)   \((Thickness.allCases.firstIndex(of: t) ?? 0) + 7)") } icon: { Image(nsImage: Self.lineImage(t)) }.tag(t)
+                }
+            }
+            .pickerStyle(.inline).labelsHidden()
+        } label: { Image(nsImage: Self.lineImage(state.shownThickness)) }
+        .menuStyle(.borderlessButton).fixedSize()
+        .hoverTip("Thickness: \(state.shownThickness.rawValue.capitalized)", key: "7  8  9", "Press to choose Thin, Medium or Thick, or press 7, 8 or 9.", id: "thickness")
+        .accessibilityIdentifier("thickness")
     }
 
     /// The key of a bottom-row button, small and grey after its name, like the tool letters in the top row.
-    private func keyHint(_ key: String, onColour: Bool = false) -> some View {
-        Text(key).font(.caption2).fixedSize()
-            .foregroundStyle(onColour ? AnyShapeStyle(Color.white.opacity(0.75)) : AnyShapeStyle(.secondary))
+    @ViewBuilder private func keyHint(_ key: String, onColour: Bool = false) -> some View {
+        if showKeys {
+            Text(key).font(.caption2).fixedSize()
+                .foregroundStyle(onColour ? AnyShapeStyle(Color.white.opacity(0.75)) : AnyShapeStyle(.secondary))
+        }
     }
 
     private func toolButton(_ t: Tool) -> some View {
         Button { state.select(t) } label: {
-            HStack(spacing: 3) {
-                Image(systemName: t.symbol)
-                Text(t.title).lineLimit(1).fixedSize()
-                Text(t.key).font(.caption2).foregroundStyle(.secondary).fixedSize()
+            HStack(spacing: 2) {
+                Image(systemName: t.symbol).font(.body).frame(width: 18, height: 16)
+                if showKeys { Text(t.key).font(.caption2).foregroundStyle(.secondary).fixedSize() }
             }
             .foregroundStyle(t.paletteColour)
-            .padding(.horizontal, 6).padding(.vertical, 3)
+            .padding(.horizontal, 4).padding(.vertical, 3)
+            .contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 5).fill(state.tool == t ? t.paletteColour.opacity(0.18) : .clear))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(state.tool == t ? t.paletteColour : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .help("\(t.title) (\(t.key))")
+        .hoverTip(t.title, key: t.key, t.tip, id: "tool-\(t.rawValue)")
+        .accessibilityLabel(t.title)
         .accessibilityIdentifier("tool-\(t.rawValue)")
     }
 
     @ViewBuilder private var options: some View {
         let t = state.barTool
-        HStack(spacing: 8) {
-            if t.hasColour {
-                HStack(spacing: 0) { ForEach(MarkColour.allCases) { swatch($0) } }
-            }
-            if t.hasThickness || t == .counter {
-                Picker("", selection: Binding(get: { state.shownThickness }, set: { state.setThickness($0) })) {
-                    ForEach(Thickness.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 150)
-                .accessibilityIdentifier("thickness")
-            }
+        HStack(spacing: 7) {
+            Text(t.title).font(.callout.weight(.semibold)).foregroundStyle(t.paletteColour).fixedSize()
+                .accessibilityIdentifier("tool-name")
+            if t.hasColour { colourMenu }
+            if t.hasThickness || t == .counter { thicknessMenu }
             switch t {
             case .rectangle:
                 Toggle("See-through fill", isOn: state.filledB).accessibilityIdentifier("opt-fill")
@@ -112,16 +184,19 @@ struct ToolbarView: View {
             case .line:
                 Toggle("Dashed", isOn: state.dashedB).accessibilityIdentifier("opt-dashed")
                 Text("Shift: 45°").foregroundStyle(.secondary)
+                Text("Ends").fixedSize()
                 Picker("Ends", selection: state.capB) {
                     Text("Plain").tag(LineCap.none); Text("Dot").tag(LineCap.dot); Text("Bar").tag(LineCap.bar)
                 }
-                .pickerStyle(.segmented).frame(width: 150).accessibilityIdentifier("opt-caps")
+                .pickerStyle(.segmented).labelsHidden().frame(width: 130).accessibilityIdentifier("opt-caps")
             case .text:
-                Toggle("Background box", isOn: state.boxB).accessibilityIdentifier("opt-box")
+                Toggle("Box", isOn: state.boxB).accessibilityIdentifier("opt-box")
+                    .hoverTip("Background box", "A coloured box behind the text, so it reads on any picture.", id: "opt-box")
                 Toggle("Bold", isOn: state.boldB).accessibilityIdentifier("opt-bold")
                 Toggle("Size follows picture", isOn: $state.textFollows).accessibilityIdentifier("opt-follow")
+                    .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 90).accessibilityIdentifier("opt-textsize")
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 84).accessibilityIdentifier("opt-textsize")
             case .counter:
                 Picker("", selection: Binding(get: { state.counter.style }, set: { state.counter.style = $0 })) {
                     Text("1 2 3").tag(CounterStyle.numbers); Text("A B C").tag(CounterStyle.letters)
@@ -141,16 +216,16 @@ struct ToolbarView: View {
                     Text("Hold Shift for a straight arrow at 45° steps.").foregroundStyle(.secondary)
                 }
             case .select:
-                Text("Click a mark to select it. Drag to move; Option-drag copies; \u{2318}D duplicates; Delete removes.").foregroundStyle(.secondary)
+                Text("Click a mark; drag moves it, Delete removes it.").foregroundStyle(.secondary)
             case .pan:
                 Text("Drag to move the picture. Space + drag works with every tool.").foregroundStyle(.secondary)
             case .zoom:
-                Text("Click to zoom in, Option-click to zoom out, drag a frame to zoom to it.").foregroundStyle(.secondary)
+                Text("Click zooms in, Option-click zooms out; drag a frame to zoom to it.").foregroundStyle(.secondary)
             default: EmptyView()
             }
-            Spacer(minLength: 0)
         }
         .font(.caption)
+        .lineLimit(1)
         .toggleStyle(.checkbox)
         .controlSize(.small)
         .frame(height: 22)
@@ -165,9 +240,10 @@ struct ToolbarView: View {
             if !sets.isEmpty {
                 Menu("Remove") { ForEach(sets) { s in Button(s.name) { StyleSet.remove(s.name); if state.styleName == s.name { state.styleName = nil } } } }
             }
-        } label: { Label(state.styleName ?? "Style", systemImage: "paintpalette") }
+        } label: { Image(systemName: "paintpalette") }
         .menuStyle(.borderlessButton).fixedSize().foregroundStyle(QMPalette.pen)
-        .help("Saved colours and choices for a kind of job").accessibilityIdentifier("style-menu")
+        .accessibilityLabel("Style").accessibilityIdentifier("style-menu")
+        .hoverTip(state.styleName.map { "Style: \($0)" } ?? "Style", "Saved colours and choices for a kind of job. Press to use, save or remove one.", id: "style")
     }
 
     private func saveStyle() {
@@ -187,65 +263,111 @@ struct ToolbarView: View {
         state.styleName = name
     }
 
+    /// One button of the bottom row: its symbol and its grey key; the name and what it does show while the pointer rests on it.
+    /// Its key is handled by the picture window (`EditorCanvas.performKeyEquivalent`), so it also works when the button is switched off.
+    private func action(_ symbol: String, _ title: String, key: String, _ line: String, id: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 3) { Image(systemName: symbol).frame(height: 15); keyHint(key) }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.08)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title).accessibilityIdentifier(id)
+        .hoverTip(title, key: key, line, id: id)
+    }
+
+    /// Beautify is a switch: tinted and framed in the app's green while it is on, like the chosen tool in the top row.
+    private var beautifyButton: some View {
+        Button { state.beautify.toggle() } label: {
+            HStack(spacing: 3) { Image(systemName: "sparkles").frame(height: 15); keyHint("\u{2318}B") }
+                .foregroundStyle(state.beautify ? QMPalette.app : Color.primary)
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 5).fill(state.beautify ? QMPalette.app.opacity(0.18) : Color.primary.opacity(0.08)))
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(state.beautify ? QMPalette.app : .clear, lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Beautify").accessibilityValue(state.beautify ? "on" : "off").accessibilityIdentifier("beautify")
+        .hoverTip(state.beautify ? "Beautify: on" : "Beautify: off", key: "\u{2318}B", "Background, rounded corners and a soft shadow round the finished picture.", id: "beautify")
+    }
+
+    /// Copy: the main button, full colour, but no bigger than its neighbours; it sits beside Close.
+    private var copyButton: some View {
+        Button { state.onDone() } label: {
+            HStack(spacing: 3) { Image(systemName: state.finished ? "checkmark" : "doc.on.doc").frame(height: 15); keyHint("\u{2318}C", onColour: true) }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 5).fill(QMPalette.done))   // always full colour, also in a window that is not in front
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).keyboardShortcut("c", modifiers: .command)
+        .accessibilityLabel(state.finished ? "Copied" : "Copy").accessibilityIdentifier("done")
+        .hoverTip(state.finished ? "Copied" : "Copy", key: "\u{2318}C or Return", "Puts the picture on the clipboard; the window stays open.", id: "done")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 2) {
-                ForEach(Tool.allCases) { toolButton($0) }
-                Spacer(minLength: 4)
-                HStack(spacing: 3) {
-                    Image(systemName: "minus.magnifyingglass").foregroundStyle(QMPalette.news)
-                    Slider(value: Binding(get: { Double(state.zoomShown) }, set: { state.onSetZoom(CGFloat($0)) }), in: 1...8)
-                        .controlSize(.mini).frame(width: 56).accessibilityIdentifier("zoom-slider")
-                    Text("\(Int((state.zoomShown * 100).rounded()))%").font(.caption).monospacedDigit().frame(width: 40, alignment: .leading)
-                    if state.zoomShown > 1.001 {
-                        Button("Fit") { state.onSetZoom(1) }.buttonStyle(.plain).foregroundStyle(QMPalette.news).help("Show the whole picture (\u{2318}0)").accessibilityIdentifier("zoom-fit")
+        HStack(alignment: .center, spacing: 2) {
+            Grip { state.onResetBarPlace() }
+                .frame(width: 12, height: 44)
+                .accessibilityLabel("Move the bar").accessibilityIdentifier("bar-grip")
+                .hoverTip("Move the bar", "Drag to put the bar where you want it; it stays there. Double-click: back under the picture.", id: "grip")
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 0) {
+                    ForEach(Tool.allCases) { toolButton($0) }
+                    Divider().frame(height: 16).padding(.horizontal, 7)
+                    options
+                    Spacer(minLength: 0)
+                }
+                Divider()
+                HStack(spacing: 5) {
+                    if bSend { action("iphone.and.arrow.forward", "Send to iPhone", key: "\u{2318}I", "Into the Hand Over list on the iPhone.", id: "send") { state.onSend() } }
+                    if bPhotos { action("photo.on.rectangle", "To iPhone Photos", key: "\u{21E7}\u{2318}I", "The iPhone saves it straight into Photos.", id: "send-photos") { state.onSendPhotos() } }
+                    if bQuick { action("message", "Send to \(QuickSend.name)", key: "\u{21E7}\u{2318}M", "Opens Messages with the picture; you press Send there.", id: "quick-send") { state.onQuickSend() } }
+                    if bSave { action("square.and.arrow.down", "Save", key: "\u{2318}S", "Keeps a PNG in Pictures, Quick Mark.", id: "save") { state.onSave() } }
+                    if bDrag {
+                        DragOutChip(payload: state.dragPayload).frame(width: 30, height: 22)
+                            .accessibilityLabel("Drag picture").accessibilityIdentifier("drag-out")
+                            .hoverTip("Drag picture", "Drag from here into Mail, Notes, Slack \u{2026}", id: "drag-out")
                     }
+                    if bBeautify { beautifyButton }
+                    if bStyle { styleMenu }
+                    if bSettings { action("gearshape", "Settings", key: "\u{2318},", "Opens Settings on the Quick Mark page; your marks stay.", id: "settings") { state.onSettings() } }
+                    Spacer(minLength: 8)
+                    HStack(spacing: 3) {
+                        Image(systemName: "minus.magnifyingglass").foregroundStyle(QMPalette.news)
+                        Slider(value: Binding(get: { Double(state.zoomShown) }, set: { state.onSetZoom(CGFloat($0)) }), in: 1...8)
+                            .controlSize(.mini).frame(width: 56).accessibilityIdentifier("zoom-slider")
+                        Text("\(Int((state.zoomShown * 100).rounded()))%").font(.caption).monospacedDigit().frame(width: 36, alignment: .leading)
+                        if state.zoomShown > 1.001 {
+                            Button("Fit") { state.onSetZoom(1) }.buttonStyle(.plain).foregroundStyle(QMPalette.news).accessibilityIdentifier("zoom-fit")
+                        }
+                    }
+                    .hoverTip("Zoom the view", key: "\u{2318}+  \u{2318}\u{2212}  \u{2318}0", "Only the view: the copied picture is always the whole picture. Fit shows it whole again.", id: "zoom")
+                    Button { state.onUndo() } label: {
+                        HStack(spacing: 2) { Image(systemName: "arrow.uturn.backward"); keyHint("\u{2318}Z") }.foregroundStyle(state.canUndo ? QMPalette.undo : Color.secondary).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).disabled(!state.canUndo).accessibilityLabel("Undo").accessibilityIdentifier("undo")
+                    .hoverTip("Undo", key: "\u{2318}Z", "Takes back the last change.", id: "undo")
+                    Button { state.onRedo() } label: {
+                        HStack(spacing: 2) { Image(systemName: "arrow.uturn.forward"); keyHint("\u{21E7}\u{2318}Z") }.foregroundStyle(state.canRedo ? QMPalette.undo : Color.secondary).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).disabled(!state.canRedo).accessibilityLabel("Redo").accessibilityIdentifier("redo")
+                    .hoverTip("Redo", key: "\u{21E7}\u{2318}Z", "Puts back what Undo took away.", id: "redo")
+                    Spacer(minLength: 8)
+                    copyButton
+                    action("xmark", "Close", key: "\u{2318}W", "Closes the picture. Esc does the same, step by step.", id: "cancel") { state.onCancel() }
                 }
-                .help("Zoom the view; the copied picture is always the whole picture")
-                Button { state.onUndo() } label: {
-                    Label { HStack(spacing: 3) { Text("Undo").fixedSize(); keyHint("\u{2318}Z") } } icon: { Image(systemName: "arrow.uturn.backward") }.foregroundStyle(state.canUndo ? QMPalette.undo : Color.secondary)
-                }
-                .buttonStyle(.plain).disabled(!state.canUndo).help("Undo (⌘Z)").accessibilityIdentifier("undo")
-                Button { state.onRedo() } label: {
-                    Label { HStack(spacing: 3) { Text("Redo").fixedSize(); keyHint("\u{21E7}\u{2318}Z") } } icon: { Image(systemName: "arrow.uturn.forward") }.foregroundStyle(state.canRedo ? QMPalette.undo : Color.secondary)
-                }
-                .buttonStyle(.plain).disabled(!state.canRedo).help("Redo (⇧⌘Z)").accessibilityIdentifier("redo")
-            }
-            Divider()
-            options
-            Divider()
-            HStack(spacing: 6) {
-                Button { state.onDone() } label: {
-                    Label { HStack(spacing: 3) { Text(state.finished ? "Copied" : "Copy"); keyHint("\u{2318}C", onColour: true) } }
-                        icon: { Image(systemName: state.finished ? "checkmark" : "doc.on.doc") }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(QMPalette.done))   // always full colour, also in a window that is not in front
-                }
-                .buttonStyle(.plain).keyboardShortcut("c", modifiers: .command).help("Copy the picture (⌘C or Return)").accessibilityIdentifier("done")
-                Button { state.onSend() } label: { Label { HStack(spacing: 3) { Text("Send to iPhone"); keyHint("\u{2318}I") } } icon: { Image(systemName: "iphone.and.arrow.forward") } }
-                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: .command).help("Into the Hand Over list on the iPhone (⌘I)").accessibilityIdentifier("send")
-                Button { state.onSendPhotos() } label: { Label { HStack(spacing: 3) { Text("To iPhone Photos"); keyHint("\u{21E7}\u{2318}I") } } icon: { Image(systemName: "photo.on.rectangle") } }
-                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("i", modifiers: [.command, .shift]).help("The iPhone saves it straight into Photos (⇧⌘I)").accessibilityIdentifier("send-photos")
-                Button { state.onQuickSend() } label: { Label { HStack(spacing: 3) { Text("Send to \(QuickSend.name)"); keyHint("\u{21E7}\u{2318}M") } } icon: { Image(systemName: "message") } }
-                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("m", modifiers: [.command, .shift]).help("Opens Messages with the picture; you press Send there (⇧⌘M)").accessibilityIdentifier("quick-send")
-                Button { state.onSave() } label: { Label { HStack(spacing: 3) { Text("Save"); keyHint("\u{2318}S") } } icon: { Image(systemName: "square.and.arrow.down") } }
-                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("s", modifiers: .command).help("Save a PNG in Pictures, Quick Mark (⌘S)").accessibilityIdentifier("save")
-                DragOutChip(payload: state.dragPayload).frame(width: 92, height: 22).help("Drag the picture into Mail, Notes, Slack …")
-                    .accessibilityIdentifier("drag-out")
-                Toggle(isOn: $state.beautify) { HStack(spacing: 3) { Text("Beautify"); keyHint("\u{2318}B") } }.toggleStyle(.checkbox).controlSize(.small)
-                    .keyboardShortcut("b", modifiers: .command).help("Background, rounded corners and a soft shadow round the finished picture (⌘B)").accessibilityIdentifier("beautify")
-                styleMenu
-                Spacer(minLength: 4)
-                Button { state.onCancel() } label: { Label { HStack(spacing: 3) { Text("Close"); keyHint("\u{2318}W") } } icon: { Image(systemName: "xmark") } }
-                    .buttonStyle(.bordered).controlSize(.small).keyboardShortcut("w", modifiers: .command).help("Close (⌘W or Esc)").accessibilityIdentifier("cancel")
             }
         }
         .font(.callout)
-        .padding(6)
-        .frame(width: 1050)
+        .padding(.vertical, 6).padding(.leading, 3).padding(.trailing, 6)
+        .frame(width: Self.width(showKeys: showKeys))
         .background(RoundedRectangle(cornerRadius: 9).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.15), lineWidth: 1))
         .fixedSize()
     }
+
+    /// 0.19: 1050. 0.20: 800 with the grey keys (set by the widest row of tool choices, Text), 710 without them.
+    static func width(showKeys: Bool) -> CGFloat { showKeys ? 800 : 710 }
 }

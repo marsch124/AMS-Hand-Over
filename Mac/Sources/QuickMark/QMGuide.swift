@@ -37,7 +37,7 @@ struct QMRelease: Identifiable {
 enum QMGuideData {
     static let parts: [QMGuidePart] = [
         QMGuidePart(title: "Capture an area", symbol: "viewfinder", colour: QMPalette.app, picture: "guide-capture", lines: [
-            "Press ⌃ ⌥ Q: the screen dims.",
+            "Press ⌃ ⌥ Q, or type capture in AMS Launch Mate: the screen dims.",
             "Drag over what you want; its size in pixels shows.",
             "Esc cancels; Repeat last area (⌃ ⌥ R) takes the same spot again.",
         ]),
@@ -48,8 +48,8 @@ enum QMGuideData {
             "Open picture… in the menu (or drop one on the icon) marks a picture you have.",
         ]),
         QMGuidePart(title: "Mark it", symbol: "pencil.tip.crop.circle", colour: QMPalette.arrow, picture: "guide-mark", lines: [
-            "Tools: Arrow, Rectangle, Line, Pen, Text, Counter, Crop (keys A R L P T N C).",
-            "Each tool has its own colour, three thicknesses and its own options.",
+            "Tools are symbols with their key beside them (V H Z A R L P T N C); rest the pointer on one to read what it does.",
+            "Each tool has its own colour dot, thickness symbol and options; keys 1 to 6 pick the colour and 7 8 9 the thickness.",
             "After one mark the tool stays; Esc goes back to Select.",
         ]),
         QMGuidePart(title: "Select, move, crop", symbol: "cursorarrow", colour: QMPalette.crop, picture: "guide-select", lines: [
@@ -78,7 +78,7 @@ enum QMGuideData {
             "Record an area: a video until Stop; it lands in Movies, Hand Over.",
         ]),
         QMGuidePart(title: "Beautify, history, sending", symbol: "sparkles", colour: QMPalette.app, picture: "guide-send-more", lines: [
-            "Tick Beautify: background, rounded corners and a soft shadow round the picture.",
+            "Switch on Beautify (sparkles): background, rounded corners and a soft shadow round the picture.",
             "Recent pictures (menu): the last 20, with their marks still editable.",
             "To iPhone Photos saves it on the phone; Send to Anna opens Messages with the picture.",
         ]),
@@ -88,12 +88,12 @@ enum QMGuideData {
             "Translate turns them into English (or Swedish); Esc closes the box.",
         ]),
         QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
-            "Copy (Return or ⌘C) puts the picture on the clipboard; the window stays open.",
-            "Send to iPhone hands it to AMS Hand Over; Save keeps a PNG; drag the picture into Mail or Notes.",
-            "The small grey letters after each button are its key; Esc closes the window.",
+            "The green symbol beside the cross copies (Return or ⌘C); the window stays open.",
+            "Rest the pointer on any symbol to read its name, key and what it does.",
+            "Drag the dotted handle to move the bar; Settings, Quick Mark chooses which buttons show.",
         ]),
         QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
-            "Settings, Keys: five keys that work in every app.",
+            "Settings, Keys: five keys that work in every app; ⌘, or the gear opens Settings from the marking window.",
             "Click a box and press the new keys; ⌃, ⌥ or ⌘ must be in them.",
             "A key that another one already uses is refused with a note.",
         ]),
@@ -101,23 +101,28 @@ enum QMGuideData {
 
     static let signs: [QMGuideSign] = [
         QMGuideSign(sample: .symbol("arrow.up.right", QMPalette.arrow), meaning: "A tool's own colour: Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo. Its marks start in that colour."),
-        QMGuideSign(sample: .ring(.primary), meaning: "A ring round a colour: the colour used for the next mark (or the selected mark)."),
+        QMGuideSign(sample: .dot(QMPalette.arrow), meaning: "The colour dot in the bar: the colour of the next mark (or the selected mark); press it to change."),
         QMGuideSign(sample: .frame(.blue), meaning: "A dashed blue frame with handles: the selected mark."),
         QMGuideSign(sample: .ring(.orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         QMGuideSign(sample: .symbol("record.circle", .red), meaning: "Red dot with a time: an area is being recorded; Stop ends it."),
-        QMGuideSign(sample: .symbol("checkmark.square", .primary), meaning: "Beautify ticked: the copied picture gets a background, rounded corners and a shadow."),
+        QMGuideSign(sample: .symbol("sparkles", QMPalette.app), meaning: "Sparkles: Beautify; with a green frame it is on, and the copied picture gets a background, rounded corners and a shadow."),
+        QMGuideSign(sample: .frame(QMPalette.app), meaning: "A frame round a symbol in the bar: chosen or switched on (the chosen tool keeps its own colour; Beautify is green)."),
         QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
-        QMGuideSign(sample: .symbol("checkmark", QMPalette.app), meaning: "Green Copy button and the green \u{201C}Copied\u{201D} pill: the picture is on the clipboard."),
+        QMGuideSign(sample: .symbol("lineweight", Color.secondary), meaning: "The line symbol in the bar: the thickness of the next mark (or the selected mark); press it to change."),
+        QMGuideSign(sample: .symbol("doc.on.doc", QMPalette.app), meaning: "Green symbol with two sheets: Copy; a tick there and the green \u{201C}Copied\u{201D} pill mean the picture is on the clipboard."),
         QMGuideSign(sample: .symbol("arrow.uturn.backward", QMPalette.undo), meaning: "Purple Undo and Redo: step back or forward; grey when there is nothing to step to."),
-        QMGuideSign(sample: .symbol("hand.draw", QMPalette.app), meaning: "Green box \u{201C}Drag picture\u{201D}: drag the finished picture out of the window."),
+        QMGuideSign(sample: .symbol("rectangle.and.hand.point.up.left", Color.secondary), meaning: "A small picture under a hand: drag the finished picture out of the window from here."),
+        QMGuideSign(sample: .symbol("line.3.horizontal", Color.secondary), meaning: "Dotted handle at the left end of the bar: drag it to move the bar; double-click puts it back under the picture."),
+        QMGuideSign(sample: .symbol("gearshape", Color.secondary), meaning: "Gear in the bar: Settings, on the Quick Mark page."),
+        QMGuideSign(sample: .symbol("text.bubble", Color.secondary), meaning: "The small label under the bar: what the symbol under the pointer does."),
         QMGuideSign(sample: .dot(QMPalette.general), meaning: "A thin blue edge round the picture: where the area ends (it is not in the picture)."),
         QMGuideSign(sample: .frame(QMPalette.app), meaning: "Green frame while you choose a window: the window you would take."),
         QMGuideSign(sample: .symbol("plus.magnifyingglass", Color.secondary), meaning: "White crosshair lines and the round loupe while you drag: aids you can switch off in General."),
         QMGuideSign(sample: .symbol("checkmark.circle", QMPalette.ok), meaning: "Green tick: allowed, or text copied."),
-        QMGuideSign(sample: .symbol("command", Color.secondary), meaning: "Small grey letters after a button: its key (⌘ = Command, ⇧ = Shift)."),
+        QMGuideSign(sample: .symbol("command", Color.secondary), meaning: "Small grey letters beside a symbol: its key (⌘ = Command, ⇧ = Shift)."),
         QMGuideSign(sample: .symbol("exclamationmark.triangle", QMPalette.amber), meaning: "Orange triangle or note: not allowed yet, or something to fix (for example a key already in use)."),
     ]
 

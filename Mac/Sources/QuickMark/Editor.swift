@@ -28,6 +28,7 @@ final class EditorController {
     /// Replaces the message when "Send to iPhone" finds no AMS Hand Over Mac (demo).
     var lastMessage: String?
     private(set) var result: (copied: Bool, savedTo: URL?)?
+    private var defaultsObserver: NSObjectProtocol?
 
     init(image: CGImage, screenRect: NSRect) {
         self.image = image
@@ -66,6 +67,16 @@ final class EditorController {
         state.onSendPhotos = { [weak self] in self?.sendToPhone(toPhotos: true) }
         state.onQuickSend = { [weak self] in self?.quickSend() }
         state.onSetZoom = { [weak self] z in self?.canvas.setZoom(z) }
+        state.onSettings = { QuickMarkController.settingsHook() }
+        state.onResetBarPlace = { [weak self] in
+            AppSettings.barPlace = nil
+            self?.placeToolbar()
+        }
+        // A switch in Settings (grey keys, buttons) changes the bar's size while it is open.
+        defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.fitToolbar()
+        }
+
         state.dragPayload = { [weak self] in
             guard let self, let png = self.pngData() else { return nil }
             return (png, Flatten.fileName(for: Date()))
@@ -74,17 +85,37 @@ final class EditorController {
 
     func show() {
         placeToolbar()
+        #if DEBUG
+        // Picture mode behind his work: no window comes to the front, no keys are taken.
+        if CommandLine.arguments.contains("-qmQuiet") { window.orderFrontRegardless(); toolbar.orderFrontRegardless(); return }
+        #endif
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(canvas)
         toolbar.orderFront(nil)
     }
 
-    /// Below the area, centred; above it when there is no room below; always inside the screen.
+    /// The bar's size follows its content (grey keys on or off, buttons shown); the top left corner stays put.
+    private func fitToolbar() {
+        guard let host = toolbar.contentView else { return }
+        let size = host.fittingSize
+        guard size != toolbar.frame.size, size.width > 0 else { return }
+        let top = toolbar.frame.maxY
+        toolbar.setFrame(NSRect(x: toolbar.frame.minX, y: top - size.height, width: size.width, height: size.height), display: true)
+        host.setFrameSize(size)
+    }
+
+    /// Where the bar was dragged to last time, if that is still on a screen; else below the area, centred;
+    /// above it when there is no room below; always inside the screen.
     private func placeToolbar() {
+        let size = toolbar.frame.size
+        if let p = AppSettings.barPlace,
+           NSScreen.screens.contains(where: { $0.visibleFrame.insetBy(dx: -4, dy: -4).contains(NSRect(origin: p, size: size)) }) {
+            toolbar.setFrameOrigin(p)
+            return
+        }
         let screen = NSScreen.screens.first { $0.frame.intersects(screenRect) } ?? NSScreen.main ?? NSScreen.screens[0]
         let vis = screen.visibleFrame
-        let size = toolbar.frame.size
         var x = screenRect.midX - size.width / 2
         x = min(max(x, vis.minX + 4), vis.maxX - size.width - 4)
         var y = screenRect.minY - size.height - 8
@@ -182,6 +213,8 @@ final class EditorController {
     private func close() {
         canvas.commitText()
         if !state.marks.isEmpty { remember(nil) }
+        TipCenter.shared.hide()
+        if let o = defaultsObserver { NotificationCenter.default.removeObserver(o); defaultsObserver = nil }
         toolbar.orderOut(nil)
         window.orderOut(nil)
         onClose()

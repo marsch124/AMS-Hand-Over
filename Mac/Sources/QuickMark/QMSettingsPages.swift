@@ -14,6 +14,8 @@ struct QMGeneralPage: View {
     @AppStorage(BeautyBackground.key) private var beauty = BeautyBackground.grey.rawValue
     @AppStorage(QuickSend.nameKey) private var qsName = "Anna"
     @AppStorage(QuickSend.addressKey) private var qsAddress = ""
+    @AppStorage(AppSettings.barKeysKey) private var barKeys = true
+    @State private var barMoved = AppSettings.barPlace != nil
 
     var body: some View {
         Form {
@@ -24,11 +26,24 @@ struct QMGeneralPage: View {
                 Text("The picture always goes on the clipboard when you press Copy. The window stays open until Esc.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("When you copy").foregroundStyle(QMPalette.app) }
             Section {
+                Toggle("Show the grey keys beside the symbols", isOn: $barKeys).accessibilityIdentifier("set-bar-keys")
+                ForEach(BarButton.allCases) { b in BarButtonToggle(button: b) }
+                HStack {
+                    Text(barMoved ? "You moved the bar; it opens there." : "The bar opens under the picture.").foregroundStyle(.secondary)
+                    Spacer()
+                    if barMoved {
+                        Button("Put it back under the picture") { AppSettings.barPlace = nil; barMoved = false }.accessibilityIdentifier("set-bar-place")
+                    }
+                }
+                .onAppear { barMoved = AppSettings.barPlace != nil }
+                Text("A button you switch off still works with its key. Copy and Close always show. Drag the dotted handle at the bar\u{2019}s left end to move it.").font(.caption).foregroundStyle(.secondary)
+            } header: { Text("The marking bar").foregroundStyle(QMPalette.arrow) }
+            Section {
                 Picker("Background", selection: $beauty) {
                     ForEach(BeautyBackground.allCases) { b in Text(b.title).tag(b.rawValue) }
                 }
                 .accessibilityIdentifier("set-beauty")
-                Text("Beautify (a tick in the marking bar) puts the picture on this colour, with rounded corners and a soft shadow.").font(.caption).foregroundStyle(.secondary)
+                Text("Beautify (the sparkles in the marking bar) puts the picture on this colour, with rounded corners and a soft shadow.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("Beautify").foregroundStyle(QMPalette.pen) }
             Section {
                 TextField("Name on the button", text: $qsName).accessibilityIdentifier("set-qs-name")
@@ -129,5 +144,16 @@ struct QMKeysPage: View {
             } header: { Text("Keys that work in every app").foregroundStyle(QMPalette.app) }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// One switch per bottom-row button of the marking bar, with the button's own symbol.
+private struct BarButtonToggle: View {
+    let button: BarButton
+    @AppStorage private var on: Bool
+    init(button: BarButton) { self.button = button; _on = AppStorage(wrappedValue: true, AppSettings.barButtonKey(button)) }
+    var body: some View {
+        Toggle(isOn: $on) { Label(button.title, systemImage: button.symbol) }
+            .accessibilityIdentifier("set-bar-\(button.rawValue)")
     }
 }

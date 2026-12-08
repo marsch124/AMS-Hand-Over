@@ -41,6 +41,21 @@ enum Tool: String, CaseIterable, Identifiable {
         case .crop: return "crop"
         }
     }
+    /// One plain line for the label that shows while the pointer rests on the tool's symbol.
+    var tip: String {
+        switch self {
+        case .select: return "Click a mark; drag moves it, Option-drag copies, \u{2318}D duplicates, Delete removes. Esc picks this tool too."
+        case .pan: return "Drag to move a zoomed picture. Space + drag does the same with every tool."
+        case .zoom: return "Click to zoom in, Option-click to zoom out, drag a frame to zoom to it."
+        case .arrow: return "Drag to draw an arrow. The orange handle bends it."
+        case .rectangle: return "Drag to draw a box round something."
+        case .line: return "Drag to draw a straight line."
+        case .pen: return "Draw freely; the line is smoothed."
+        case .text: return "Click on the picture and type."
+        case .counter: return "Each click puts the next numbered circle."
+        case .crop: return "Drag over the part of the picture to keep."
+        }
+    }
     /// Tools that draw a mark have a colour of their own.
     var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom }
     var hasThickness: Bool { [.arrow, .rectangle, .line, .pen].contains(self) }

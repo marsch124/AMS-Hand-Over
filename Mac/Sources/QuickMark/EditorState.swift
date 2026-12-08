@@ -64,6 +64,8 @@ final class EditorState: ObservableObject {
     var onSendPhotos: () -> Void = {}
     var onQuickSend: () -> Void = {}
     var onSetZoom: (CGFloat) -> Void = { _ in }
+    var onSettings: () -> Void = {}
+    var onResetBarPlace: () -> Void = {}
     var dragPayload: () -> (png: Data, name: String)? = { nil }
 
     var canUndo: Bool { undoCount > 0 }

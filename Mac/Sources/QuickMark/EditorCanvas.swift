@@ -543,6 +543,17 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .control, .option]) == .command, !isEditingText else { return super.performKeyEquivalent(with: event) }
+        // The bottom row's keys live here, so they work in the picture window and also when a button is switched off.
+        let shift = event.modifierFlags.contains(.shift)
+        switch (event.charactersIgnoringModifiers?.lowercased(), shift) {
+        case ("i", false): state.onSend(); return true
+        case ("i", true): state.onSendPhotos(); return true
+        case ("m", true): state.onQuickSend(); return true
+        case ("s", false): state.onSave(); return true
+        case ("b", false): state.beautify.toggle(); return true
+        case ("w", false): state.onCancel(); return true
+        default: break
+        }
         switch event.charactersIgnoringModifiers {
         case "=", "+": setZoom(zoom * 1.5); return true
         case "-": setZoom(zoom / 1.5); return true
@@ -590,6 +601,13 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
             let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom]
             if let t = map[c] { state.select(t); return }
+            // 1–6: the six colours, 7 8 9: thin, medium, thick — for the tool in use or the selected mark.
+            if let n = Int(c), (1...9).contains(n) {
+                let t = state.barTool
+                if n <= 6, t.hasColour { state.setColour(MarkColour.allCases[n - 1]); return }
+                if n >= 7, t.hasThickness || t == .counter { state.setThickness(Thickness.allCases[n - 7]); return }
+                NSSound.beep(); return
+            }
             if c == "+" || c == "=" { setZoom(zoom * 1.5); return }
             if c == "-" { setZoom(zoom / 1.5); return }
             if c == "0" { resetView(); return }

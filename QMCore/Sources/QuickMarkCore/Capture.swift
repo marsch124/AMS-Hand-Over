@@ -62,3 +62,32 @@ public enum KeyRule {
         CaptureAction.allCases.first { $0 != action && all[$0] == combo }
     }
 }
+
+/// Links other apps (AMS Launch Mate) open to start something here: `amshandover://capture/area`, `amshandover://open`.
+public enum HandOverLink: Equatable {
+    case capture(CaptureAction)
+    /// Show the app's window.
+    case open
+
+    public static let scheme = "amshandover"
+
+    /// nil for anything that is not one of our links (a dropped file, another app's link, an unknown word).
+    public static func parse(_ url: URL) -> HandOverLink? {
+        guard url.scheme?.lowercased() == scheme else { return nil }
+        let host = (url.host ?? "").lowercased()
+        let word = url.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
+        switch host {
+        case "open": return .open
+        case "capture":
+            switch word {
+            case "", "area": return .capture(.area)
+            case "window": return .capture(.window)
+            case "full", "fullscreen", "screen": return .capture(.fullScreen)
+            case "text": return .capture(.text)
+            case "repeat", "again": return .capture(.repeatArea)
+            default: return nil
+            }
+        default: return nil
+        }
+    }
+}

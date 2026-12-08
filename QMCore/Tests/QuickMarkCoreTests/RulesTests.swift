@@ -67,4 +67,19 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(TextSizing.points(.medium, followsPicture: false, pictureWidth: 1600), 18)
         XCTAssertEqual(TextSizing.points(.medium, followsPicture: true, pictureWidth: 1600), 36, accuracy: 0.001)
     }
+
+    /// 0.20: links from AMS Launch Mate. A file or a foreign link is never taken for one.
+    func testHandOverLinks() {
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/area")!), .capture(.area))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "AMSHandOver://capture")!), .capture(.area))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/window")!), .capture(.window))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/full")!), .capture(.fullScreen))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/text")!), .capture(.text))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/repeat")!), .capture(.repeatArea))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://open")!), .open)
+        XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://capture/everything")!))
+        XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://remove")!))
+        XCTAssertNil(HandOverLink.parse(URL(fileURLWithPath: "/tmp/capture/area")))
+        XCTAssertNil(HandOverLink.parse(URL(string: "https://capture/area")!))
+    }
 }

@@ -150,17 +150,24 @@ struct SettingsView: View {
 enum SettingsWindowController {
     private static var window: NSWindow?
 
-    static func show(model: MacModel, page: SettingsPage = .general) {
-        window?.close()
+    /// `inFront`: above the floating marking window. `onClose` runs after the window has gone.
+    static func show(model: MacModel, page: SettingsPage = .general, inFront: Bool = false, onClose: (() -> Void)? = nil) {
+        if let old = window { window = nil; old.close() }   // cleared first: the old window's close handler then does nothing
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = "AMS Hand Over Mac"
         w.isReleasedWhenClosed = false
+        if inFront { w.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) }
         w.contentView = NSHostingView(rootView: SettingsView(model: model, close: { [weak w] in w?.close() }, page: page))
         w.center()
         window = w
         NSApp.setActivationPolicy(.regular)   // a Dock icon while the window is open
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+        var token: NSObjectProtocol?
+        token = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+            if let token { NotificationCenter.default.removeObserver(token) }
+            guard window === w else { return }   // replaced by a newer Settings window: that one keeps the Dock icon
+            window = nil
             NSApp.setActivationPolicy(.accessory)
+            if let onClose { DispatchQueue.main.async { onClose() } }
         }
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)

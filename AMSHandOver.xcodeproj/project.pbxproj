@@ -34,6 +34,7 @@
 		4B805B0B3B631E6C4A7CF50C /* Screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE967F7504765B0D99D2EE7 /* Screenshots.swift */; };
 		567025948DD8C81C7FCEEE9B /* guide-keys-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 7F1B595B43F07FE0AC99367C /* guide-keys-night.png */; };
 		5B3146A229A78EFFAFBFBF87 /* guide-select-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 08379602E83AFD69AE32F0EA /* guide-select-day.png */; };
+		5FA92B1BFFC2A629543AA195 /* HoverTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B8A0C6FBA2B900CB5C5F81F /* HoverTip.swift */; };
 		60DAC0805C94B773161FC6AF /* QuickMarkController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B56AF84FC4790D113807A3 /* QuickMarkController.swift */; };
 		694E745EEAFF19302248A02C /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		71B7665BA3616CFC098CED97 /* TextCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C019705E08EF15FAE8C9064C /* TextCapture.swift */; };
@@ -111,6 +112,7 @@
 		4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorCanvas.swift; sourceTree = "<group>"; };
 		4B57C7ABCD685D1E7FE02094 /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
 		50C0DD1AD8F58DFEDEF6C578 /* QMSettingsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QMSettingsPages.swift; sourceTree = "<group>"; };
+		5B8A0C6FBA2B900CB5C5F81F /* HoverTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverTip.swift; sourceTree = "<group>"; };
 		62115872E1F519B93F1ABD96 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		62EBA2BDC3D0C75CDE6FFB37 /* guide-capture-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-capture-night.png"; sourceTree = "<group>"; };
 		65593459733EC7676699BACC /* guide-window-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-window-night.png"; sourceTree = "<group>"; };
@@ -235,6 +237,7 @@
 				100353B879E0256039A1197B /* EditorToolbar.swift */,
 				755F092AACA469DD0B47BDAE /* Extras.swift */,
 				4B57C7ABCD685D1E7FE02094 /* HotKey.swift */,
+				5B8A0C6FBA2B900CB5C5F81F /* HoverTip.swift */,
 				01788FC37CBCC3AC48CE7B96 /* Marks.swift */,
 				B6D25F28A6EC9171055A5915 /* QMGuide.swift */,
 				DE3ED975837C4E4B35EA5F38 /* QMPalette.swift */,
@@ -536,6 +539,7 @@
 				FFE70539415B39D859DE6F61 /* Guide.swift in Sources */,
 				0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */,
 				28C53D0F422C0794C41AB544 /* HotKey.swift in Sources */,
+				5FA92B1BFFC2A629543AA195 /* HoverTip.swift in Sources */,
 				7B845A4546547A7D306B398F /* MacModel.swift in Sources */,
 				98A967D04F97EAEF4DD5F2BF /* Marks.swift in Sources */,
 				B9AE2B8FEF790AE2669CDFD5 /* Palette.swift in Sources */,
@@ -596,7 +600,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -617,7 +621,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.19;
+				MARKETING_VERSION = 0.20;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -721,7 +725,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -736,7 +740,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.19;
+				MARKETING_VERSION = 0.20;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -874,7 +878,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -889,7 +893,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.19;
+				MARKETING_VERSION = 0.20;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
