@@ -19,8 +19,17 @@ extension CaptureController {
 
 // MARK: - Small floating panel
 
-private func makeFloatingPanel(_ content: NSView, size: NSSize) -> NSPanel {
-    let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+/// A floating panel that can take the keyboard (so Esc closes it).
+private final class KeyableFloatingPanel: NSPanel {
+    var onEscape: () -> Void = {}
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { onEscape() }
+}
+
+private func makeFloatingPanel(_ content: NSView, size: NSSize, keyable: Bool = false) -> NSPanel {
+    let p: NSPanel = keyable
+        ? KeyableFloatingPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        : NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     p.level = .screenSaver
     p.isOpaque = false
     p.backgroundColor = .clear
@@ -100,6 +109,9 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
     private var recStarted = Date()
     private var recTimeLabel: NSTextField?
     private var recRevealed = false
+    private var recRect = NSRect.zero
+    private var savedPanel: NSPanel?
+    private var savedStatus: NSTextField?
     private(set) var isRecording = false
 
     private var idle: Bool { !(owner?.busy ?? false) && !counting && !scrollActive && !isRecording }
@@ -262,6 +274,8 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
     private func startRecording(_ rect: NSRect) {
         isRecording = true
         recRevealed = false
+        recRect = rect
+        closeSavedPanel()
         let screen = screenFor(rect)
         let scale = screen.backingScaleFactor
         guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { isRecording = false; return }
@@ -343,8 +357,85 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
     private func revealRecording() {
         guard !recRevealed, let url = recURL else { return }
         recRevealed = true
-        if FileManager.default.fileExists(atPath: url.path) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        if FileManager.default.fileExists(atPath: url.path) { showSavedPanel(url) }
     }
+
+    // MARK: "Recording saved" panel (0.21)
+
+    private func closeSavedPanel() {
+        savedPanel?.orderOut(nil)
+        savedPanel = nil
+        savedStatus = nil
+    }
+
+    private func showSavedPanel(_ url: URL) {
+        closeSavedPanel()
+        let tick = NSImageView(image: NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil) ?? NSImage())
+        tick.contentTintColor = .systemGreen
+        let title = label("Recording saved", size: 15)
+        let titleRow = NSStackView(views: [tick, title])
+        titleRow.orientation = .horizontal
+        titleRow.spacing = 6
+        let name = label(url.lastPathComponent, size: 12, weight: .regular)
+        name.textColor = .secondaryLabelColor
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let show = button("Show in Finder", symbol: "folder", tint: QMPalette.appNS, target: self, action: #selector(savedShow))
+        let send = quietButton("Send to iPhone", symbol: "iphone", action: #selector(savedSend))
+        let copy = quietButton("Copy", symbol: "doc.on.doc", action: #selector(savedCopy))
+        let close = quietButton("Close", symbol: "xmark", action: #selector(savedClose))
+        show.setAccessibilityIdentifier("rec-show")
+        send.setAccessibilityIdentifier("rec-send")
+        copy.setAccessibilityIdentifier("rec-copy")
+        close.setAccessibilityIdentifier("rec-close")
+        [show, send, copy, close].forEach { $0.controlSize = .small }
+        let buttons = NSStackView(views: [show, send, copy, close])
+        buttons.orientation = .horizontal
+        buttons.spacing = 6
+        let status = label("", size: 12)
+        status.isHidden = true
+        status.setAccessibilityIdentifier("rec-status")
+        savedStatus = status
+        let col = NSStackView(views: [titleRow, name, buttons, status])
+        col.orientation = .vertical
+        col.alignment = .leading
+        col.spacing = 6
+        col.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
+        let size = NSSize(width: 440, height: 108)
+        let panel = makeFloatingPanel(col, size: size, keyable: true)
+        (panel as? KeyableFloatingPanel)?.onEscape = { [weak self] in self?.closeSavedPanel() }
+        panel.setFrameOrigin(panelOrigin(size: size, near: recRect))
+        panel.makeKeyAndOrderFront(nil)
+        savedPanel = panel
+    }
+
+    private func quietButton(_ title: String, symbol: String, action: Selector) -> NSButton {
+        let b = NSButton(title: title, target: self, action: action)
+        b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        b.imagePosition = .imageLeading
+        b.bezelStyle = .rounded
+        return b
+    }
+
+    private func say(_ text: String, ok: Bool) {
+        savedStatus?.stringValue = text
+        savedStatus?.textColor = ok ? .systemGreen : .systemRed
+        savedStatus?.isHidden = false
+    }
+
+    @objc private func savedShow() { if let url = recURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+    @objc private func savedCopy() {
+        guard let url = recURL else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.writeObjects([url as NSURL])
+    }
+    @objc private func savedSend() {
+        guard let url = recURL, FileManager.default.fileExists(atPath: url.path) else { say("Could not send", ok: false); return }
+        QuickMarkController.sendHook(url)   // the same path the marking window's Send to iPhone uses
+        say("Sent to iPhone", ok: true)
+    }
+    @objc private func savedClose() { closeSavedPanel() }
 
     private func cleanupRecording() {
         recPanel?.orderOut(nil)

@@ -5,9 +5,9 @@ import Translation
 import NaturalLanguage
 import QuickMarkCore
 
-/// Reads the words out of a picture on this Mac (Apple's Vision, no network).
+/// Reads the words (and any QR code) out of a picture on this Mac (Apple's Vision, no network).
 enum TextReader {
-    static func read(_ image: CGImage, language: TextLanguage, completion: @escaping (String) -> Void) {
+    static func read(_ image: CGImage, language: TextLanguage, completion: @escaping (String, [String]) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
@@ -16,9 +16,15 @@ enum TextReader {
             let langs = TextCaptureRule.recognitionLanguages(language, supported: supported)
             if langs.isEmpty { request.automaticallyDetectsLanguage = true } else { request.recognitionLanguages = langs }
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            try? handler.perform([request])
+            let qrRequest = VNDetectBarcodesRequest()
+            qrRequest.symbologies = [.qr]
+            try? handler.perform([request, qrRequest])
             let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-            DispatchQueue.main.async { completion(lines.joined(separator: "\n")) }
+            var codes: [String] = []
+            for b in qrRequest.results ?? [] {
+                if let c = b.payloadStringValue, !c.isEmpty, !codes.contains(c) { codes.append(c) }
+            }
+            DispatchQueue.main.async { completion(lines.joined(separator: "\n"), codes) }
         }
     }
 
@@ -29,14 +35,16 @@ enum TextReader {
 
 struct TextResultView: View {
     let original: String
+    let codes: [String]
     let close: () -> Void
     @State private var shown: String
     @State private var config: TranslationSession.Configuration?
     @State private var translated = false
     @State private var note = ""
 
-    init(text: String, close: @escaping () -> Void) {
+    init(text: String, codes: [String] = [], close: @escaping () -> Void) {
         original = text
+        self.codes = codes
         self.close = close
         _shown = State(initialValue: text)
     }
@@ -46,8 +54,11 @@ struct TextResultView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if original.isEmpty {
+            if original.isEmpty && codes.isEmpty {
                 Label("No words found in that area", systemImage: "exclamationmark.triangle").foregroundStyle(QMPalette.amber)
+            } else if original.isEmpty {
+                Label("QR code copied to the clipboard", systemImage: "checkmark.circle")
+                    .font(.subheadline).foregroundStyle(QMPalette.ok)
             } else {
                 Label(translated ? "Translated to \(targetName)" : "Copied to the clipboard", systemImage: translated ? "globe" : "checkmark.circle")
                     .font(.subheadline).foregroundStyle(translated ? QMPalette.guide : QMPalette.ok)
@@ -57,14 +68,34 @@ struct TextResultView: View {
                 .frame(height: min(140, max(40, CGFloat(original.split(separator: "\n", omittingEmptySubsequences: false).count) * 21 + 8)))
                 .accessibilityIdentifier("text-result")
             }
+            ForEach(Array(codes.enumerated()), id: \.offset) { i, code in
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("QR code", systemImage: "qrcode").font(.subheadline).foregroundStyle(QMPalette.guide)
+                    Text(code).font(.body).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("qr-content-\(i)")
+                    HStack {
+                        if let url = CaptureRules.openableLink(code) {
+                            Button { NSWorkspace.shared.open(url) } label: { Label("Open link", systemImage: "safari") }
+                                .buttonStyle(MainButtonStyle())
+                                .accessibilityIdentifier("qr-open-\(i)")
+                        }
+                        Button { let pb = NSPasteboard.general; pb.clearContents(); pb.setString(code, forType: .string) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                            .accessibilityIdentifier("qr-copy-\(i)")
+                    }
+                }
+            }
             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(QMPalette.amber) }
             HStack {
-                Button { copy() } label: { Label("Copy", systemImage: "doc.on.doc") }
-                    .buttonStyle(MainButtonStyle()).disabled(original.isEmpty)
-                    .accessibilityIdentifier("text-copy")
-                Button { translate() } label: { Label("Translate to \(targetName)", systemImage: "globe") }
-                    .disabled(original.isEmpty)
-                    .accessibilityIdentifier("text-translate")
+                if !original.isEmpty || codes.isEmpty {
+                    Button { copy() } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        .buttonStyle(MainButtonStyle()).disabled(original.isEmpty)
+                        .accessibilityIdentifier("text-copy")
+                    Button { translate() } label: { Label("Translate to \(targetName)", systemImage: "globe") }
+                        .disabled(original.isEmpty)
+                        .accessibilityIdentifier("text-translate")
+                }
                 Spacer()
                 Button("Close", action: close).keyboardShortcut(.cancelAction).accessibilityIdentifier("text-close")
             }
@@ -107,21 +138,23 @@ final class TextCaptureController {
     private var panel: TextPanel?
 
     func show(image: CGImage, near rect: NSRect, language: TextLanguage, then: (() -> Void)? = nil) {
-        TextReader.read(image, language: language) { [weak self] text in
+        TextReader.read(image, language: language) { [weak self] text, codes in
             guard let self else { return }
-            if !text.isEmpty {
+            // The words win the clipboard; with only a QR code, its content goes there.
+            let forClipboard = !text.isEmpty ? text : (codes.first ?? "")
+            if !forClipboard.isEmpty {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+                NSPasteboard.general.setString(forClipboard, forType: .string)
                 if AppSettings.sound { NSSound(named: "Tink")?.play() }
             }
-            self.present(text, near: rect)
+            self.present(text, codes: codes, near: rect)
             then?()
         }
     }
 
-    func present(_ text: String, near rect: NSRect) {
+    func present(_ text: String, codes: [String] = [], near rect: NSRect) {
         panel?.orderOut(nil)
-        let host = NSHostingView(rootView: TextResultView(text: text, close: { [weak self] in self?.panel?.orderOut(nil); self?.panel = nil }))
+        let host = NSHostingView(rootView: TextResultView(text: text, codes: codes, close: { [weak self] in self?.panel?.orderOut(nil); self?.panel = nil }))
         host.setFrameSize(host.fittingSize)
         let p = TextPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
         p.title = "Text from the picture"

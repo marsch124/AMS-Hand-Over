@@ -26,6 +26,8 @@ final class OverlayView: NSView {
     var current: NSPoint?
     var mouse: NSPoint?
     var hover: PickableWindow?
+    /// Space held while dragging: the whole frame moves instead of being resized (as the Mac's own screenshot does).
+    private var spaceDown = false
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -43,9 +45,9 @@ final class OverlayView: NSView {
 
     var hint: String {
         switch mode {
-        case .area: return "Drag over the area to mark. Esc cancels."
+        case .area: return "Drag over the area to mark. Space moves the frame. Esc cancels."
         case .window: return "Click a window to take it whole. Esc cancels."
-        case .text: return "Drag over the text to read. Esc cancels."
+        case .text: return "Drag over the text to read. Space moves the frame. Esc cancels."
         }
     }
 
@@ -129,12 +131,23 @@ final class OverlayView: NSView {
     override func mouseDown(with event: NSEvent) {
         if mode == .window { return }
         start = convert(event.locationInWindow, from: nil)
+        mouse = start
         current = start
         needsDisplay = true
     }
     override func mouseDragged(with event: NSEvent) {
-        mouse = convert(event.locationInWindow, from: nil)
-        current = mouse
+        let now = convert(event.locationInWindow, from: nil)
+        if spaceDown, let sel = selection, let s = start, let c = current, let last = mouse {
+            // The frame keeps its size and stays on this screen.
+            let moved = CaptureRules.movedFrame(sel, by: CGSize(width: now.x - last.x, height: now.y - last.y), within: bounds)
+            let dx = moved.minX - sel.minX, dy = moved.minY - sel.minY
+            start = NSPoint(x: s.x + dx, y: s.y + dy)
+            current = NSPoint(x: c.x + dx, y: c.y + dy)
+            mouse = now
+        } else {
+            mouse = now
+            current = now
+        }
         needsDisplay = true
     }
     override func mouseUp(with event: NSEvent) {
@@ -142,11 +155,17 @@ final class OverlayView: NSView {
             if let w = windowAt(NSEvent.mouseLocation) { onPickWindow(w) } else { onCancel() }
             return
         }
-        current = convert(event.locationInWindow, from: nil)
+        if !spaceDown { current = convert(event.locationInWindow, from: nil) }
+        spaceDown = false
         if let sel = selection, sel.width >= 5, sel.height >= 5 { onPick(sel) } else { onCancel() }
     }
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { onCancel() } else { super.keyDown(with: event) }
+        if event.keyCode == 53 { onCancel() }
+        else if event.keyCode == 49, mode != .window, start != nil { spaceDown = true }
+        else { super.keyDown(with: event) }
+    }
+    override func keyUp(with event: NSEvent) {
+        if event.keyCode == 49 { spaceDown = false } else { super.keyUp(with: event) }
     }
 }
 
