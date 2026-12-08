@@ -9,6 +9,8 @@ final class QuickMarkController: NSObject {
     var editor: EditorController?
     /// Set by the app: hands a finished picture to the iPhone through Hand Over.
     static var sendHook: (URL) -> Void = { _ in }
+    /// Like `sendHook`, but tells when the send really ended (true = sent, false = could not send).
+    static var sendHookDone: (URL, @escaping (Bool) -> Void) -> Void = { _, done in done(false) }
     /// Set by the app: opens Settings (\u{2318},), in front of a picture being marked.
     static var settingsHook: () -> Void = {}
     @objc private func openSettings() { Self.settingsHook() }

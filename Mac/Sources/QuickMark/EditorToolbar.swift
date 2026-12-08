@@ -246,7 +246,7 @@ struct ToolbarView: View {
                     Text("Hold Shift for a straight arrow at 45° steps.").foregroundStyle(.secondary)
                 }
             case .select:
-                Text("Click a mark; drag moves it, Delete removes it, double-click a text to change it.").foregroundStyle(.secondary)
+                Text("Click a mark; drag moves it; double-click a text to change it.").foregroundStyle(.secondary)
             case .hide:
                 Text("Drag over what should not be readable.").foregroundStyle(.secondary)
             case .pan:

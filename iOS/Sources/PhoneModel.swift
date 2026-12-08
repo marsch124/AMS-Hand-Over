@@ -46,7 +46,9 @@ struct FromMacItem: Identifiable, Equatable {
 @MainActor
 final class PhoneModel: ObservableObject {
     @Published var records: [SentRecord] = []
-    @Published var problems: [String] = []
+    /// One red line; its own id keeps two failures with the same words apart (each has its own Try again).
+    struct Problem: Identifiable, Equatable { let id = UUID(); let text: String; init(_ text: String) { self.text = text } }
+    @Published var problems: [Problem] = []
     @Published var busy = false
     /// While sending: 0...1 over everything in this round, and what is being sent.
     @Published var progress: Double?
@@ -73,7 +75,7 @@ final class PhoneModel: ObservableObject {
     /// Files over 100 MB wait here for Send or Cancel.
     @Published var bigPending: [Outgoing]?
     /// A failed send keeps its file; the red line gets "Try again" (key = the line's text).
-    @Published var retry: [String: Outgoing] = [:]
+    @Published var retry: [UUID: Outgoing] = [:]
     /// Ids of Sent records whose copy is still here (0.21).
     @Published var copies: Set<UUID> = []
     private var transport: FolderTransport?
@@ -125,10 +127,10 @@ final class PhoneModel: ObservableObject {
         o.dest = r.toShown
         submit([o])
     }
-    func tryAgain(_ line: String) {
-        guard let o = retry[line] else { return }
-        retry[line] = nil
-        problems.removeAll { $0 == line }
+    func tryAgain(_ line: Problem) {
+        guard let o = retry[line.id] else { return }
+        retry[line.id] = nil
+        problems.removeAll { $0.id == line.id }
         submit([o])
     }
     /// Dismiss: the red lines go, and so do the files kept for "Try again".
@@ -157,7 +159,7 @@ final class PhoneModel: ObservableObject {
             store = s
             return true
         } catch {
-            problems = [error.localizedDescription]
+            problems = [Problem(error.localizedDescription)]
             return false
         }
     }
@@ -347,7 +349,7 @@ final class PhoneModel: ObservableObject {
         if status == .notDetermined { status = await PHPhotoLibrary.requestAuthorization(for: .addOnly) }
         guard status == .authorized || status == .limited else {
             let msg = "Hand Over may not save to Photos. Allow it in Settings, Hand Over, Photos."
-            if !problems.contains(msg) { problems.append(msg) }
+            if !problems.contains(where: { $0.text == msg }) { problems.append(Problem(msg)) }
             return
         }
         var done = savedNames
@@ -414,8 +416,8 @@ final class PhoneModel: ObservableObject {
         busy = true
         progress = 0
         // Old lines that cannot be tried again go; those with a kept file stay until sent or dismissed.
-        problems.removeAll { retry[$0] == nil }
-        var errors: [String] = []
+        problems.removeAll { retry[$0.id] == nil }
+        var errors: [Problem] = []
         let n = Double(items.count)
         for (i, item) in items.enumerated() {
             sendingName = item.url.lastPathComponent
@@ -431,12 +433,13 @@ final class PhoneModel: ObservableObject {
                 }.value
             } catch {
                 let line = "\(item.name ?? item.url.lastPathComponent): \(error.localizedDescription)"
-                errors.append(line)
-                retry[line] = item
+                let p = Problem(line)
+                errors.append(p)
+                retry[p.id] = item
             }
             progress = (base + 1) / n
         }
-        problems.append(contentsOf: errors.filter { !problems.contains($0) })
+        problems.append(contentsOf: errors)
         busy = false
         progress = nil
         await refresh()
@@ -458,7 +461,7 @@ final class PhoneModel: ObservableObject {
             }
         }
         busy = false
-        problems = problems.filter { retry[$0] != nil } + errors
+        problems = problems.filter { retry[$0.id] != nil } + errors.map { Problem($0) }
         // One picture: Mark first. Several, or a video: straight away.
         if out.count == 1, let o = out.first, UTType(filenameExtension: o.url.pathExtension)?.conforms(to: .image) == true {
             markSource = MarkSource(url: o.url, name: o.url.lastPathComponent, kind: o.kind)
@@ -471,14 +474,14 @@ final class PhoneModel: ObservableObject {
         do {
             let u = try await Screenshots.exportOriginal(s.asset)
             markSource = MarkSource(url: u, name: u.lastPathComponent, kind: .screenshot)
-        } catch { problems = ["That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again."] }
+        } catch { problems = [Problem("That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again.")] }
     }
 
     func sendShotNow(_ s: ShotThumb) async {
         do {
             let u = try await Screenshots.exportOriginal(s.asset)
             submit([outgoing(u, kind: .screenshot, removeAfter: true)])
-        } catch { problems = ["That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again."] }
+        } catch { problems = [Problem("That screenshot could not be opened from Photos. If it is in iCloud Photos, wait for it to download and try again.")] }
     }
 
     /// Done on the Mark screen: send in one go.
@@ -495,7 +498,7 @@ final class PhoneModel: ObservableObject {
                 try data.write(to: dest)
                 try? FileManager.default.removeItem(at: src.url)
                 submit([outgoing(dest, kind: src.kind, removeAfter: true)])
-            } catch { problems = ["The marked picture could not be saved on the phone, so it was not sent."] }
+            } catch { problems = [Problem("The marked picture could not be saved on the phone, so it was not sent.")] }
         }
     }
 

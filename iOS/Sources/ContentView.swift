@@ -68,7 +68,7 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { SettingsSheet() }
         .sheet(isPresented: $showRecent) {
             RecentMarksView { e in
-                guard let r = MarkHistory.reopen(e) else { model.problems = ["That marked picture could not be opened."]; return }
+                guard let r = MarkHistory.reopen(e) else { model.problems = [PhoneModel.Problem("That marked picture could not be opened.")]; return }
                 // Let the list close first, then the Mark screen opens.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     model.markSource = MarkSource(url: r.url, name: e.saved.name, kind: .screenshot, initial: r.state, session: e.id)
@@ -159,10 +159,10 @@ struct ContentView: View {
     @ViewBuilder private var problemSection: some View {
             if !model.problems.isEmpty {
                 Section {
-                    ForEach(model.problems, id: \.self) { p in
+                    ForEach(model.problems) { p in
                         HStack(spacing: 8) {
-                            Label { Text(p).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
-                            if model.retry[p] != nil {
+                            Label { Text(p.text).font(.subheadline) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.problem) }
+                            if model.retry[p.id] != nil {
                                 Spacer(minLength: 4)
                                 Button { model.tryAgain(p) } label: { Label("Try again", systemImage: "arrow.clockwise").font(.subheadline) }
                                     .buttonStyle(.borderless).foregroundStyle(Palette.send)
