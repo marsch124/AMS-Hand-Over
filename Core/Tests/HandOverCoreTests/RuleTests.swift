@@ -177,4 +177,18 @@ final class RuleTests: XCTestCase {
         r.to = "iPad"
         XCTAssertEqual(r.toShown, "iPad")
     }
+
+    // 0.21 rule: the Share sheet remembers Mac or the other device; marking is offered for 1 to 10 pictures; the note names the target.
+    func testShareRule() {
+        XCTAssertEqual(ShareRule.target(stored: "iPad", device: "iPhone"), "iPad")
+        XCTAssertEqual(ShareRule.target(stored: "iPad", device: "iPad"), "Mac")
+        XCTAssertNil(ShareRule.recordTo("Mac"))
+        XCTAssertEqual(ShareRule.recordTo("iPhone"), "iPhone")
+        XCTAssertTrue(ShareRule.offersMark(pictures: 10, shared: 10))
+        XCTAssertFalse(ShareRule.offersMark(pictures: 11, shared: 11))
+        XCTAssertFalse(ShareRule.offersMark(pictures: 2, shared: 3))
+        XCTAssertEqual(ShareRule.sendingNote("iPad"), "Sending to iPad…")
+        XCTAssertEqual(ShareRule.doneNote(sent: 2, of: 3, target: "Mac"), "Handed over 2 of 3 to Mac")
+        XCTAssertEqual(ShareRule.doneNote(sent: 1, of: 1, target: "iPad"), "Handed over to iPad")
+    }
 }

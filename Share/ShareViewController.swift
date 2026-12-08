@@ -3,12 +3,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 import HandOverCore
 
-/// "Hand Over" in the Share sheet: sends at once, no extra screen. A small note shows it is on its way.
+/// "Hand Over" in the Share sheet: sends at once (to the last choice: Mac or the other device), no extra screen, except for
+/// pictures (1 to 10), which get an offer screen with Mark. A small note always names where it goes.
 final class ShareViewController: UIViewController {
     private let state = ShareState()
 
     override func viewDidLoad() {
         DeviceKind.current = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        state.target = ShareRule.target(stored: UserDefaults.standard.string(forKey: ShareState.targetKey), device: DeviceKind.current)
         super.viewDidLoad()
         let host = UIHostingController(rootView: ShareView(state: state, close: { [weak self] in self?.finish() },
                                                     sendNow: { [weak self] in self?.sendOffered() }, mark: { [weak self] in self?.startMark() }))
@@ -34,8 +36,9 @@ final class ShareViewController: UIViewController {
         for p in providers { if let s = await Self.stage(p, in: stage) { files.append(s) } }
         state.staged = files
         guard !files.isEmpty else { state.message = "Nothing in this share can be handed over."; state.phase = .failed; return }
-        // Exactly one picture: offer Mark next to Send. Anything else is sent at once, as before.
-        if providers.count == 1, files.count == 1, UTType(filenameExtension: files[0].url.pathExtension)?.conforms(to: .image) == true {
+        // 1 to 10 pictures and nothing else: offer Mark next to Send. Anything else is sent at once, to the last choice.
+        let pictures = files.filter { UTType(filenameExtension: $0.url.pathExtension)?.conforms(to: .image) == true }.count
+        if ShareRule.offersMark(pictures: pictures, shared: providers.count), files.count == pictures {
             state.phase = .offer
             return
         }
@@ -53,37 +56,87 @@ final class ShareViewController: UIViewController {
         await send(files)
     }
 
-    // MARK: Marking one picture
+    // MARK: Marking one picture, or each of several
+
+    private var sendChain: Task<Void, Never>?
+    private var sentCount = 0
+    private var sendErrors: [String] = []
+    private var routeCache: (target: String, transport: FolderTransport, store: SentStore)?
 
     private func startMark() {
-        guard let f = state.staged.first else { return }
-        let src = MarkSource(url: f.url, name: f.url.lastPathComponent, kind: f.kind)
+        guard !state.staged.isEmpty else { return }
+        sentCount = 0; sendErrors = []; sendChain = nil
+        state.markIndex = 0
         // Big pictures are shown smaller (the extension has little memory); the sent picture keeps up to 24 megapixels.
-        let view = MarkView(source: src, sendTitle: "Send", displayMaxSide: 2048, exportMaxPixels: 24_000_000, keepsHistory: false,
-                            done: { [weak self] outcome in self?.markDone(f, outcome) },
-                            cancel: { [weak self] in self?.dismiss(animated: true) })
-        let host = UIHostingController(rootView: view)
+        // One picture is on screen at a time; the next one is loaded only when this one is done.
+        let root = MarkSequence(state: state, done: { [weak self] in self?.markDone($0) }, skip: { [weak self] in self?.advance() },
+                                cancel: { [weak self] in self?.markCancel() })
+        let host = UIHostingController(rootView: root)
         host.modalPresentationStyle = .fullScreen
         present(host, animated: true)
     }
 
-    private func markDone(_ f: Staged, _ outcome: MarkOutcome) {
-        var files = [f]
+    private func markDone(_ outcome: MarkOutcome) {
+        guard state.staged.indices.contains(state.markIndex) else { return }
+        let f = state.staged[state.markIndex]
+        var toSend = f
         if case .marked(let data) = outcome {
             let stem = (f.url.lastPathComponent as NSString).deletingPathExtension
             let dest = f.url.deletingLastPathComponent().appendingPathComponent("\(stem) marked.png")
-            guard (try? data.write(to: dest)) != nil else {
-                dismiss(animated: true)
-                state.message = "The marked picture could not be saved on the phone, so it was not sent."
-                state.phase = .failed
+            if (try? data.write(to: dest)) != nil {
+                try? FileManager.default.removeItem(at: f.url)
+                toSend = Self.staged(dest, f.kind)
+            } else {
+                sendErrors.append("The marked picture could not be saved on the phone, so it was not sent.")
+                advance()
                 return
             }
-            try? FileManager.default.removeItem(at: f.url)
-            files = [Self.staged(dest, f.kind)]
         }
-        state.staged = files
-        dismiss(animated: true)
-        Task { await proceed(files) }
+        let prev = sendChain
+        sendChain = Task { [weak self] in
+            await prev?.value
+            await self?.sendMarked(toSend)
+        }
+        advance()
+    }
+
+    /// One picture of a marking round: asks first when it is over 100 MB, then sends it to the chosen place.
+    private func sendMarked(_ f: Staged) async {
+        if BigFile.needsWarning(size: f.size), await !confirmBig(total: f.size) { return }
+        do { try await deliver(f); sentCount += 1 }
+        catch { if !sendErrors.contains(error.localizedDescription) { sendErrors.append(error.localizedDescription) } }
+    }
+
+    private func advance() {
+        state.markIndex += 1
+        guard state.markIndex >= state.staged.count else { return }
+        endMark()
+    }
+
+    /// Cancel: nothing more is sent. One picture (or nothing sent yet) goes back to the offer screen.
+    private func markCancel() { endMark() }
+
+    private func endMark() {
+        let chain = sendChain
+        Task {
+            await chain?.value
+            dismiss(animated: true)
+            if sentCount > 0 || !sendErrors.isEmpty { report(total: state.staged.count) }
+            else if state.markIndex >= state.staged.count { finish() }   // every picture skipped
+            else { state.markIndex = 0 }
+        }
+    }
+
+    private func report(total: Int) {
+        if !sendErrors.isEmpty {
+            let head = sentCount > 0 ? ShareRule.doneNote(sent: sentCount, of: total, target: state.target) + ".\n" : ""
+            state.message = head + sendErrors.joined(separator: "\n")
+            state.phase = .failed
+            return
+        }
+        state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target)
+        state.phase = .done
+        Task { try? await Task.sleep(nanoseconds: 900_000_000); finish() }
     }
 
     private func confirmBig(total: Int64) async -> Bool {
@@ -93,35 +146,48 @@ final class ShareViewController: UIViewController {
                                       preferredStyle: .alert)
             a.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in cont.resume(returning: false) })
             a.addAction(UIAlertAction(title: "Send", style: .default) { _ in cont.resume(returning: true) })
-            present(a, animated: true)
+            (presentedViewController ?? self).present(a, animated: true)
         }
+    }
+
+    // MARK: Sending
+
+    /// The inbox to use for the chosen target (the Mac's, or the other device's own folder), and the Sent list.
+    private func route() async throws -> (FolderTransport, SentStore) {
+        if let c = routeCache, c.target == state.target { return (c.transport, c.store) }
+        let base = try await TransportFactory.make(fallbackLocal: Self.fallbackLocal)
+        let store = SentStore(transport: base)
+        let t = state.target == "Mac" ? base : DeviceChannel.transport(root: base.root, isICloud: base.isICloud, to: state.target)
+        routeCache = (state.target, t, store)
+        return (t, store)
+    }
+
+    /// Sends one file (a quiet retry 3 times inside); the Sent entry says where it went.
+    private func deliver(_ f: Staged) async throws {
+        let (transport, store) = try await route()
+        let to = ShareRule.recordTo(state.target)
+        _ = try await Task.detached {
+            try Sender.sendWithRetry(file: f.url, transport: transport, store: store, kind: f.kind, removeSourceAfter: true, to: to) { p in
+                Task { @MainActor in self.state.progress = p }
+            }
+        }.value
     }
 
     private func send(_ files: [Staged]) async {
         state.phase = .sending
-        do {
-            let transport = try await TransportFactory.make(fallbackLocal: Self.fallbackLocal)
-            let store = SentStore(transport: transport)
-            var errors: [String] = []
-            var failed: [Staged] = []
-            for f in files {
-                do {
-                    _ = try await Task.detached {
-                        try Sender.sendWithRetry(file: f.url, transport: transport, store: store, kind: f.kind, removeSourceAfter: true) { p in
-                            Task { @MainActor in self.state.progress = p }
-                        }
-                    }.value
-                } catch { errors.append(error.localizedDescription); failed.append(f) }
-            }
-            if errors.isEmpty {
-                state.phase = .done
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                finish()
-            } else { state.staged = failed; state.message = errors.joined(separator: "\n"); state.phase = .failed }
-        } catch {
-            state.message = error.localizedDescription
-            state.phase = .failed
+        var errors: [String] = []
+        var failed: [Staged] = []
+        var sent = 0
+        for f in files {
+            do { try await deliver(f); sent += 1 }
+            catch { if !errors.contains(error.localizedDescription) { errors.append(error.localizedDescription) }; failed.append(f) }
         }
+        if errors.isEmpty {
+            state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target)
+            state.phase = .done
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            finish()
+        } else { state.staged = failed; state.message = errors.joined(separator: "\n"); state.phase = .failed }
     }
 
     private static var fallbackLocal: URL? {
@@ -192,10 +258,48 @@ final class ShareViewController: UIViewController {
 @MainActor
 final class ShareState: ObservableObject {
     enum Phase { case reading, offer, sending, done, failed }
+    /// The extension keeps its own last choice (it shares no settings with the app).
+    static let targetKey = "handover.target"
     @Published var staged: [ShareViewController.Staged] = []
     @Published var phase: Phase = .reading
     @Published var progress: Double = 0
     @Published var message: String?
+    @Published var doneText = "Handed over"
+    /// Where it goes: "Mac" or the other device ("iPad" on the iPhone, "iPhone" on the iPad).
+    @Published var target = "Mac"
+    /// Which picture the marking round is on (0-based).
+    @Published var markIndex = 0
+    var other: String { DeviceKind.other(of: DeviceKind.current) }
+    func setTarget(_ t: String) { target = t; UserDefaults.standard.set(t, forKey: Self.targetKey) }
+}
+
+/// The marking round: the Mark screen for one picture at a time; with several, a bar says "Picture 1 of 3" and has Skip.
+struct MarkSequence: View {
+    @ObservedObject var state: ShareState
+    let done: (MarkOutcome) -> Void
+    let skip: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if state.staged.count > 1 {
+                HStack {
+                    Text("Picture \(min(state.markIndex + 1, state.staged.count)) of \(state.staged.count)")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.mark).accessibilityIdentifier("share.markcount")
+                    Spacer()
+                    Button("Skip", action: skip).buttonStyle(.bordered).tint(.secondary).controlSize(.small).accessibilityIdentifier("share.skip")
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Color(.systemGroupedBackground))
+            }
+            if state.staged.indices.contains(state.markIndex) {
+                let f = state.staged[state.markIndex]
+                MarkView(source: MarkSource(url: f.url, name: f.url.lastPathComponent, kind: f.kind), sendTitle: "Send to \(state.target)",
+                         displayMaxSide: 2048, exportMaxPixels: 24_000_000, keepsHistory: false, done: done, cancel: cancel)
+                    .id(f.url)
+            }
+        }
+    }
 }
 
 /// A small note in the middle of the sheet; no buttons unless something went wrong.
@@ -210,19 +314,30 @@ struct ShareView: View {
             switch state.phase {
             case .reading, .sending:
                 ProgressView()
-                Text(state.phase == .reading ? "Reading what you shared…" : "Sending to your Mac…").font(.headline)
+                Text(state.phase == .reading ? "Reading what you shared…" : ShareRule.sendingNote(state.target)).font(.headline)
                 if state.phase == .sending && state.progress > 0 { ProgressView(value: state.progress).tint(Palette.send).frame(maxWidth: 200) }
             case .offer:
-                Image(systemName: "photo").font(.system(size: 110)).foregroundStyle(Palette.mark)
-                Text("Send this picture to your Mac").font(.headline)
+                let many = state.staged.count > 1
+                Image(systemName: many ? "photo.on.rectangle" : "photo").font(.system(size: 110)).foregroundStyle(Palette.mark)
+                Text(many ? "Send these \(state.staged.count) pictures" : "Send this picture").font(.headline)
+                HStack(spacing: 8) {
+                    Text("To").font(.subheadline).foregroundStyle(.secondary)
+                    Picker("To", selection: Binding(get: { state.target }, set: { state.setTarget($0) })) {
+                        Label("Mac", systemImage: "desktopcomputer").tag("Mac")
+                        Label(state.other, systemImage: state.other == "iPad" ? "ipad" : "iphone").tag(state.other)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("share.target")
+                }
+                .frame(maxWidth: 320)
                 VStack(spacing: 10) {
                     Button { mark() } label: {
-                        Label("Mark", systemImage: "pencil.tip.crop.circle").font(.title3.weight(.semibold))
+                        Label(many ? "Mark each one" : "Mark", systemImage: "pencil.tip.crop.circle").font(.title3.weight(.semibold))
                             .imageScale(.large).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).tint(Palette.mark).accessibilityIdentifier("share.mark")
                     Button { sendNow() } label: {
-                        Label("Send", systemImage: "paperplane.fill").font(.title3.weight(.semibold))
+                        Label(many ? "Send all" : "Send to \(state.target)", systemImage: "paperplane.fill").font(.title3.weight(.semibold))
                             .imageScale(.large).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).tint(Palette.send).accessibilityIdentifier("share.send")
@@ -231,8 +346,8 @@ struct ShareView: View {
                 Button("Cancel", action: close).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("share.cancel")
             case .done:
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(Palette.delivered)
-                Text("Handed over").font(.headline)
-                Text("It shows as Waiting in the app until the Mac has it.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(state.doneText).font(.headline)
+                Text("It shows as Waiting in the app until \(state.target == "Mac" ? "the Mac" : "the \(state.target)") has it.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 36)).foregroundStyle(Palette.problem)
                 Text(state.message ?? "Something went wrong.").font(.subheadline).multilineTextAlignment(.center)
