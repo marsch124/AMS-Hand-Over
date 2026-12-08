@@ -16,6 +16,7 @@
 		0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8285BA7F7E607FE421AD2741 /* GuideData.swift */; };
 		117E274E82A4D43C596633A2 /* AMSHandOverShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D8B69D3D3EFA8F36F0598D50 /* AMSHandOverShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		14B6C59DF6D69238A783A21D /* MarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */; };
+		19C7DCF525CAA0AFA6450590 /* ArrivalNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89965D827BBE61E88EF07FC9 /* ArrivalNotifier.swift */; };
 		1A82C83ECF1C7CCE7F4B9B62 /* guide-window-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 2310A65C5E84B1DC24F8BC3B /* guide-window-day.png */; };
 		1ED1D1BF31F95AE5F4DC2718 /* ScreenshotGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */; };
 		20502ED59CC1D4D289E4FEDA /* QuickMarkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5678A3DBC15A0E9BCF5D6133 /* QuickMarkCore */; };
@@ -125,6 +126,7 @@
 		8285BA7F7E607FE421AD2741 /* GuideData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideData.swift; sourceTree = "<group>"; };
 		83034B8D9A7EC47C6553A18D /* MarkExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkExtras.swift; sourceTree = "<group>"; };
 		88177AB1980CE59FCB6526D2 /* AMSHandOverMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSHandOverMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		89965D827BBE61E88EF07FC9 /* ArrivalNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrivalNotifier.swift; sourceTree = "<group>"; };
 		8AB882A9879D19240AB2D15B /* MacModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacModel.swift; sourceTree = "<group>"; };
 		8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkView.swift; sourceTree = "<group>"; };
 		8E274124C33582BA5FC3B055 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
@@ -303,6 +305,7 @@
 			isa = PBXGroup;
 			children = (
 				D07C39E5256D0B387065BD21 /* AMSHandOverApp.swift */,
+				89965D827BBE61E88EF07FC9 /* ArrivalNotifier.swift */,
 				A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */,
 				BF8080719D1EC6EBA1A0C599 /* GuideData.swift */,
 				83034B8D9A7EC47C6553A18D /* MarkExtras.swift */,
@@ -495,6 +498,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EEF83D2631A22D502F7B67B6 /* AMSHandOverApp.swift in Sources */,
+				19C7DCF525CAA0AFA6450590 /* ArrivalNotifier.swift in Sources */,
 				73E2A6759620914088FFEA59 /* ContentView.swift in Sources */,
 				26E1C80B5D27849CB11A4F3B /* Guide.swift in Sources */,
 				2AD871AB6B2E180A311DCFBD /* GuideData.swift in Sources */,

@@ -213,4 +213,26 @@ final class Release021Tests: XCTestCase {
         let names = ["2026-11-08", "2026-11-07", "2026-12-05", "2026-11-8", "2026-13-01", "2026-11-07 old", "Archive", "2026-11-07.zip", "2027-01-01"]
         XCTAssertEqual(DayFolderCleanup.toMove(names: names, today: today, timeZone: tz), ["2026-11-07"])
     }
+
+    // Rule: a copy is cleared after 7 days; a row may be sent again only with a copy and from this device.
+    func testSentCopies() {
+        let now = Date()
+        XCTAssertFalse(SentCopies.isExpired(now.addingTimeInterval(-6 * 86400), now: now))
+        XCTAssertTrue(SentCopies.isExpired(now.addingTimeInterval(-8 * 86400), now: now))
+        var r = SentRecord(id: UUID(), name: "a.png", inboxName: "a.png", size: 5, sentAt: now, status: .waiting, savedAs: nil, deliveredAt: nil, kind: .file, from: "iPhone", to: nil)
+        XCTAssertTrue(SentCopies.canSendAgain(r, copyExists: true, device: "iPhone"))
+        XCTAssertFalse(SentCopies.canSendAgain(r, copyExists: false, device: "iPhone"))
+        r.from = "iPad"
+        XCTAssertFalse(SentCopies.canSendAgain(r, copyExists: true, device: "iPhone"))
+        XCTAssertFalse(SentCopies.shouldKeep(size: 100_000_001))
+    }
+
+    // Rule: a notice lists only real names not announced before; message reads "From your Mac: ...".
+    func testArrivalNotice() {
+        let n = ArrivalNotice.newNames(current: ["b.pdf", "a.png", ".hidden", "a.png.receipt", "a.png.handover-meta", "b.pdf.taken-X", "old.txt"], announced: ["old.txt"])
+        XCTAssertEqual(n, ["a.png", "b.pdf"])
+        XCTAssertEqual(ArrivalNotice.message(groups: [("Mac", n)]), "From your Mac: 2 new things")
+        XCTAssertEqual(ArrivalNotice.message(groups: [("Mac", ["Report.pdf"]), ("iPad", [])]), "From your Mac: Report.pdf")
+        XCTAssertNil(ArrivalNotice.message(groups: [("Mac", [])]))
+    }
 }
