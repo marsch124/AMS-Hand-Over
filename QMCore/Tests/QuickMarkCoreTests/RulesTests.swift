@@ -83,3 +83,22 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(HandOverLink.parse(URL(string: "https://capture/area")!))
     }
 }
+
+final class CaptureRules021Tests: XCTestCase {
+    /// 0.21: only http and https addresses with a host may be opened; a moved frame keeps its size and stays on its screen; the taken-key words.
+    func testLinkFrameAndTakenKey() {
+        XCTAssertEqual(CaptureRules.openableLink("https://example.com/a?b=1")?.host, "example.com")
+        XCTAssertNotNil(CaptureRules.openableLink(" http://example.org "))
+        XCTAssertNil(CaptureRules.openableLink("file:///etc/hosts"))
+        XCTAssertNil(CaptureRules.openableLink("tel:+4612345"))
+        XCTAssertNil(CaptureRules.openableLink("https://"))
+        XCTAssertNil(CaptureRules.openableLink("javascript:alert(1)"))
+        XCTAssertNil(CaptureRules.openableLink("hello world https://x.com"))
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let moved = CaptureRules.movedFrame(CGRect(x: 100, y: 100, width: 300, height: 200), by: CGSize(width: 50, height: -20), within: screen)
+        XCTAssertEqual(moved, CGRect(x: 150, y: 80, width: 300, height: 200))
+        let edge = CaptureRules.movedFrame(CGRect(x: 600, y: 100, width: 300, height: 200), by: CGSize(width: 500, height: -500), within: screen)
+        XCTAssertEqual(edge, CGRect(x: 700, y: 0, width: 300, height: 200))
+        XCTAssertTrue(CaptureRules.takenKeyNote(keyName: "\u{2303}\u{2325}F").hasPrefix("Another app uses \u{2303}\u{2325}F already."))
+    }
+}

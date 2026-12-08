@@ -86,6 +86,7 @@ private struct KeyRecorder: View {
     @State private var recording = false
     @State private var message = ""
     @State private var monitor: Any?
+    @State private var isTaken = false
 
     init(action: CaptureAction) { self.action = action; _combo = State(initialValue: AppSettings.combo(action)) }
 
@@ -103,8 +104,16 @@ private struct KeyRecorder: View {
                 .accessibilityIdentifier("key-\(action.rawValue)")
             }
             if !message.isEmpty { Text(message).font(.caption).foregroundStyle(QMPalette.amber) }
+            if isTaken && !recording {
+                Label(CaptureRules.takenKeyNote(keyName: KeyWords.name(combo)), systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(QMPalette.amber)
+                    .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("key-taken-\(action.rawValue)")
+            }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .keysChanged)) { _ in combo = AppSettings.combo(action) }
+        .onAppear { isTaken = HotKeyStatus.taken.contains(action) }
+        .onReceive(NotificationCenter.default.publisher(for: .captureKeysTakenChanged)) { _ in isTaken = HotKeyStatus.taken.contains(action) }
+        .onReceive(NotificationCenter.default.publisher(for: .keysChanged)) { _ in combo = AppSettings.combo(action); isTaken = HotKeyStatus.taken.contains(action) }
         .onDisappear { stop() }
     }
 

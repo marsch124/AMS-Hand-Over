@@ -12,6 +12,8 @@ final class QuickMarkController: NSObject {
     /// Set by the app: opens Settings (\u{2318},), in front of a picture being marked.
     static var settingsHook: () -> Void = {}
     @objc private func openSettings() { Self.settingsHook() }
+    /// The amber line at the top of the menu: Settings on the Keys page.
+    @objc private func openKeysPage() { SettingsWindowController.show(model: MacModel.shared, page: .keys) }
 
     func start() {
         AppSettings.register()
@@ -42,6 +44,16 @@ final class QuickMarkController: NSObject {
 
     /// The Quick Mark part of the menu bar menu (the app adds its own items around it).
     func addMenuItems(to menu: NSMenu) {
+        if !HotKeyStatus.taken.isEmpty {
+            let warn = NSMenuItem(title: CaptureRules.takenKeyMenuLine, action: #selector(openKeysPage), keyEquivalent: "")
+            warn.target = self
+            let img = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [.systemOrange]))
+            warn.image = img
+            warn.identifier = NSUserInterfaceItemIdentifier("menu-keys-taken")
+            menu.addItem(warn)
+            menu.addItem(.separator())
+        }
         addAction(menu, .area, symbol: "camera.viewfinder")
         addAction(menu, .window, symbol: "macwindow")
         addAction(menu, .fullScreen, symbol: "rectangle.dashed")

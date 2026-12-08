@@ -2,6 +2,20 @@ import AppKit
 import Carbon.HIToolbox
 import QuickMarkCore
 
+/// Which capture keys another app already holds (set each time the keys are registered).
+enum HotKeyStatus {
+    private(set) static var taken: Set<CaptureAction> = []
+    static func set(_ t: Set<CaptureAction>) {
+        guard t != taken else { return }
+        taken = t
+        NotificationCenter.default.post(name: .captureKeysTakenChanged, object: nil)
+    }
+}
+
+extension Notification.Name {
+    static let captureKeysTakenChanged = Notification.Name("AMSQuickMarkCaptureKeysTakenChanged")
+}
+
 /// The system-wide keys (they work in every app, without any special permission). One per action; registered again whenever Settings changes one.
 final class HotKeyCenter {
     static let signature = OSType(0x414D_5351)   // "AMSQ"
@@ -33,6 +47,7 @@ final class HotKeyCenter {
     func registerAll() {
         for (_, r) in refs { UnregisterEventHotKey(r) }
         refs.removeAll()
+        var taken: Set<CaptureAction> = []
         for (i, a) in CaptureAction.allCases.enumerated() {
             let c = AppSettings.combo(a)
             var mods: UInt32 = 0
@@ -42,8 +57,9 @@ final class HotKeyCenter {
             if c.modifiers & KeyCombo.shift != 0 { mods |= UInt32(shiftKey) }
             var ref: EventHotKeyRef?
             let id = EventHotKeyID(signature: Self.signature, id: UInt32(i + 1))
-            if RegisterEventHotKey(UInt32(c.keyCode), mods, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs[a] = ref }
+            if RegisterEventHotKey(UInt32(c.keyCode), mods, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref { refs[a] = ref } else { taken.insert(a) }
         }
+        HotKeyStatus.set(taken)
     }
 
     deinit {
