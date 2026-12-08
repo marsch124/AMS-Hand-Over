@@ -356,3 +356,16 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Mac Hand Over parts: Receiving, Day folders, Text and links, Send to iPhone and The menu got one line each. Quick Mark parts: Capture an area, Mark it, Select/move/crop, Record, Read text, Copy/send/drag out and Keys got one line each; new parts "Hide what is private" (picture `guide-hide`) and, in the same release, Pin is described in "Copy, send, drag out" (no own part).
 - iOS parts: Send, iPhone and iPad, Mark, Share sheet and Sent list updated; new parts "Hide what is private" and "Tell me when something arrives".
 - New signs: brown Hide (`eye.slash`); Pin; amber triangle "key taken by another app" (Mac) and amber triangle for notifications off (iPhone); QR code block; Send again / Try again (`arrow.clockwise`, green); the Share sheet "To" switch (blue); small grey letters on tool buttons with a keyboard; menu clock for "last seen"; Send clipboard symbol. Rule kept: green tick = fine or done, amber = needs your attention, red = went wrong.
+
+#### 0.21 review fixes (second reviewer, 12 points)
+- Share sheet: the item is staged (written to a local copy first) before sending; the URL is written back after staging.
+- History / Recent marks store the base picture with Hide areas already mosaicked, never the clear original.
+- Recording panel: "Sending to iPhone…" until the transfer ends, then "Sent to iPhone" (green) or "Could not send" (red).
+- Send clipboard: the menu line checks only the pasteboard types (no reading); a Finder file that cannot be read gives a message.
+- Select hint: "Click a mark; drag moves it; double-click a text to change it."
+- Text capture: words and QR codes are two separate Vision performs.
+- `DayFolderCleanup.mayRun(inFolderNamed:)` is true only for a folder named "Hand Over" (test testDayFolderCleanupOnlyInHandOverFolder).
+- ArrivalNotifier: honours task cancellation; marks items announced only after the notice was posted.
+- Problem list: Try again keyed by a UUID per problem, not by file name.
+- `SentCopies.keep` sets the copy's dates to now, so the 7 days count from the copy (test testSentCopyGetsNewDate).
+- Temporary notification picture files are cleaned up.

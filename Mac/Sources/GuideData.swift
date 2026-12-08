@@ -68,7 +68,12 @@ enum GuideData {
             ]),
             ("Changed", [
                 "The marking bar is a little wider because of the new buttons: 892 points with the grey keys (before 800) and 793 without (before 710). These are worked out by the app now and not counted by hand, so the bar always fits what is switched on.",
-                "The hint of Select is longer: \u{201C}Click a mark; drag moves it, Delete removes it, double-click a text to change it.\u{201D} (before: without the last part).",
+                "The hint of Select now reads \u{201C}Click a mark; drag moves it; double-click a text to change it.\u{201D} (before: \u{201C}Click a mark; drag moves it, Delete removes it.\u{201D}), so it still fits the bar.",
+                "Recent pictures and the History keep only the version with the Hide blocks already in it, so a hidden name can never come back from there.",
+                "The \u{201C}Recording saved\u{201D} panel shows \u{201C}Sending to iPhone\u{2026}\u{201D} while it sends and only then the green or red line with the real result.",
+                "Send clipboard to iPhone: a file copied in Finder that cannot be read now gives a clear message instead of sending nothing. The menu line checks only what kind of thing is copied, so opening the menu stays quick.",
+                "Old day folders go to the Bin only inside a folder named \u{201C}Hand Over\u{201D}; any other folder you chose is never touched.",
+                "Text capture reads the words and the QR codes in two separate passes, so one cannot stop the other.",
                 "How it works has the new parts \u{201C}Hide what is private\u{201D} and \u{201C}Pin a picture\u{201D}, and the parts for capture, text, recording, keys and the menu are updated. Signs in this app has the new marks.",
                 "The Mac app and the iPhone and iPad are both 0.21 (23) now; 0.16 to 0.20 were for the Mac only.",
                 "Not tried by hand yet: pasting an arrived picture, Send clipboard with text, picture and file, the menu lines, the notice buttons and the Bin cleaning of an old folder.",

@@ -121,6 +121,10 @@ enum GuideData {
                 "Tell me when something arrives: Settings has a new first section with a switch (on). The iPhone looks for new things in the background at least 15 minutes apart, often within the hour, sometimes later, and sends one notice, for example \u{201C}From your Mac: Report.pdf\u{201D}, \u{201C}From your Mac: 2 new things\u{201D} or \u{201C}From your Mac and iPad: 3 new things\u{201D}, with \u{201C}Open Hand Over to get it.\u{201D}. The same thing never gets a second notice. Hand Over asks for permission the first time you open it after the update. If notifications are off for Hand Over in the iPhone\u{2019}s Settings, an amber line says so, with a button that opens them. Before, nothing told you.",
             ]),
             ("Changed", [
+                "Try again works for each problem line on its own, also when two files have the same name.",
+                "Send again: the copy is kept 7 days from the moment it was made (and refreshed when you send it again), not from when the file was first created.",
+                "The arrival notice comes only once it has really been shown, and a notice that could not be shown is tried again next time; Hand Over also waits with it when the iPhone stops the background look early.",
+                "The Share sheet keeps a picture it is still sending in a safe place first, so a large picture is never cut short.",
                 "Mark: the tool row now has nine tools and does not scroll sideways: the spacing is 2, the symbols 18 points and the titles shrink to 70 %. It may look tight on a small iPhone.",
                 "The Share sheet title for one picture is now \u{201C}Send this picture\u{201D}; before it said \u{201C}Send this picture to your Mac\u{201D}. The buttons are Mark and Send to <where>.",
                 "How it works has the new parts \u{201C}Hide what is private\u{201D} and \u{201C}Tell me when something arrives\u{201D}, and the parts Send, iPhone and iPad, Mark, Share sheet and Sent list are updated. Signs in this app has the new marks.",
