@@ -1,21 +1,29 @@
 import SwiftUI
 import UIKit
+import HandOverCore
 
 // The Mark screen's data and drawing. Positions are 0...1 of the picture, so the same marks draw on the screen and on the full-size picture.
 
 enum MarkTool: String, CaseIterable, Identifiable {
-    case select, arrow, rectangle, line, pen, text, counter, crop
+    case select, arrow, rectangle, line, pen, text, counter, crop, hide
     var id: String { rawValue }
     var title: String {
         switch self {
         case .select: "Select"; case .arrow: "Arrow"; case .rectangle: "Box"; case .line: "Line"; case .pen: "Pen"
-        case .text: "Text"; case .counter: "Number"; case .crop: "Crop"
+        case .text: "Text"; case .counter: "Number"; case .crop: "Crop"; case .hide: "Hide"
         }
     }
     var symbol: String {
         switch self {
         case .select: "cursorarrow"; case .arrow: "arrow.up.right"; case .rectangle: "rectangle"; case .line: "line.diagonal"; case .pen: "pencil.tip"
-        case .text: "textformat"; case .counter: "1.circle"; case .crop: "crop"
+        case .text: "textformat"; case .counter: "1.circle"; case .crop: "crop"; case .hide: "eye.slash"
+        }
+    }
+    /// The letter on a hardware keyboard (the same as on the Mac).
+    var key: String {
+        switch self {
+        case .select: "V"; case .arrow: "A"; case .rectangle: "R"; case .line: "L"; case .pen: "P"
+        case .text: "T"; case .counter: "N"; case .crop: "C"; case .hide: "B"
         }
     }
     var hint: String {
@@ -28,12 +36,13 @@ enum MarkTool: String, CaseIterable, Identifiable {
         case .text: "Tap where the text goes, then type."
         case .counter: "Tap to place 1, then 2, then 3."
         case .crop: "Drag over the part of the picture to keep."
+        case .hide: "Drag over what should not be readable."
         }
     }
     /// Each tool has its own colour to begin with.
     var defaultColour: Int {
         switch self {
-        case .select: 6; case .arrow: 0; case .rectangle: 1; case .line: 4; case .pen: 5; case .text: 6; case .counter: 3; case .crop: 6
+        case .select: 6; case .arrow: 0; case .rectangle: 1; case .line: 4; case .pen: 5; case .text: 6; case .counter: 3; case .crop: 6; case .hide: 7
         }
     }
 }
@@ -52,9 +61,9 @@ enum MarkPalette {
     /// Text on top of a colour: dark on yellow, white on the rest.
     static func ink(on index: Int) -> Color { index == 2 ? Color.black : Color.white }
     /// The colour for buttons and labels: black becomes the text colour, so it shows by night too.
-    static func chrome(_ index: Int) -> Color { index == 6 ? Color(uiColor: .label) : colours[index] }
+    static func chrome(_ index: Int) -> Color { index == 7 ? Palette.brown : index == 6 ? Color(uiColor: .label) : colours[index] }
     /// Text on a selected tool button.
-    static func onChrome(_ index: Int) -> Color { index == 6 ? Color(uiColor: .systemBackground) : (index == 2 ? .black : .white) }
+    static func onChrome(_ index: Int) -> Color { index == 7 ? .white : index == 6 ? Color(uiColor: .systemBackground) : (index == 2 ? .black : .white) }
     static let thickness: [CGFloat] = [0.0045, 0.008, 0.0135]       // of the picture width
     static let textSize: [CGFloat] = [0.034, 0.048, 0.065]
     static let counterSize: [CGFloat] = [0.050, 0.068, 0.090]
@@ -176,7 +185,7 @@ enum MarkDrawing {
         }
         switch it.tool {
         case .arrow: return box(ArrowGeometry.points(pt(it.a), pt(it.b), it.bend))
-        case .line, .rectangle: return box([pt(it.a), pt(it.b)])
+        case .line, .rectangle, .hide: return box([pt(it.a), pt(it.b)])
         case .pen: return box(it.points.map(pt))
         case .text:
             let r = (it.text as NSString).boundingRect(with: CGSize(width: size.width * 0.9, height: size.height), options: [.usesLineFragmentOrigin], attributes: [.font: textFont(it, width: size.width)], context: nil)
@@ -199,10 +208,10 @@ enum MarkDrawing {
         return String(scalars[i % 26]) + (round == 0 ? "" : "\(round + 1)")
     }
 
-    static func draw(_ ctx: inout GraphicsContext, items: [MarkItem], size: CGSize, start: Int, letters: Bool) {
+    static func draw(_ ctx: inout GraphicsContext, items: [MarkItem], size: CGSize, start: Int, letters: Bool, mosaic: MosaicGrid? = nil) {
         var counter = 0
         for it in items {
-            let col = MarkPalette.colours[it.colour]
+            let col = MarkPalette.colours[min(it.colour, MarkPalette.colours.count - 1)]
             let w = max(1.5, MarkPalette.thickness[it.thickness] * size.width)
             let a = CGPoint(x: it.a.x * size.width, y: it.a.y * size.height)
             let b = CGPoint(x: it.b.x * size.width, y: it.b.y * size.height)
@@ -288,8 +297,63 @@ enum MarkDrawing {
                 let t = ctx.resolve(Text(label(index: counter, start: start, letters: letters)).font(.system(size: d * 0.56, weight: .bold)).foregroundColor(MarkPalette.ink(on: it.colour)))
                 ctx.draw(t, at: a, anchor: .center)
                 counter += 1
+            case .hide:
+                guard let g = mosaic else { break }
+                let r = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+                g.draw(&ctx, in: r, canvas: size)
             case .crop, .select:
                 break
+            }
+        }
+    }
+}
+
+/// The picture as coarse blocks: one average colour per block, blocks on the picture's own pixel grid.
+struct MosaicGrid {
+    let block: Int
+    let cols: Int, rows: Int
+    /// Picture size in pixels.
+    let pixels: CGSize
+    private let rgb: [UInt8]
+
+    init?(_ image: UIImage) {
+        guard let cg = image.cgImage else { return nil }
+        let w = cg.width, h = cg.height
+        guard w > 0, h > 0 else { return nil }
+        let blk = HideBlocks.blockSize(width: w, height: h)
+        let nc = (w + blk - 1) / blk, nr = (h + blk - 1) / blk
+        var data = [UInt8](repeating: 0, count: nc * nr * 4)
+        let ok: Bool = data.withUnsafeMutableBytes { buf in
+            guard let c = CGContext(data: buf.baseAddress, width: nc, height: nr, bitsPerComponent: 8, bytesPerRow: nc * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            c.setFillColor(UIColor.white.cgColor); c.fill(CGRect(x: 0, y: 0, width: nc, height: nr))
+            c.interpolationQuality = .high
+            // One block = one pixel here; the picture's top row sits at the top of the buffer.
+            let bw = CGFloat(w) / CGFloat(blk), bh = CGFloat(h) / CGFloat(blk)
+            c.draw(cg, in: CGRect(x: 0, y: CGFloat(nr) - bh, width: bw, height: bh))
+            return true
+        }
+        block = blk; cols = nc; rows = nr; pixels = CGSize(width: w, height: h)
+        guard ok else { return nil }
+        rgb = data
+    }
+
+    /// Fills the blocks that fall inside `rect` (canvas coordinates; `canvas` is the size the picture is drawn at).
+    func draw(_ ctx: inout GraphicsContext, in rect: CGRect, canvas: CGSize) {
+        guard rect.width > 0, rect.height > 0, canvas.width > 0, canvas.height > 0 else { return }
+        let sx = canvas.width / pixels.width, sy = canvas.height / pixels.height
+        let bw = CGFloat(block) * sx, bh = CGFloat(block) * sy
+        let c0 = max(0, Int(floor(rect.minX / bw))), c1 = min(cols - 1, Int(floor((rect.maxX - 0.001) / bw)))
+        let r0 = max(0, Int(floor(rect.minY / bh))), r1 = min(rows - 1, Int(floor((rect.maxY - 0.001) / bh)))
+        guard c0 <= c1, r0 <= r1 else { return }
+        for r in r0...r1 {
+            for c in c0...c1 {
+                let cell = CGRect(x: CGFloat(c) * bw, y: CGFloat(r) * bh, width: bw, height: bh)
+                // A little overlap so no hairlines show between blocks at odd zoom levels.
+                let clipped = cell.insetBy(dx: -0.4, dy: -0.4).intersection(rect)
+                guard !clipped.isNull, clipped.width > 0, clipped.height > 0 else { continue }
+                let i = (r * cols + c) * 4
+                ctx.fill(Path(clipped), with: .color(Color(.sRGB, red: Double(rgb[i]) / 255, green: Double(rgb[i + 1]) / 255, blue: Double(rgb[i + 2]) / 255, opacity: 1)))
             }
         }
     }
@@ -301,12 +365,13 @@ struct MarkedPicture: View {
     let items: [MarkItem]
     let start: Int
     let letters: Bool
+    var mosaic: MosaicGrid? = nil
     var body: some View {
         GeometryReader { g in
             ZStack {
                 Image(uiImage: image).resizable().frame(width: g.size.width, height: g.size.height)
                 Canvas { ctx, size in
-                    MarkDrawing.draw(&ctx, items: items, size: size, start: start, letters: letters)
+                    MarkDrawing.draw(&ctx, items: items, size: size, start: start, letters: letters, mosaic: mosaic)
                 }
                 .frame(width: g.size.width, height: g.size.height)
             }

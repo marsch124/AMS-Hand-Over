@@ -3,6 +3,7 @@ import UIKit
 import ImageIO
 import HandOverCore
 import MessageUI
+import GameController
 
 /// What the Mark screen hands back.
 enum MarkOutcome {
@@ -75,6 +76,11 @@ struct MarkView: View {
     @State private var styleName = ""
     @State private var quickPNG: Data?
     @State private var quickProblem: String?
+    @State private var mosaic: MosaicGrid?
+    @State private var hasKeyboard = GCKeyboard.coalesced != nil
+
+    /// A text mark or a name is being typed: the letter keys belong to the text.
+    private var typingNow: Bool { askText || askStyleName || quickPNG != nil }
 
     private enum DragMode: Equatable { case draw, endA, endB, bend, move, corner, size }
 
@@ -99,6 +105,9 @@ struct MarkView: View {
         }
         .task { load() }
         .onChange(of: tool) { _, _ in selected = nil }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in hasKeyboard = GCKeyboard.coalesced != nil }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in hasKeyboard = GCKeyboard.coalesced != nil }
+        .background { keyboardKeys }
         .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in undo() }
         .alert("Text", isPresented: $askText) {
             TextField("Text", text: $typed)
@@ -119,6 +128,26 @@ struct MarkView: View {
         .sheet(isPresented: Binding(get: { quickPNG != nil }, set: { if !$0 { quickPNG = nil } })) {
             if let png = quickPNG { MessageComposer(png: png) { quickPNG = nil }.ignoresSafeArea() }
         }
+    }
+
+    // MARK: Hardware keyboard
+
+    /// The Mac's letters. Invisible buttons, switched off while something is being typed.
+    private var keyboardKeys: some View {
+        ZStack {
+            ForEach(MarkTool.allCases) { t in
+                Button("") { tool = t }
+                    .keyboardShortcut(KeyEquivalent(Character(t.key.lowercased())), modifiers: [])
+            }
+            Button("") {
+                if selected != nil { selected = nil } else if tool != .select { tool = .select }
+            }
+            .keyboardShortcut(.escape, modifiers: [])
+            Button("") { deleteSelected() }.keyboardShortcut(.delete, modifiers: []).disabled(selectedIndex == nil)
+            Button("") { deleteSelected() }.keyboardShortcut(.deleteForward, modifiers: []).disabled(selectedIndex == nil)
+        }
+        .disabled(typingNow)
+        .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
 
     // MARK: More menu
@@ -181,19 +210,20 @@ struct MarkView: View {
             Spacer(minLength: 4)
             Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward").labelStyle(MarkSmallLabel()) }
                 .buttonStyle(.borderless).tint(Palette.guide)
-                .disabled(history.isEmpty)
+                .disabled(history.isEmpty || typingNow)
                 .keyboardShortcut("z", modifiers: .command)
                 .accessibilityIdentifier("mark.undo")
             Button { redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward").labelStyle(MarkSmallLabel()) }
                 .buttonStyle(.borderless).tint(Palette.guide)
-                .disabled(future.isEmpty)
+                .disabled(future.isEmpty || typingNow)
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .accessibilityIdentifier("mark.redo")
             moreMenu
             Spacer()
             Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill").lineLimit(1).fixedSize() }
                 .buttonStyle(.borderedProminent).tint(Palette.send)
-                .disabled(image == nil)
+                .disabled(image == nil || typingNow)
+                .keyboardShortcut(.return, modifiers: .command)
                 .accessibilityIdentifier("mark.done")
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
@@ -210,7 +240,7 @@ struct MarkView: View {
                 let geo = Geo(area: g.size, fit: fit)
                 ZStack {
                     ZStack {
-                        MarkedPicture(image: image, items: state.items + (draft.map { [$0] } ?? []), start: start, letters: letters)
+                        MarkedPicture(image: image, items: state.items + (draft.map { [$0] } ?? []), start: start, letters: letters, mosaic: mosaic)
                         cropOverlay
                     }
                     .frame(width: fit.width, height: fit.height)
@@ -303,7 +333,7 @@ struct MarkView: View {
     private func handlePoints(_ it: MarkItem, _ geo: Geo) -> [CGPoint] {
         switch it.tool {
         case .arrow, .line: return [toScreen(it.a, geo), toScreen(it.b, geo)]
-        case .rectangle: return corners(screenFrame(it, geo))
+        case .rectangle, .hide: return corners(screenFrame(it, geo))
         case .text: let f = screenFrame(it, geo); return [CGPoint(x: f.maxX, y: f.maxY)]
         case .counter: let f = screenFrame(it, geo); return [CGPoint(x: f.midX + f.width * 0.3536, y: f.midY + f.height * 0.3536)]
         default: return []
@@ -342,7 +372,7 @@ struct MarkView: View {
             let mode: DragMode
             switch it.tool {
             case .arrow, .line: mode = n == 0 ? .endA : .endB
-            case .rectangle: mode = .corner
+            case .rectangle, .hide: mode = .corner
             default: mode = .size
             }
             return (mode, hypot(loc.x - p.x, loc.y - p.y), n)
@@ -370,6 +400,8 @@ struct MarkView: View {
                 hit = ArrowGeometry.distance(from: loc, a: toScreen(it.a, geo), b: toScreen(it.b, geo), bend: it.bend) <= tol
             case .line:
                 hit = ArrowGeometry.segmentDistance(loc, toScreen(it.a, geo), toScreen(it.b, geo)) <= tol
+            case .hide:
+                hit = screenFrame(it, geo).insetBy(dx: -tol, dy: -tol).contains(loc)
             case .rectangle:
                 let f = screenFrame(it, geo)
                 if it.filled { hit = f.insetBy(dx: -tol, dy: -tol).contains(loc) }
@@ -470,7 +502,7 @@ struct MarkView: View {
         }
         switch tool {
         case .select: break
-        case .arrow, .rectangle, .line:
+        case .arrow, .rectangle, .line, .hide:
             var it = make(tool); it.a = s; it.b = p
             draft = it
         case .pen:
@@ -502,7 +534,7 @@ struct MarkView: View {
         let size = CGSize(width: geo.fit.width * zoom, height: geo.fit.height * zoom)
         switch tool {
         case .select: break
-        case .arrow, .rectangle, .line:
+        case .arrow, .rectangle, .line, .hide:
             if travelled > 6 {
                 var it = make(tool); it.a = s; it.b = p
                 add(it)
@@ -598,7 +630,7 @@ struct MarkView: View {
                         .disabled(state.crop == nil).accessibilityIdentifier("mark.resetcrop")
                     Spacer()
                 }
-            } else if tool != .select || selectedIndex != nil {
+            } else if optionTool != .hide && (tool != .select || selectedIndex != nil) {
                 HStack(spacing: 6) {
                     ForEach(MarkPalette.colours.indices, id: \.self) { i in
                         Button { setColour(i) } label: {
@@ -639,16 +671,23 @@ struct MarkView: View {
                         .accessibilityIdentifier("mark.letters")
                 }
             }
-            HStack(spacing: 4) {
+            HStack(spacing: 2) {
                 ForEach(MarkTool.allCases) { t in
                     Button { tool = t } label: {
                         VStack(spacing: 1) {
-                            Image(systemName: t.symbol).font(.system(size: 19, weight: .medium))
-                            Text(t.title).font(.caption2)
+                            Image(systemName: t.symbol).font(.system(size: 18, weight: .medium))
+                            Text(t.title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 5)
                         .foregroundStyle(t == tool ? MarkPalette.onChrome(colours[t] ?? t.defaultColour) : MarkPalette.chrome(colours[t] ?? t.defaultColour))
                         .background(RoundedRectangle(cornerRadius: 9).fill(t == tool ? MarkPalette.chrome(colours[t] ?? t.defaultColour) : Color.clear))
+                        .overlay(alignment: .topTrailing) {
+                            if hasKeyboard {
+                                Text(t.key).font(.system(size: 9, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(t == tool ? MarkPalette.onChrome(colours[t] ?? t.defaultColour).opacity(0.75) : Color.secondary)
+                                    .padding(.top, 2).padding(.trailing, 3)
+                            }
+                        }
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("mark.tool.\(t.rawValue)")
                 }
@@ -718,6 +757,7 @@ struct MarkView: View {
         guard image == nil else { return }
         if let u = MarkImage.load(source.url, maxSide: displayMaxSide, maxPixels: nil) {
             image = u
+            mosaic = MosaicGrid(u)
             if let s = initialState { state = s }
         } else { failed = true }
     }
@@ -728,7 +768,7 @@ struct MarkView: View {
         // Always the whole picture at full resolution (in the Share sheet, up to its memory budget).
         let image = displayMaxSide == nil ? shown : (MarkImage.load(source.url, maxSide: nil, maxPixels: exportMaxPixels) ?? shown)
         let size = image.size
-        let content = MarkedPicture(image: image, items: state.items, start: start, letters: letters).frame(width: size.width, height: size.height)
+        let content = MarkedPicture(image: image, items: state.items, start: start, letters: letters, mosaic: state.items.contains { $0.tool == .hide } ? MosaicGrid(image) : nil).frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: content)
         renderer.scale = 1
         guard var out = renderer.uiImage else { return nil }
