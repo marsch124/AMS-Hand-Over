@@ -52,6 +52,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.25.1", date: "9 December 2026", sections: [
+            ("Fixed", [
+                "The History window now comes to the front. Before: pressing \u{2303} \u{2325} H (or choosing Open history) from another app could open the window behind that app, so it looked as if nothing happened. Now: the window floats above other windows (like the marking picture) and brings itself forward every time, also when it is already open or was minimised. Not tried by hand yet.",
+            ]),
+        ]),
         Release(version: "0.25", date: "9 December 2026", sections: [
             ("New", [
                 "A key that opens the history: \u{2303} \u{2325} H opens the History window from any app. Before, your captures in Pictures, Hand Over history could only be reached through the menu, Recent pictures (a small list, no search), or through AMS Launch Mate when you typed hist. Now one key does it, without Launch Mate.",

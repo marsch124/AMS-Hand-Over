@@ -276,8 +276,7 @@ enum HistoryWindowController {
         if let w = window, let m = model {
             m.query = ""; m.big = false; m.selectedName = nil; m.reload()
             if w.isMiniaturized { w.deminiaturize(nil) }
-            NSApp.activate(ignoringOtherApps: true)
-            w.makeKeyAndOrderFront(nil)
+            bringToFront(w)
             return
         }
         let m = HistoryModel()
@@ -298,8 +297,16 @@ enum HistoryWindowController {
             monitor = nil; window = nil; model = nil
             ShotTextStore.shared.onChange = nil
         }
+        w.level = .floating   // above the other apps' windows: the app has no Dock icon, so a normal window can stay behind
+        bringToFront(w)
+    }
+
+    /// A menu-bar app is not "active" when a key is pressed in another app: the window must put itself in front.
+    private static func bringToFront(_ w: NSWindow) {
+        w.level = .floating
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+        w.orderFrontRegardless()
     }
 
     private static func handle(_ e: NSEvent) -> Bool {

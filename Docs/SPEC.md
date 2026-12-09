@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.25, build 31, 9 December 2026)
+# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.25.1, build 32, 9 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -438,3 +438,6 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Test: `testHistoryRules` (QMCore).
 - Guide: What's new 0.25 (GuideData.swift); How it works, Quick Mark: new part "History" (no picture yet, `picture: ""` shows the placeholder) and the part "Keys" now says six keys and names Control-Option-H (QMGuide.swift). Signs in this app: unchanged.
 - Not seen on screen and not tried by hand yet.
+
+### Release 0.25.1 (9 Dec 2026), Mac build 32: History window comes to the front
+- Before: ⌃⌥H from another app could open the History window behind that app (the app has no Dock icon and is not the active app when the key is pressed). Now: the window level is floating and `bringToFront` calls activate, makeKeyAndOrderFront and orderFrontRegardless, both when it opens and when it is already open (a minimised window comes back). Not tried by hand.
