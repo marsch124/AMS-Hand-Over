@@ -381,6 +381,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         needsDisplay = true
     }
 
+    /// 0.25.2: a drag or text box still open — the picture is not finished changing yet.
+    var isBusy: Bool { drag != nil || draft != nil || cropDraft != nil }
     override func mouseUp(with event: NSEvent) {
         defer { drag = nil; draft = nil; cropDraft = nil; zoomDraft = nil; needsDisplay = true; window?.invalidateCursorRects(for: self) }
         let p = viewPoint(event)

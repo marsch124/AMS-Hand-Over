@@ -68,6 +68,7 @@ final class EditorController {
         state.onRedo = { [weak self] in self?.canvas.redoLast() }
         state.onCancel = { [weak self] in self?.cancel() }
         state.onDone = { [weak self] in self?.done() }
+        state.onChanged = { [weak self] in self?.scheduleRecopy() }
         state.onSend = { [weak self] in self?.sendToPhone() }
         state.onSave = { [weak self] in self?.save() }
         state.onSendPhotos = { [weak self] in self?.sendToPhone(toPhotos: true) }
@@ -166,6 +167,22 @@ final class EditorController {
         remember(png)
         lastCopied = state.changeCount
         canvas.showTick("Copied")
+    }
+
+    /// 0.25.2: with "Copy each picture at once" on, every finished change (a line, an arrow, undo…) is copied again,
+    /// so the clipboard always holds the picture as it looks now — not the bare capture.
+    private var recopyRound = 0
+    func scheduleRecopy() {
+        guard AppSettings.copyAtOnce else { return }
+        recopyRound += 1
+        let round = recopyRound
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, round == self.recopyRound else { return }
+            if self.canvas.isBusy { self.scheduleRecopy(); return }
+            guard self.lastCopied != self.state.changeCount, let png = self.pngData(), self.toClipboard(png) else { return }
+            self.lastCopied = self.state.changeCount
+            self.remember(png)
+        }
     }
 
     private func toClipboard(_ png: Data) -> Bool {

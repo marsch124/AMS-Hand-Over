@@ -87,7 +87,9 @@ final class EditorState: ObservableObject {
     private var snapshot: Snapshot { Snapshot(marks: marks, crop: crop, counter: counter) }
     /// Call before every change the user can undo.
     /// 0.24: goes up with every change, undo and redo — never repeats, so "changed since the last copy" is exact.
-    private(set) var changeCount = 0
+    private(set) var changeCount = 0 { didSet { onChanged?() } }
+    /// 0.25.2: the editor keeps the clipboard up to date after each change.
+    var onChanged: (() -> Void)?
     func checkpoint() {
         changeCount += 1
         undoStack.append(snapshot)

@@ -52,6 +52,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.25.2", date: "9 December 2026", sections: [
+            ("Fixed", [
+                "A line, arrow or any other mark you add is now on the clipboard too. Before: the picture was copied only once, when it opened, so \u{2318}V pasted it without your later marks although it said Copied. Now: with \"Copy each picture at once\" on, the picture is copied again a moment after each change you finish (a mark, a move, a crop, Undo, Redo), quietly, without the tick.",
+            ]),
+        ]),
         Release(version: "0.25.1", date: "9 December 2026", sections: [
             ("Fixed", [
                 "The History window now comes to the front. Before: pressing \u{2303} \u{2325} H (or choosing Open history) from another app could open the window behind that app, so it looked as if nothing happened. Now: the window floats above other windows (like the marking picture) and brings itself forward every time, also when it is already open or was minimised. Not tried by hand yet.",
