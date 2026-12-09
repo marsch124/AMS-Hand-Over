@@ -170,6 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             case .capture(let a): self.quickMark.run(a)
             case .open: SettingsWindowController.show(model: self.model)
             case .history(let name): self.quickMark.openShot(named: name)
+            case .openHistory: self.quickMark.showHistory()
             }
         }
     }

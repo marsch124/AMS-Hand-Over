@@ -87,7 +87,7 @@ final class RulesTests: XCTestCase {
     func testShotHistory() {
         XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history/Screenshot%202026-12-09%20at%2007.12.33.png")!),
                        .history("Screenshot 2026-12-09 at 07.12.33.png"))
-        XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://history/")!))
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history/")!), .openHistory)   // 0.25: no file name = the window
         XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://history/a/b.png")!))
         let utc = TimeZone(identifier: "UTC")!
         XCTAssertEqual(ShotHistory.fileName(for: Date(timeIntervalSince1970: 0), timeZone: utc), "Screenshot 1970-01-01 at 00.00.00.png")
@@ -164,5 +164,29 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual((q.x * q.x + q.y * q.y).squareRoot(), (100.0 * 100 + 144).squareRoot(), accuracy: 0.001)
         let flat = Geometry.snapped(from: a, to: MarkPoint(100, 2))
         XCTAssertEqual(flat.y, 0, accuracy: 0.001)
+    }
+
+    func testHistoryRules() {
+        XCTAssertEqual(KeyRule.defaults[.history], KeyCombo(keyCode: 4, modifiers: KeyCombo.control | KeyCombo.option))
+        XCTAssertEqual(CaptureAction.allCases.count, 6)
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history")!), .openHistory)
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history/")!), .openHistory)
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history/a%20b.png")!), .history("a b.png"))
+        XCTAssertEqual(HistoryRules.words("  Mail  ÄR "), ["mail", "ar"])
+        XCTAssertTrue(HistoryRules.fits(text: "Your order from Mailbox\nÄr på väg", words: ["mail", "ar pa"].flatMap { $0.split(separator: " ").map(String.init) }))
+        XCTAssertFalse(HistoryRules.fits(text: "Your order", words: ["order", "mail"]))
+        XCTAssertTrue(HistoryRules.fits(text: "anything", words: []))
+        let long = String(repeating: "word ", count: 20) + "Mailbox " + String(repeating: "tail ", count: 20)
+        let cut = HistoryRules.excerpt(text: long, words: ["mail"])
+        XCTAssertTrue(cut.hasPrefix("…") && cut.hasSuffix("…") && cut.contains("Mailbox"))
+        XCTAssertEqual(HistoryRules.excerpt(text: "Short\ntext", words: ["text"]), "Short text")
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 12))!
+        XCTAssertEqual(HistoryRules.when(cal.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 7, minute: 52))!, now: now, calendar: cal), "Today 07:52")
+        XCTAssertEqual(HistoryRules.when(cal.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 16, minute: 40))!, now: now, calendar: cal), "Yesterday 16:40")
+        XCTAssertEqual(HistoryRules.when(cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 14, minute: 5))!, now: now, calendar: cal), "6 Dec 14:05")
+        XCTAssertEqual(HistoryRules.move(0, by: -1, count: 5), 0)
+        XCTAssertEqual(HistoryRules.move(3, by: 4, count: 5), 4)
+        XCTAssertEqual(HistoryRules.move(0, by: 4, count: 0), 0)
     }
 }

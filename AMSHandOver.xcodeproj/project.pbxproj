@@ -73,6 +73,7 @@
 		FBD84E1AFC98DC0425E9D60B /* QMGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D25F28A6EC9171055A5915 /* QMGuide.swift */; };
 		FBE765ACFD9C187CDA6861D7 /* EditorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF45ECDCF7ED5504AB574AB /* EditorState.swift */; };
 		FD82A7D31CBDC79FA2A2535E /* MarkModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3684B85119221407BE45B7 /* MarkModel.swift */; };
+		FE2575F4DDCCD985A2C9421B /* HistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5839B0F64D5B72FD2C87872 /* HistoryWindow.swift */; };
 		FFE70539415B39D859DE6F61 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E274124C33582BA5FC3B055 /* Guide.swift */; };
 /* End PBXBuildFile section */
 
@@ -160,6 +161,7 @@
 		E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		EB41DD9B7EDF43B5620F3A53 /* guide-keys-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-day.png"; sourceTree = "<group>"; };
 		F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotGuess.swift; sourceTree = "<group>"; };
+		F5839B0F64D5B72FD2C87872 /* HistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryWindow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -244,6 +246,7 @@
 				9FF45ECDCF7ED5504AB574AB /* EditorState.swift */,
 				100353B879E0256039A1197B /* EditorToolbar.swift */,
 				755F092AACA469DD0B47BDAE /* Extras.swift */,
+				F5839B0F64D5B72FD2C87872 /* HistoryWindow.swift */,
 				4B57C7ABCD685D1E7FE02094 /* HotKey.swift */,
 				5B8A0C6FBA2B900CB5C5F81F /* HoverTip.swift */,
 				01788FC37CBCC3AC48CE7B96 /* Marks.swift */,
@@ -550,6 +553,7 @@
 				8F3DE6ADD92823711A781765 /* Extras.swift in Sources */,
 				FFE70539415B39D859DE6F61 /* Guide.swift in Sources */,
 				0B15B12C5A1D4BACDEAC3020 /* GuideData.swift in Sources */,
+				FE2575F4DDCCD985A2C9421B /* HistoryWindow.swift in Sources */,
 				28C53D0F422C0794C41AB544 /* HotKey.swift in Sources */,
 				5FA92B1BFFC2A629543AA195 /* HoverTip.swift in Sources */,
 				7B845A4546547A7D306B398F /* MacModel.swift in Sources */,
@@ -612,7 +616,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -633,7 +637,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.24;
+				MARKETING_VERSION = 0.25;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -737,7 +741,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -752,7 +756,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.24;
+				MARKETING_VERSION = 0.25;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -890,7 +894,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -905,7 +909,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.24;
+				MARKETING_VERSION = 0.25;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -94,6 +94,13 @@ enum QMGuideData {
             "Pictures \u{203A} Hand Over history keeps them as PNG files; AMS Launch Mate shows them when you type hist.",
             "To iPhone Photos saves it on the phone; Send to Anna opens Messages with the picture.",
         ]),
+        QMGuidePart(title: "History", symbol: "clock.arrow.circlepath", colour: QMPalette.app, picture: "", lines: [
+            "Press \u{2303} \u{2325} H in any app, or choose Open history in the menu, to open the History window.",
+            "It shows your newest 40 captures, 4 in a row, newest first, each with its time.",
+            "Type words in the search field: only pictures that have those words in them stay.",
+            "Arrow keys move the choice; Return copies the picture and closes; \u{2318}Return opens it to change its marks.",
+            "Space shows the chosen picture big (when the search is empty); Esc closes.",
+        ]),
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
             "Press ⌃ ⌥ Ö and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
@@ -107,7 +114,7 @@ enum QMGuideData {
             "Pin (\u{2318}P) keeps the finished picture floating above all windows; drag it, resize it, right-click to close.",
         ]),
         QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
-            "Settings, Keys: five keys that work in every app; ⌘, or the gear opens Settings from the marking window.",
+            "Settings, Keys: six keys that work in every app (the sixth, \u{2303} \u{2325} H, opens History); ⌘, or the gear opens Settings from the marking window.",
             "Click a box and press the new keys; ⌃, ⌥ or ⌘ must be in them.",
             "A key that another one already uses is refused with a note.",
             "An amber triangle under a key means another app uses it already, so it does nothing until you change it.",

@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.21.x)
+# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.25, build 31, 9 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -426,3 +426,15 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Not included: text capture and screen recordings do not go into Recent pictures or the history folder.
 - Hide blocks stay baked into what is stored, as in 0.23.
 - Guide: What's new 0.24; the Hand Over part "Day folders" has one line about the history folder; Signs in this app: "Copied" tick. The Quick Mark parts "Capture an area", "Mark it", "Beautify, history, sending" and the sign for Copy live in Mac/Sources/QuickMark/QMGuide.swift and still say Recent pictures keep 20 and Copy puts the picture on the clipboard.
+
+### Release 0.25 (9 Dec 2026), Mac build 31: History window and its key
+- Mac only; iPhone/iPad stay 0.22 (26). `project.yml` has one shared version: MARKETING_VERSION 0.25, CURRENT_PROJECT_VERSION 31 (as for 0.24).
+- Key: `CaptureAction.history` (QMCore), "Open history", default Control-Option-H in `KeyRule.defaults` (key code 4, modifiers 3). It is the 6th key on Settings, Keys (before 5); it can be changed there like the others, and "Back to the standard keys" resets it. It works from any app, without AMS Launch Mate. The conflict check (amber triangle) covers it too. Pressing it while the window is open brings the window to the front.
+- Menu: new line "Open history" with the same key shown.
+- Window: `HistoryWindowController` / `HistoryView` / `HistoryModel` / `ShotTextStore` in `Mac/Sources/QuickMark/HistoryWindow.swift`. Title "History". Search field "Find by the text in the picture". Grid of small pictures, 4 in a row, newest first, up to 40 (the history folder `~/Pictures/Hand Over history`), each with its time ("Today 07:52", "Yesterday 16:40"). The chosen picture has a coloured outline. Key line at the bottom: "Return Copy the picture, Cmd-Return Change its marks, Space Look at it, arrows Move, Esc Close".
+- Search: typing narrows the grid to pictures whose recognised text contains every typed word. Rule `HistoryRules.fits` (QMCore): capitals and accents ignored, a word may sit inside a longer word. `HistoryRules.excerpt` (QMCore) gives the shown text excerpt. Text is read with Apple's Vision text recognition on this Mac (English, Swedish, German); nothing leaves the Mac. Each picture is read once (the time was not measured) and stored in `shot-text.json` in Application Support, AMS Hand Over (`ShotTextStore`). While pictures are still being read and words are typed, the line "Reading the pictures... 12 of 40" shows (not with an empty search). A picture that cannot be opened counts as a picture without text and is read again when its file changes.
+- Keys in the window: arrows move the choice; Return copies the picture to the clipboard and closes the window (paste with Cmd-V); Cmd-Return opens it in the marking editor with its marks still changeable (same as the link `amshandover://history/<file>`); Space, when the search field is empty, shows the chosen picture big inside the window, Space or Esc goes back; Esc closes the window, but the first Esc clears the search when it has words.
+- Link: `amshandover://history` (no file name) opens the History window. Before 0.25 only `amshandover://history/<file name>` existed.
+- Test: `testHistoryRules` (QMCore).
+- Guide: What's new 0.25 (GuideData.swift); How it works, Quick Mark: new part "History" (no picture yet, `picture: ""` shows the placeholder) and the part "Keys" now says six keys and names Control-Option-H (QMGuide.swift). Signs in this app: unchanged.
+- Not seen on screen and not tried by hand yet.

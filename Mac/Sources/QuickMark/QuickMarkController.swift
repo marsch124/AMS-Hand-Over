@@ -64,6 +64,7 @@ final class QuickMarkController: NSObject {
         addAction(menu, .fullScreen, symbol: "rectangle.dashed")
         addAction(menu, .text, symbol: "text.viewfinder")
         addAction(menu, .repeatArea, symbol: "arrow.counterclockwise")
+        addAction(menu, .history, symbol: "clock.arrow.circlepath")
         let timer = NSMenuItem(title: "Timer capture", action: nil, keyEquivalent: "")
         timer.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
         let tsub = NSMenu()
@@ -184,6 +185,11 @@ final class QuickMarkController: NSObject {
         e.state.select(.select)
     }
 
+    /// 0.25: the History window (the key ⌃⌥H, the menu line, amshandover://history).
+    func showHistory() {
+        HistoryWindowController.show { [weak self] name in self?.openShot(named: name) }
+    }
+
     /// 0.24: a picture from Pictures › Hand Over history (a link from AMS Launch Mate): with its marks when
     /// History still has it, else as a plain picture.
     func openShot(named name: String) {
@@ -211,6 +217,7 @@ final class QuickMarkController: NSObject {
     // MARK: Capture and edit
 
     func run(_ a: CaptureAction) {
+        if a == .history { showHistory(); return }   // 0.25: no new picture is started, so a picture being marked stays
         if !readyForNewPicture() { return }
         switch a {
         case .area: capture.begin(.area)
@@ -218,6 +225,7 @@ final class QuickMarkController: NSObject {
         case .fullScreen: capture.captureFullScreen()
         case .text: capture.begin(.text)
         case .repeatArea: capture.repeatLast()
+        case .history: break
         }
     }
 

@@ -52,6 +52,24 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.25", date: "9 December 2026", sections: [
+            ("New", [
+                "A key that opens the history: \u{2303} \u{2325} H opens the History window from any app. Before, your captures in Pictures, Hand Over history could only be reached through the menu, Recent pictures (a small list, no search), or through AMS Launch Mate when you typed hist. Now one key does it, without Launch Mate.",
+                "It is the 6th key in Settings, Keys, named \u{201C}Open history\u{201D}. Before there were 5 keys. You can change it there like the others, and \u{201C}Back to the standard keys\u{201D} puts it back to \u{2303} \u{2325} H. Press \u{2303} \u{2325} H again while the window is open and it comes to the front.",
+                "The menu has a new line, Open history, with the same key shown beside it.",
+                "The History window: the title is \u{201C}History\u{201D}; at the top a search field \u{201C}Find by the text in the picture\u{201D}; below it small pictures, 4 in a row, newest first, up to 40, each with its time (for example \u{201C}Today 07:52\u{201D} or \u{201C}Yesterday 16:40\u{201D}). The chosen picture has a coloured outline. A line at the bottom lists the keys.",
+                "Search by the words in the pictures: type one or more words and the grid keeps only the pictures that contain all of them as text. Capital letters and accents do not matter, and a word also fits inside a longer word. The reading is done by Apple's text recognition on this Mac, in English, Swedish and German; nothing leaves the Mac. Each picture is read once and remembered in the file shot-text.json in Application Support, AMS Hand Over. While it still reads, and you have typed words, you see \u{201C}Reading the pictures\u{2026} 12 of 40\u{201D}.",
+                "Keys in the window: the arrow keys move the choice. Return copies the picture to the clipboard and closes the window; paste it with \u{2318}V. \u{2318}Return opens it in the marking window with its marks still changeable. Space (when the search field is empty) shows the chosen picture big inside the window; Space or Esc goes back. Esc closes the window; if the search has words, the first Esc clears them.",
+                "A new link, amshandover://history (with no file name), opens the History window. Before, only amshandover://history/ followed by a file name existed.",
+            ]),
+            ("Changed", [
+                "Not changed: Recent pictures in the menu still shows its list, the history folder still keeps the newest 40, and AMS Launch Mate still shows them when you type hist. The iPhone and iPad stay at 0.22.",
+            ]),
+            ("Guides", [
+                "How it works, Quick Mark: a new part \u{201C}History\u{201D}, and the part \u{201C}Keys\u{201D} now says six keys (before five) and names \u{2303} \u{2325} H. No picture for the new part yet.",
+                "Not tried by hand yet: the window, the search and the keys.",
+            ]),
+        ]),
         Release(version: "0.24", date: "9 December 2026", sections: [
             ("New", [
                 "Copied at once: a new switch in Settings, Quick Mark, \u{201C}Copy each picture at once\u{201D}, on from the start. The moment a capture shows (area, window, full screen, repeat last area, timer or scrolling capture) the picture is already on the clipboard, and a short tick \u{201C}Copied\u{201D} shows on it. So: capture, press Esc, paste with \u{2318}V anywhere. Before, the picture reached the clipboard only after you pressed Copy (or Return).",

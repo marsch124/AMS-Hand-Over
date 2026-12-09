@@ -27,6 +27,8 @@ public enum TextCaptureRule {
 /// The five things a key can start. Raw values are the names stored in the settings.
 public enum CaptureAction: String, CaseIterable {
     case area, window, fullScreen, text, repeatArea
+    /// 0.25: the History window (the key is the sixth; it stays last so the keys already set keep their place).
+    case history
     public var title: String {
         switch self {
         case .area: return "Capture area"
@@ -34,6 +36,7 @@ public enum CaptureAction: String, CaseIterable {
         case .fullScreen: return "Capture full screen"
         case .text: return "Text capture"
         case .repeatArea: return "Repeat last area"
+        case .history: return "Open history"
         }
     }
 }
@@ -55,6 +58,7 @@ public enum KeyRule {
         .fullScreen: KeyCombo(keyCode: 3, modifiers: 3),   // ⌃⌥F
         .text: KeyCombo(keyCode: 41, modifiers: 3),        // ⌃⌥Ö (0.19; was ⌃⌥T, which AMS Text Mate takes)
         .repeatArea: KeyCombo(keyCode: 15, modifiers: 3),  // ⌃⌥R
+        .history: KeyCombo(keyCode: 4, modifiers: 3),      // ⌃⌥H (0.25)
     ]
 
     /// The action that already uses `combo` (other than `action`), if any.
@@ -70,6 +74,8 @@ public enum HandOverLink: Equatable {
     case open
     /// 0.24: open a picture from Pictures › Hand Over history (its file name) with its marks still changeable.
     case history(String)
+    /// 0.25: amshandover://history (no file name): the History window.
+    case openHistory
 
     public static let scheme = "amshandover"
 
@@ -83,7 +89,8 @@ public enum HandOverLink: Equatable {
         case "history":
             // The whole rest of the path is the file name (it has spaces; never lowercased).
             let name = String(url.path.drop(while: { $0 == "/" }))
-            guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { return nil }
+            if name.isEmpty { return .openHistory }
+            guard !name.contains("/"), !name.hasPrefix(".") else { return nil }
             return .history(name)
         case "capture":
             switch word {
@@ -133,5 +140,59 @@ public enum ShotHistory {
             if liveSessions.contains(session) { kept[file] = session } else { remove.append(file) }
         }
         return (kept, remove.sorted())
+    }
+}
+
+/// 0.25: the History window — which pictures a search keeps, and how a picture's time reads.
+public enum HistoryRules {
+    public static let searchPlaceholder = "Find by the text in the picture"
+    public static func reading(done: Int, total: Int) -> String { "Reading the pictures… \(done) of \(total)" }
+    public static let columns = 4
+
+    /// The words typed in the search field, folded (capitals and accents do not matter).
+    public static func words(_ typed: String) -> [String] {
+        fold(typed).split(separator: " ").map(String.init)
+    }
+    private static func fold(_ s: String) -> String {
+        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+    }
+
+    /// Every word stands somewhere in the picture's text. No words = every picture.
+    public static func fits(text: String, words: [String]) -> Bool {
+        let t = fold(text)
+        return words.allSatisfy { t.contains($0) }
+    }
+
+    /// The text around the first word found, on one line (about `length` letters).
+    public static func excerpt(text: String, words: [String], length: Int = 60) -> String {
+        let flat = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let chars = Array(flat)
+        guard chars.count > length else { return flat }
+        let hit = words.lazy.compactMap { flat.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) }.first
+        let at = hit.map { flat.distance(from: flat.startIndex, to: $0.lowerBound) } ?? 0
+        let wl = hit.map { flat.distance(from: $0.lowerBound, to: $0.upperBound) } ?? 0
+        let start = max(0, min(chars.count - length, at - max(0, length - wl) / 2))
+        let end = min(chars.count, start + length)
+        return (start > 0 ? "…" : "") + String(chars[start..<end]).trimmingCharacters(in: .whitespaces) + (end < chars.count ? "…" : "")
+    }
+
+    /// "Today 07:52", "Yesterday 16:40", "6 Dec 14:05".
+    public static func when(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        var cal = calendar
+        cal.locale = Locale(identifier: "en_GB")
+        let f = DateFormatter()
+        f.calendar = cal; f.timeZone = cal.timeZone; f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "HH:mm"
+        let time = f.string(from: date)
+        if cal.isDate(date, inSameDayAs: now) { return "Today " + time }
+        if let y = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(date, inSameDayAs: y) { return "Yesterday " + time }
+        f.dateFormat = "d MMM HH:mm"
+        return f.string(from: date)
+    }
+
+    /// The choice after an arrow key: ← → one picture, ↑ ↓ one row; it stops at the ends (no wrap).
+    public static func move(_ index: Int, by step: Int, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return min(max(index + step, 0), count - 1)
     }
 }
