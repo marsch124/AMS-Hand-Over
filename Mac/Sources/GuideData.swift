@@ -13,6 +13,7 @@ enum GuideData {
             GuideLine("Screenshots are renamed \"Screenshot 2026-12-05 20.15.30.png\"; other files keep their name."),
             GuideLine("Same name twice? \" 2\", \" 3\" is added. Nothing is overwritten."),
             GuideLine("In Settings you can move day folders older than 30 days to the Bin; it is off until you switch it on."),
+            GuideLine("Quick Mark also keeps your newest 40 captures as PNG files in Pictures, Hand Over history."),
         ]),
         GuidePart(title: "Text and links", symbol: "doc.on.clipboard", colour: Palette.news, lines: [
             GuideLine("Text or a link sent from the iPhone goes straight onto the Mac clipboard."),
@@ -46,10 +47,28 @@ enum GuideData {
         GuideSign(sample: .words("Show in Finder", Palette.folder), meaning: "Button on the notice: opens the received file in Finder."),
         GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Clock in the menu, beside \u{201C}iPhone last seen\u{201D} or \u{201C}iPad last seen\u{201D}: that device was seen more than two and a half minutes ago. The green tick circle next to it means it was seen within that time. A device never seen has no line."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.waiting), meaning: "Amber triangle on a menu line or in Settings, Keys: a capture key is taken by another app and does nothing until you change it. Amber always means something needs your attention; red means something went wrong."),
+        GuideSign(sample: .words("Copied", Palette.delivered), meaning: "Short tick on a new capture: the picture is already on the clipboard; press Esc and paste it with \u{2318}V."),
         GuideSign(sample: .symbol("arrow.up.doc.on.clipboard", Palette.waiting), meaning: "Send clipboard to iPhone in the menu: sends what you copied last. Greyed when the clipboard is empty."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.24", date: "9 December 2026", sections: [
+            ("New", [
+                "Copied at once: a new switch in Settings, Quick Mark, \u{201C}Copy each picture at once\u{201D}, on from the start. The moment a capture shows (area, window, full screen, repeat last area, timer or scrolling capture) the picture is already on the clipboard, and a short tick \u{201C}Copied\u{201D} shows on it. So: capture, press Esc, paste with \u{2318}V anywhere. Before, the picture reached the clipboard only after you pressed Copy (or Return).",
+                "Every capture now goes into Recent pictures (menu bar sign, Recent pictures), also the ones you did not mark. Before, only marked pictures were kept.",
+                "A new folder, Pictures, Hand Over history, holds the newest 40 captures as ordinary PNG files, named like \u{201C}Screenshot 2026-12-09 at 07.12.33.png\u{201D}. It is kept in step with Recent pictures: when an older picture goes from there, its file goes from the folder too. AMS Launch Mate shows this folder when you type hist in its bar.",
+                "A new link, amshandover://history/ followed by the file name, opens that picture in Hand Over with its marks still changeable. AMS Launch Mate uses it for \u{2318}Return on a history line.",
+            ]),
+            ("Changed", [
+                "Esc keeps your marks: with the new switch on, if you marked or cropped the picture, Esc copies the marked picture before the window closes. Before, Esc closed the window without copying your marks. A picture you did not touch is already on the clipboard, so Esc just closes.",
+                "Recent pictures keeps the newest 40. Before, it kept the newest 20.",
+                "Switch \u{201C}Copy each picture at once\u{201D} off and everything works as in 0.23: nothing is copied until you press Copy, and Esc closes without copying.",
+                "Not changed: text capture and screen recordings do not go into Recent pictures or the history folder. The iPhone and iPad stay at 0.22.",
+            ]),
+            ("Guides", [
+                "Signs in this app: the green \u{201C}Copied\u{201D} tick now also means \u{201C}this picture is already on the clipboard\u{201D} right after a capture.",
+            ]),
+        ]),
         Release(version: "0.23.1", date: "8 December 2026", sections: [
             ("Fixed", [
                 "The colour list and the thickness list in the marking bar showed empty rows (only a tick, or one colour patch). Now each is a plain Mac list: every row shows its colour dot or line, its name (Red, Orange \u{2026} or Thin, Medium, Thick), its number key on the right, and a tick on the one in use.",

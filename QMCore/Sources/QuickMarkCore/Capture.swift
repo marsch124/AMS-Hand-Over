@@ -68,6 +68,8 @@ public enum HandOverLink: Equatable {
     case capture(CaptureAction)
     /// Show the app's window.
     case open
+    /// 0.24: open a picture from Pictures › Hand Over history (its file name) with its marks still changeable.
+    case history(String)
 
     public static let scheme = "amshandover"
 
@@ -78,6 +80,11 @@ public enum HandOverLink: Equatable {
         let word = url.path.split(separator: "/").first.map { $0.lowercased() } ?? ""
         switch host {
         case "open": return .open
+        case "history":
+            // The whole rest of the path is the file name (it has spaces; never lowercased).
+            let name = String(url.path.drop(while: { $0 == "/" }))
+            guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { return nil }
+            return .history(name)
         case "capture":
             switch word {
             case "", "area": return .capture(.area)
@@ -89,5 +96,42 @@ public enum HandOverLink: Equatable {
             }
         default: return nil
         }
+    }
+}
+
+/// 0.24: the copies of the newest captures in Pictures › Hand Over history, which AMS Launch Mate lists ("hist").
+public enum ShotHistory {
+    public static let keep = 40
+    /// The hidden file in the folder: file name → editing session (the folder in the app's own History).
+    public static let indexName = ".sessions.json"
+
+    /// "Screenshot 2026-12-09 at 07.12.33.png" — from the moment the picture was taken.
+    public static func fileName(for date: Date, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone
+        f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
+        return "Screenshot \(f.string(from: date)).png"
+    }
+
+    /// Two captures in the same second get " 2", " 3" … before ".png", unless the name already belongs to `session`.
+    public static func freeName(_ name: String, session: String, index: [String: String]) -> String {
+        var candidate = name
+        var n = 2
+        while let owner = index[candidate], owner != session {
+            candidate = String(name.dropLast(4)) + " \(n).png"
+            n += 1
+        }
+        return candidate
+    }
+
+    /// In step with the app's History: entries whose session is gone leave the index, and their files go.
+    /// Files in the folder that the index does not know are left alone (the user may have put them there).
+    public static func prune(index: [String: String], liveSessions: Set<String>) -> (index: [String: String], remove: [String]) {
+        var kept: [String: String] = [:]
+        var remove: [String] = []
+        for (file, session) in index {
+            if liveSessions.contains(session) { kept[file] = session } else { remove.append(file) }
+        }
+        return (kept, remove.sorted())
     }
 }

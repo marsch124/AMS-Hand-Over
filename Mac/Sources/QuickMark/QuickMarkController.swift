@@ -21,7 +21,10 @@ final class QuickMarkController: NSObject {
         AppSettings.register()
         installMainMenu()
         hotKeys = HotKeyCenter { [weak self] in self?.run($0) }
-        capture.onCaptured = { [weak self] image, rect in self?.edit(image, rect) }
+        capture.onCaptured = { [weak self] image, rect in
+            self?.edit(image, rect)
+            self?.editor?.copyAtOnce()   // 0.24: on the clipboard at once
+        }
         capture.onTextCaptured = { [weak self] image, rect in self?.textCapture.show(image: image, near: rect, language: AppSettings.language) }
     }
 
@@ -175,9 +178,23 @@ final class QuickMarkController: NSObject {
         let y = max(vis.minY + 60, vis.midY - h.size.height / 2 + 30)
         edit(h.image, NSRect(x: x, y: y, width: h.size.width, height: h.size.height))
         guard let e = editor else { return }
+        if let id = UUID(uuidString: item.folder.lastPathComponent) { e.session = id }
         e.state.marks = h.marks
         e.state.crop = h.crop
         e.state.select(.select)
+    }
+
+    /// 0.24: a picture from Pictures › Hand Over history (a link from AMS Launch Mate): with its marks when
+    /// History still has it, else as a plain picture.
+    func openShot(named name: String) {
+        if let item = ShotFolder.session(of: name) { openHistory(item); return }
+        let url = ShotFolder.folder.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: url.path) { openPicture(url); return }
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = "That picture is no longer in Pictures › Hand Over history"
+        a.informativeText = "Only the newest \(ShotHistory.keep) captures are kept there."
+        a.runModal()
     }
 
     @objc private func openPictureFromMenu() {
@@ -207,7 +224,7 @@ final class QuickMarkController: NSObject {
     /// A finished (or untouched) editor makes room for the next picture; one with marks not yet copied is brought to the front instead.
     private func readyForNewPicture() -> Bool {
         guard let e = editor else { return true }
-        if e.state.finished || e.state.marks.isEmpty { e.cancel(); return true }
+        if e.state.finished || e.state.marks.isEmpty { e.cancel(copy: false); return true }
         e.window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         return false

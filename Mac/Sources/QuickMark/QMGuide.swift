@@ -52,6 +52,7 @@ enum QMGuideData {
         QMGuidePart(title: "Mark it", symbol: "pencil.tip.crop.circle", colour: QMPalette.arrow, picture: "guide-mark", lines: [
             "Tools are symbols with their key beside them (V H Z A R L P T N C B); rest the pointer on one to read what it does.",
             "Each tool has its own colour dot, thickness symbol and options; keys 1 to 6 pick the colour and 7 8 9 the thickness.",
+            "Every capture is copied at once: press Esc and paste with \u{2318}V \u{2014} Esc copies your marks too.",
             "After one mark the tool stays; Esc goes back to Select.",
             "Settings, Quick Mark, The marking bar chooses which tools show; a tool you switch off still works with its key.",
         ]),
@@ -89,7 +90,8 @@ enum QMGuideData {
         ]),
         QMGuidePart(title: "Beautify, history, sending", symbol: "sparkles", colour: QMPalette.app, picture: "guide-send-more", lines: [
             "Switch on Beautify (sparkles): background, rounded corners and a soft shadow round the picture.",
-            "Recent pictures (menu): the last 20, with their marks still editable.",
+            "Recent pictures (menu): the newest 40, marked or not, with their marks still editable.",
+            "Pictures \u{203A} Hand Over history keeps them as PNG files; AMS Launch Mate shows them when you type hist.",
             "To iPhone Photos saves it on the phone; Send to Anna opens Messages with the picture.",
         ]),
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
@@ -179,7 +181,7 @@ enum QMGuideData {
                 "The last five pictures are in the menu; click one to open it again.",
             ]),
             ("New: after you are done", [
-                "Copy (Return) puts the picture on the clipboard, shows a green \u{201C}Copied\u{201D} tick and plays a soft sound (switch off in Settings). The window stays open until Esc.",
+                "Copy (Return) puts the picture on the clipboard, shows a green \u{201C}Copied\u{201D} tick and plays a soft sound (switch off in Settings). The window stays open until Esc. Since 0.24 a new capture is already on the clipboard when it shows, and Esc copies changed marks before it closes (Settings: \u{201C}Copy each picture at once\u{201D}).",
                 "Send to iPhone hands the picture to the app AMS Hand Over on this Mac; if it is not installed you get a plain message.",
                 "Save puts a PNG in Pictures, Quick Mark whenever you press it.",
                 "Drag picture: drag the finished picture out of the window into Mail, Notes or Slack.",

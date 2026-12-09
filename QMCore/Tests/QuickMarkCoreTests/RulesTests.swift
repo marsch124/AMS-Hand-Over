@@ -82,6 +82,22 @@ final class RulesTests: XCTestCase {
         XCTAssertNil(HandOverLink.parse(URL(fileURLWithPath: "/tmp/capture/area")))
         XCTAssertNil(HandOverLink.parse(URL(string: "https://capture/area")!))
     }
+
+    /// 0.24: history links, file names and keeping the folder in step.
+    func testShotHistory() {
+        XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://history/Screenshot%202026-12-09%20at%2007.12.33.png")!),
+                       .history("Screenshot 2026-12-09 at 07.12.33.png"))
+        XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://history/")!))
+        XCTAssertNil(HandOverLink.parse(URL(string: "amshandover://history/a/b.png")!))
+        let utc = TimeZone(identifier: "UTC")!
+        XCTAssertEqual(ShotHistory.fileName(for: Date(timeIntervalSince1970: 0), timeZone: utc), "Screenshot 1970-01-01 at 00.00.00.png")
+        let index = ["Shot.png": "A", "Shot 2.png": "B"]
+        XCTAssertEqual(ShotHistory.freeName("Shot.png", session: "A", index: index), "Shot.png")
+        XCTAssertEqual(ShotHistory.freeName("Shot.png", session: "C", index: index), "Shot 3.png")
+        let p = ShotHistory.prune(index: index, liveSessions: ["B"])
+        XCTAssertEqual(p.index, ["Shot 2.png": "B"])
+        XCTAssertEqual(p.remove, ["Shot.png"])
+    }
 }
 
 final class CaptureRules021Tests: XCTestCase {

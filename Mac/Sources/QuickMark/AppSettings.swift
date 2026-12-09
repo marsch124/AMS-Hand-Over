@@ -12,6 +12,8 @@ enum AppSettings {
     static let borderKey = "borderShadow"
     static let languageKey = "textLanguage"
     static let lastAreaKey = "lastArea"
+    /// 0.24: every capture is on the clipboard the moment it shows, and Esc copies the marks (on from the start).
+    static let copyAtOnceKey = "copyAtOnce"
     /// Set after launch: false when macOS put the menu bar symbol off screen (a full menu bar or a hider).
     static var iconVisible = true
     static let showAtStartKey = "showAtStart"
@@ -39,6 +41,7 @@ enum AppSettings {
         UserDefaults.standard.register(defaults: [
             saveKey: false, soundKey: true, aidSizeKey: true, aidCrosshairKey: false, aidMagnifierKey: false,
             borderKey: false, showAtStartKey: true, languageKey: TextLanguage.automatic.rawValue, barKeysKey: true,
+            copyAtOnceKey: true,
         ])
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: BarButton.allCases.map { (barButtonKey($0), true) }))
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: Tool.allCases.filter(\.hasBarSwitch).map { (barToolKey($0), true) }))
@@ -47,6 +50,7 @@ enum AppSettings {
     /// Done also saves a PNG in the Quick Mark folder (off from the start since 0.2).
     static var saveToFolder: Bool { UserDefaults.standard.bool(forKey: saveKey) }
     static var sound: Bool { UserDefaults.standard.bool(forKey: soundKey) }
+    static var copyAtOnce: Bool { UserDefaults.standard.bool(forKey: copyAtOnceKey) }
     static var aidSize: Bool { UserDefaults.standard.bool(forKey: aidSizeKey) }
     static var aidCrosshair: Bool { UserDefaults.standard.bool(forKey: aidCrosshairKey) }
     static var aidMagnifier: Bool { UserDefaults.standard.bool(forKey: aidMagnifierKey) }

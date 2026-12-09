@@ -86,7 +86,10 @@ final class EditorState: ObservableObject {
 
     private var snapshot: Snapshot { Snapshot(marks: marks, crop: crop, counter: counter) }
     /// Call before every change the user can undo.
+    /// 0.24: goes up with every change, undo and redo — never repeats, so "changed since the last copy" is exact.
+    private(set) var changeCount = 0
     func checkpoint() {
+        changeCount += 1
         undoStack.append(snapshot)
         if undoStack.count > 200 { undoStack.removeFirst() }
         redoStack.removeAll()
@@ -94,11 +97,13 @@ final class EditorState: ObservableObject {
     }
     func undo() {
         guard let s = undoStack.popLast() else { return }
+        changeCount += 1
         redoStack.append(snapshot)
         restore(s)
     }
     func redo() {
         guard let s = redoStack.popLast() else { return }
+        changeCount += 1
         undoStack.append(snapshot)
         restore(s)
     }

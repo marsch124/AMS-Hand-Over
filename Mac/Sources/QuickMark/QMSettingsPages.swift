@@ -5,6 +5,7 @@ import QuickMarkCore
 struct QMGeneralPage: View {
     @AppStorage(AppSettings.saveKey) private var save = false
     @AppStorage(AppSettings.soundKey) private var sound = true
+    @AppStorage(AppSettings.copyAtOnceKey) private var copyAtOnce = true
     @AppStorage(AppSettings.borderKey) private var border = false
     @AppStorage(AppSettings.aidSizeKey) private var aidSize = true
     @AppStorage(AppSettings.aidCrosshairKey) private var aidCross = false
@@ -20,6 +21,7 @@ struct QMGeneralPage: View {
     var body: some View {
         Form {
             Section {
+                Toggle("Copy each picture at once (Esc, then \u{2318}V pastes it, with your marks)", isOn: $copyAtOnce).accessibilityIdentifier("set-copy-at-once")
                 Toggle("Soft sound and a tick when copied", isOn: $sound).accessibilityIdentifier("set-sound")
                 Toggle("Also save a PNG in Pictures, Quick Mark", isOn: $save).accessibilityIdentifier("set-save")
                 Toggle("Thin edge and soft shadow round the finished picture", isOn: $border).accessibilityIdentifier("set-border")

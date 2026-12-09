@@ -71,7 +71,7 @@ enum History {
     }
     struct Item { let folder: URL; let date: Date; var thumb: URL { folder.appendingPathComponent("finished.png") } }
 
-    static let keep = 20
+    static let keep = ShotHistory.keep   // 0.24: 40 (was 20), and every capture, not only marked ones
     static var root: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AMS Hand Over/History", isDirectory: true)
     }
@@ -86,7 +86,7 @@ enum History {
     }
 
     /// One folder per editing session; saving again replaces it. Only the newest 20 stay.
-    static func store(session: UUID, base: CGImage, pointSize: CGSize, marks: [Mark], crop: CGRect?, finished: Data?) {
+    static func store(session: UUID, started: Date, base: CGImage, pointSize: CGSize, marks: [Mark], crop: CGRect?, finished: Data?) {
         let d = root.appendingPathComponent(session.uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         let basePath = d.appendingPathComponent("base.png")
@@ -102,6 +102,8 @@ enum History {
                       marks: marks.map(MarkRecord.init), date: Date())
         if let data = try? JSONEncoder().encode(s) { try? data.write(to: d.appendingPathComponent("marks.json")) }
         for old in list().dropFirst(keep) { try? FileManager.default.removeItem(at: old.folder) }
+        ShotFolder.put(session: session.uuidString, started: started, png: finished ?? (marks.isEmpty ? (try? Data(contentsOf: basePath)) : nil))   // never the unmarked original under marks
+        ShotFolder.sync(live: Set(list().map { $0.folder.lastPathComponent }))
     }
 
     static func load(_ item: Item) -> (image: CGImage, size: CGSize, marks: [Mark], crop: CGRect?)? {
@@ -111,6 +113,55 @@ enum History {
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         let crop = s.crop.flatMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
         return (img, CGSize(width: s.width, height: s.height), s.marks.compactMap(\.mark), crop)
+    }
+}
+
+// MARK: Pictures › Hand Over history (0.24)
+
+/// Plain PNG copies of the newest captures, where AMS Launch Mate finds them ("hist" in its bar).
+/// A hidden index ties each file to its editing session, so a history link reopens it with its marks.
+enum ShotFolder {
+    static var folder: URL {
+        // Real home (not the sandbox container), so the Pictures permission applies.
+        URL(fileURLWithPath: String(cString: getpwuid(getuid()).pointee.pw_dir)).appendingPathComponent("Pictures/Hand Over history", isDirectory: true)
+    }
+    private static var indexURL: URL { folder.appendingPathComponent(ShotHistory.indexName) }
+
+    static func index() -> [String: String] {
+        guard let d = try? Data(contentsOf: indexURL) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: d)) ?? [:]
+    }
+    private static func write(_ index: [String: String]) {
+        if let d = try? JSONEncoder().encode(index) { try? d.write(to: indexURL, options: .atomic) }
+    }
+
+    /// The finished picture of one session; saving again replaces the same file.
+    static func put(session: String, started: Date, png: Data?) {
+        guard let png else { return }
+        do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        catch { NSLog("Hand Over: no history folder in Pictures: \(error)"); return }
+        var idx = index()
+        let name = idx.first { $0.value == session }?.key
+            ?? ShotHistory.freeName(ShotHistory.fileName(for: started), session: session, index: idx)
+        do { try png.write(to: folder.appendingPathComponent(name), options: .atomic) }
+        catch { NSLog("Hand Over: could not keep the picture in Pictures › Hand Over history: \(error)"); return }
+        idx[name] = session
+        write(idx)
+    }
+
+    /// Files whose session left the app's History go too.
+    static func sync(live: Set<String>) {
+        let p = ShotHistory.prune(index: index(), liveSessions: live)
+        for f in p.remove { try? FileManager.default.removeItem(at: folder.appendingPathComponent(f)) }
+        if !p.remove.isEmpty { write(p.index) }
+    }
+
+    /// The editing session of a file in the folder, if it is still in History.
+    static func session(of file: String) -> History.Item? {
+        guard let s = index()[file] else { return nil }
+        let d = History.root.appendingPathComponent(s, isDirectory: true)
+        guard FileManager.default.fileExists(atPath: d.appendingPathComponent("marks.json").path) else { return nil }
+        return History.Item(folder: d, date: Date())
     }
 }
 

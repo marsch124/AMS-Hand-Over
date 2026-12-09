@@ -169,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             switch link {
             case .capture(let a): self.quickMark.run(a)
             case .open: SettingsWindowController.show(model: self.model)
+            case .history(let name): self.quickMark.openShot(named: name)
             }
         }
     }

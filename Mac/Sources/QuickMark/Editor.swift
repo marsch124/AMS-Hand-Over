@@ -21,7 +21,12 @@ final class EditorController {
     let canvas: EditorCanvas
     let window: EditorWindow
     let toolbar: ToolbarPanel
-    let session = UUID()
+    /// A picture reopened from History keeps its session, so it replaces its own entry instead of adding one (0.24).
+    var session = UUID()
+    /// 0.24: when the picture was taken; names its copy in Pictures › Hand Over history.
+    let started = Date()
+    /// 0.24: the change count when the picture was last copied; Esc copies again only when something changed since.
+    private var lastCopied = 0
     var onClose: () -> Void = {}
     /// Demo and tests save somewhere else than the real folder.
     var saveFolderOverride: URL?
@@ -139,22 +144,45 @@ final class EditorController {
     /// Keeps this picture in History, so it reopens later with its marks still editable.
     func remember(_ finished: Data?) {
         guard !state.marks.isEmpty || state.crop != nil || finished != nil else { return }
-        History.store(session: session, base: image, pointSize: screenRect.size, marks: state.marks, crop: state.crop, finished: finished ?? pngData())
+        History.store(session: session, started: started, base: image, pointSize: screenRect.size, marks: state.marks, crop: state.crop, finished: finished ?? pngData())
     }
     func pngData() -> Data? { flatImage().flatMap(MarkDrawing.pngData) }
 
-    func cancel() { close() }
+    /// Esc. 0.24: with "Copy each picture at once" on, changed marks (or a crop) are copied first, so ⌘V pastes the marked picture.
+    /// `copy: false` when a new picture pushes this one away (opening a picture must not change the clipboard).
+    func cancel(copy: Bool = true) {
+        canvas.commitText()
+        if copy, AppSettings.copyAtOnce, lastCopied != state.changeCount, let png = pngData() {
+            _ = toClipboard(png)
+            remember(png)
+        }
+        close()
+    }
+
+    /// 0.24: a new capture is on the clipboard the moment it shows (Settings: "Copy each picture at once").
+    func copyAtOnce() {
+        guard AppSettings.copyAtOnce, let png = pngData() else { return }
+        guard toClipboard(png) else { return }
+        remember(png)
+        lastCopied = state.changeCount
+        canvas.showTick("Copied")
+    }
+
+    private func toClipboard(_ png: Data) -> Bool {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        let item = NSPasteboardItem()
+        item.setData(png, forType: .png)
+        return pb.writeObjects([item])
+    }
 
     /// Copy: the flattened picture goes on the clipboard (always); (setting) also into ~/Pictures/Quick Mark/.
     /// The window stays open until Esc.
     @discardableResult
     func done() -> Bool {
         guard let png = pngData() else { return false }
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        let item = NSPasteboardItem()
-        item.setData(png, forType: .png)
-        let ok = pb.writeObjects([item])
+        let ok = toClipboard(png)
+        lastCopied = state.changeCount
         var saved: URL?
         if AppSettings.saveToFolder || saveFolderOverride != nil { saved = write(png) }
         remember(png)
