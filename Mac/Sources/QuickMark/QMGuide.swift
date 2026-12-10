@@ -132,6 +132,7 @@ enum QMGuideData {
         QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
+        QMGuideSign(sample: .symbol("cursorarrow.click", QMPalette.arrow), meaning: "\u{201C}Selected\u{201D} next to the tool name: the settings in the framed box change the mark you clicked."),
         QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
         QMGuideSign(sample: .symbol("lineweight", Color.secondary), meaning: "The line symbol in the bar: the thickness of the next mark (or the selected mark); press it to change."),
         QMGuideSign(sample: .symbol("doc.on.doc", QMPalette.app), meaning: "Symbol with two sheets: Copy. It turns green with a tick for two seconds, and the green \u{201C}Copied\u{201D} pill shows: the picture is on the clipboard."),

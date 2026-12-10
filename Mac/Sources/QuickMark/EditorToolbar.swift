@@ -212,6 +212,14 @@ struct ToolbarView: View {
         HStack(spacing: 7) {
             Text(t.title).font(.callout.weight(.semibold)).foregroundStyle(t.paletteColour).fixedSize()
                 .accessibilityIdentifier("tool-name")
+            if state.selection != nil {
+                Text("Selected").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 1)
+                    .background(Capsule().fill(t.paletteColour))
+                    .fixedSize()
+                    .accessibilityIdentifier("tool-selected")
+                    .hoverTip("Selected", "These settings now change the mark you clicked. Click an empty spot to set them for the next mark again.", id: "tool-selected")
+            }
             if t.hasColour { colourMenu }
             if t.hasThickness || t == .counter { thicknessMenu }
             switch t {
