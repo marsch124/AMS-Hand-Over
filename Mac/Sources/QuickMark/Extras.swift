@@ -18,11 +18,12 @@ struct MarkRecord: Codable {
     var width: Double
     var angle: Double
     var corner: Double?           // 0.26: rounded-box radius
+    var fill: Double?             // 0.27: fill strength 0…1
 
     init(_ m: Mark) {
         let c = m.colour.usingColorSpace(.sRGB) ?? m.colour
         rgba = [Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent), Double(c.alphaComponent)]
-        width = Double(m.width); angle = Double(m.angle); corner = Double(m.corner)
+        width = Double(m.width); angle = Double(m.angle); corner = Double(m.corner); fill = Double(m.fill)
         func pts(_ p: [CGPoint]) -> [Double] { p.flatMap { [Double($0.x), Double($0.y)] } }
         switch m.kind {
         case .arrow(let a, let b, let k): kind = "arrow"; points = pts([a, b]); number = Double(k)
@@ -54,6 +55,7 @@ struct MarkRecord: Codable {
         let colour = NSColor(srgbRed: rgba[safe: 0] ?? 1, green: rgba[safe: 1] ?? 0, blue: rgba[safe: 2] ?? 0, alpha: rgba[safe: 3] ?? 1)
         var m = Mark(kind: k, colour: colour, width: CGFloat(width), angle: CGFloat(angle))
         if let c = corner { m.corner = CGFloat(c) }
+        if let f = fill { m.fill = CGFloat(f) }
         return m
     }
 }

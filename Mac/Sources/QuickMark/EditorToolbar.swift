@@ -217,6 +217,11 @@ struct ToolbarView: View {
             switch t {
             case .rectangle:
                 Toggle("See-through fill", isOn: state.filledB).accessibilityIdentifier("opt-fill")
+                if state.filledB.wrappedValue {
+                    Slider(value: state.fillB, in: 0...100).frame(width: 90).accessibilityIdentifier("opt-fill-strength")
+                        .hoverTip("Fill strength", "Drag right for a stronger fill: 0 % is clear, 100 % is solid colour. Works on the selected box too.", id: "opt-fill-strength")
+                    Text("\(Int(state.fillB.wrappedValue)) %").monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .leading)
+                }
                 Toggle("Rounded corners", isOn: state.roundedB).accessibilityIdentifier("opt-rounded")
                 if state.roundedB.wrappedValue {
                     Text("Corner").fixedSize()

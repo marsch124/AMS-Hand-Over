@@ -52,6 +52,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.27", date: "10 December 2026", sections: [
+            ("New", [
+                "See-through fill has a strength you choose. Tick See-through fill and a slider appears (0 % clear to 100 % solid, the number next to it). It sets the next box and changes the selected box too. Before: always 25 %.",
+            ]),
+            ("Changed", [
+                "Rounded corners are now on from the start for new boxes. Before: off every time. Your ticks for Rounded corners and See-through fill, and the fill strength, are now remembered between pictures.",
+            ]),
+        ]),
         Release(version: "0.26", date: "10 December 2026", sections: [
             ("New", [
                 "Rounded corners on a rectangle now have a size you choose. Tick Rounded corners in the bar and a Corner slider appears (2 to 80 points, the number next to it). It sets the next box, and changes the selected box too. Before: one fixed small rounding.",

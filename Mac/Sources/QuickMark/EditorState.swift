@@ -28,8 +28,11 @@ final class EditorState: ObservableObject {
     @Published var tool: Tool = .arrow
     @Published var colours: [Tool: MarkColour] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, AppSettings.colour(for: $0)) })
     @Published var thickness: Thickness = .medium
-    @Published var rectFilled = false
-    @Published var rectRounded = false
+    /// 0.27: fill tick and rounded tick are remembered between pictures; rounded starts on.
+    @Published var rectFilled = UserDefaults.standard.bool(forKey: "rectFilled") { didSet { UserDefaults.standard.set(rectFilled, forKey: "rectFilled") } }
+    @Published var rectRounded = UserDefaults.standard.object(forKey: "rectRounded") as? Bool ?? true { didSet { UserDefaults.standard.set(rectRounded, forKey: "rectRounded") } }
+    /// 0.27: how strong the see-through fill is, 0–100 %; remembered.
+    @Published var rectFillPercent: Double = UserDefaults.standard.object(forKey: "rectFillPercent") as? Double ?? 25 { didSet { UserDefaults.standard.set(rectFillPercent, forKey: "rectFillPercent") } }
     /// 0.26: radius for the next rounded box; remembered between pictures.
     @Published var rectCorner: Double = { let v = UserDefaults.standard.double(forKey: "rectCorner"); return v > 0 ? v : 12 }() {
         didSet { UserDefaults.standard.set(rectCorner, forKey: "rectCorner") }
@@ -203,6 +206,15 @@ final class EditorState: ObservableObject {
             if let l = self.lastCornerEdit, l.id == id, Date().timeIntervalSince(l.at) < 0.8 { self.touchWithoutUndo() } else { self.checkpoint() }
             self.lastCornerEdit = (id, Date())
             self.marks[i].corner = CGFloat(v) })
+    }
+    /// 0.27: fill strength in %. One slider drag = one undo step.
+    var fillB: Binding<Double> {
+        b({ if let m = self.selectedMark, case .rect = m.kind { return Double(m.fill * 100) }; return self.rectFillPercent }, { v in
+            self.rectFillPercent = v
+            guard let id = self.selection, let i = self.marks.firstIndex(where: { $0.id == id }), case .rect = self.marks[i].kind else { return }
+            if let l = self.lastCornerEdit, l.id == id, Date().timeIntervalSince(l.at) < 0.8 { self.touchWithoutUndo() } else { self.checkpoint() }
+            self.lastCornerEdit = (id, Date())
+            self.marks[i].fill = CGFloat(v / 100) })
     }
     var dashedB: Binding<Bool> {
         b({ if let m = self.selectedMark, case .line(_, _, let d, _) = m.kind { return d }; return self.lineDashed }, { v in

@@ -114,6 +114,8 @@ struct Mark: Identifiable {
     var angle: CGFloat = 0
     /// 0.26: corner radius in points for a rounded rectangle (his own size, 2…80).
     var corner: CGFloat = 12
+    /// 0.27: strength of the see-through fill, 0…1 (was always 0.25).
+    var fill: CGFloat = 0.25
 
     // MARK: Shape facts
 
@@ -292,7 +294,7 @@ enum MarkDrawing {
                 let radius: CGFloat = rounded ? min(mark.corner, min(r.width, r.height) / 2) : 0
                 let p = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
                 p.lineJoinStyle = .round
-                if filled { mark.colour.withAlphaComponent(0.25).setFill(); p.fill() }
+                if filled { mark.colour.withAlphaComponent(mark.fill).setFill(); p.fill() }
                 p.lineWidth = w
                 p.stroke()
             case .arrow(let a, let b, let k):

@@ -168,7 +168,7 @@ enum QMGuideData {
         ]),
         QMRelease(version: "0.2", date: "5 December 2026", sections: [
             ("New: tools", [
-                "Rectangle (R): outline by default; options See-through fill and Rounded corners; with rounded corners on, the Corner slider sets how round (2–80 points). It replaces the old Box (B).",
+                "Rectangle (R): outline by default; options See-through fill (its slider sets how strong, 0–100 %) and Rounded corners (on from the start); with rounded corners on, the Corner slider sets how round (2–80 points). It replaces the old Box (B).",
                 "Line (L): a straight line; options Dashed and end caps Plain, Dot or Bar.",
                 "Pen (P): freehand, smoothed so a shaky hand gives a clean curve.",
                 "Counter (N): numbered circles 1, 2, 3 in order, or letters A, B, C; you can change the start number. ⌘Z takes a circle away and the next number steps back.",

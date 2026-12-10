@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.26, build 34, 10 December 2026)
+# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.27, build 35, 10 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -448,3 +448,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 ### Release 0.26 (10 Dec 2026), Mac build 34: corner slider + clipboard catches up
 - Corner slider for rounded rectangles (see Toolbar, Rectangle).
 - Clipboard: `scheduleRecopy` waits 0.15 s (was 0.35) and calls `flushCopy(showTick: true)` (tick "Copied"). `flushCopy` also runs on `NSApplication.didResignActiveNotification` and the picture window's `didResignKey`, so leaving the picture always copies the latest state first. Clipboard item = PNG + TIFF (was PNG only).
+
+### Release 0.27 (10 Dec 2026), Mac build 35: fill strength + rounded on by default
+- Fill strength slider 0–100 % (shown while See-through fill is on, % beside it). Per mark `Mark.fill` 0…1 (json `fill`, old marks 0.25); default UserDefaults `rectFillPercent` (25). Slider drags join one undo step like Corner.
+- `rectRounded` default true; `rectRounded`, `rectFilled`, `rectFillPercent` stored in UserDefaults and remembered between pictures.

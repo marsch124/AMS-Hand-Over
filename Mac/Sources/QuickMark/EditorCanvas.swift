@@ -332,6 +332,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
             var m = Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
             m.corner = CGFloat(state.rectCorner)
+            m.fill = CGFloat(state.rectFillPercent / 100)
             return m
         default:
             var pts: [CGPoint] = []
