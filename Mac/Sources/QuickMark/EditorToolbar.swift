@@ -365,8 +365,12 @@ struct ToolbarView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
                     ForEach(shownTools) { toolButton($0) }
-                    Divider().frame(height: 16).padding(.horizontal, 7)
                     options
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(state.barTool.paletteColour.opacity(0.09)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(state.barTool.paletteColour.opacity(0.45), lineWidth: 1))
+                        .padding(.leading, 6)
+                        .accessibilityIdentifier("tool-settings")
                     Spacer(minLength: 0)
                 }
                 Divider()

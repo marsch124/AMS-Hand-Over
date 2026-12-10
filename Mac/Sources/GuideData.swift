@@ -52,6 +52,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.27.1", date: "10 December 2026", sections: [
+            ("Changed", [
+                "The settings of the chosen tool (its name, colour, thickness and options such as Counter's 1 2 3 / A B C and Next) now sit in their own rounded frame, tinted in that tool's colour. Before: only a thin grey line separated them from the tool buttons.",
+            ]),
+        ]),
         Release(version: "0.27", date: "10 December 2026", sections: [
             ("New", [
                 "See-through fill has a strength you choose. Tick See-through fill and a slider appears (0 % clear to 100 % solid, the number next to it). It sets the next box and changes the selected box too. Before: always 25 %.",
