@@ -113,6 +113,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.28", date: "10 December 2026", sections: [
+            ("Fixed", [
+                "Marking remembers your options. Rounded and Fill for the box, Dashed and the ends for the line, Box, Bold and size for text stay as you last set them, also after closing the app. Before: every new picture started with square corners and the other options off again.",
+                "The Share sheet remembers its own choice the first time you set it there.",
+            ]),
+        ]),
         Release(version: "0.22", date: "8 December 2026", sections: [
             ("New", [
                 "Share sheet, \u{201C}Putting it into iCloud\u{2026}\u{201D}: after Send the screen now says so and waits until iCloud really has the file, at most 20 seconds. Then the green tick \u{201C}Handed over to Mac\u{201D} appears with the line \u{201C}It is in iCloud now; the Mac takes it within seconds when it is awake.\u{201D} Before, the tick came at once, before the file had left the iPhone.",

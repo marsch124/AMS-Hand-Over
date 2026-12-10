@@ -46,13 +46,13 @@ struct MarkView: View {
     @State private var tool: MarkTool = .arrow
     @State var colours: [MarkTool: Int] = Dictionary(uniqueKeysWithValues: MarkTool.allCases.map { ($0, $0.defaultColour) })
     @State var thickness = 1
-    @State var optFilled = false
-    @State var optRounded = false
-    @State var optDashed = false
-    @State var optCap = 0
-    @State var optBox = false
-    @State var optBold = true
-    @State var optTextSize = 1
+    @AppStorage("mark.filled") var optFilled = false
+    @AppStorage("mark.rounded") var optRounded = false
+    @AppStorage("mark.dashed") var optDashed = false
+    @AppStorage("mark.cap") var optCap = 0
+    @AppStorage("mark.textBox") var optBox = false
+    @AppStorage("mark.bold") var optBold = true
+    @AppStorage("mark.textSize") var optTextSize = 1
     @State private var start = 1
     @State private var letters = false
     @State private var draft: MarkItem?

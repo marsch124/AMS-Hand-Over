@@ -463,3 +463,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Click without moving = show in Finder (as before 0.28).
 - Copy = the file URL on the clipboard (paste with ⌘V in Finder or an app); the button turns green "Copied", the menu closes after 0.6 s.
 - Text items (copied text/links) stay plain rows: click copies again.
+
+## iPhone/iPad: marking options remembered (0.28)
+- Mark screen options are kept in UserDefaults (@AppStorage): mark.filled, mark.rounded, mark.dashed, mark.cap, mark.textBox, mark.bold, mark.textSize. Defaults as before (all off, Bold on, size M).
+- The app and the Share sheet keep their own copy (no shared App Group).
