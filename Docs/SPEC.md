@@ -467,3 +467,8 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 ## iPhone/iPad: marking options remembered (0.28)
 - Mark screen options are kept in UserDefaults (@AppStorage): mark.filled, mark.rounded, mark.dashed, mark.cap, mark.textBox, mark.bold, mark.textSize. Defaults as before (all off, Bold on, size M).
 - The app and the Share sheet keep their own copy (no shared App Group).
+
+## Clipboard guard (Mac 0.28.1)
+- Cause found 10 Dec 2026: AMS Text Mate's MouseWatcher sees every drag (> 5 pt) and, 0.09 s after mouse-up, calls SelectionReader.readByCopy: snapshot clipboard → press ⌘C in the front app → restore snapshot. In the editor ⌘C = Copy (done()), so the marked picture was copied and set lastCopied, then Text Mate restored the bare picture; recopy/leave-flush saw nothing changed.
+- Fix: Editor.toClipboard → guardClipboard: 0.5 s after each copy, if the editor is open, the pasteboard changeCount moved, its PNG differs from ours and it holds a picture (PNG or TIFF), ours is written back once (no further guard). Text on the clipboard is never replaced.
+- Test (DEBUG): `-qmOpenPicture <png> -qmDragRect` draws a box with simulated mouse events, imitates Text Mate's copy-and-restore, and writes the clipboard to /tmp/qmtest-clip.png after 1.5 s.

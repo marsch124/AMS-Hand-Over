@@ -53,6 +53,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.28.1", date: "10 December 2026", sections: [
+            ("Fixed", [
+                "A box, arrow or line you draw is now really on the clipboard when you paste. Before: the paste often showed the picture without your new mark, although Hand Over said Copied.",
+                "The cause was another app: AMS Text Mate reads marked text after every mouse drag by pressing \u{2318}C and then puts the old clipboard back, so the picture without your mark came back. Hand Over now checks the clipboard half a second after each copy and puts your marked picture back if another picture took its place. Text you copy yourself is left alone.",
+            ]),
+        ]),
         Release(version: "0.28", date: "10 December 2026", sections: [
             ("New", [
                 "Drag a received file straight out of the menu: under Last received, press on a file and drag it into a folder, the desktop or another app (Mail, Messages, a note). The file is copied there. Before: you had to open the folder first and copy it from there.",

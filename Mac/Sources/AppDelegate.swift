@@ -57,6 +57,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     if CommandLine.arguments.contains("-qmSelectFirst") { st.select(.select); st.selection = st.marks[1].id }
                 }
             }
+            // -qmDragRect: a box drawn by simulated mouse events (the real drag path), then the clipboard is written to /tmp.
+            if CommandLine.arguments.contains("-qmDragRect") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                    guard let ed = self.quickMark.editor else { return }
+                    ed.state.select(.rectangle)
+                    let c = ed.canvas, w = ed.window
+                    func ev(_ t: NSEvent.EventType, _ p: NSPoint) -> NSEvent { NSEvent.mouseEvent(with: t, location: c.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)! }
+                    c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 60, y: 60)))
+                    c.mouseDragged(with: ev(.leftMouseDragged, NSPoint(x: 150, y: 100)))
+                    c.mouseDragged(with: ev(.leftMouseDragged, NSPoint(x: 260, y: 140)))
+                    c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 260, y: 140)))
+                    NSLog("QMTEST marks=%d change=%d", ed.state.marks.count, ed.state.changeCount)
+                    // As AMS Text Mate does after a drag: remember the clipboard, press ⌘C (= Copy), put the old one back.
+                    let pb = NSPasteboard.general, old = pb.data(forType: .png)
+                    ed.done()
+                    if let old { pb.clearContents(); pb.setData(old, forType: .png) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        let d = NSPasteboard.general.data(forType: .png)
+                        try? d?.write(to: URL(fileURLWithPath: "/tmp/qmtest-clip.png"))
+                        NSLog("QMTEST clip=%d", d?.count ?? -1)
+                    }
+                }
+            }
             // -qmDemoHide: one Hide mark (mosaic) over the account number of the invented invoice picture, for the guide picture.
             if CommandLine.arguments.contains("-qmDemoHide") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

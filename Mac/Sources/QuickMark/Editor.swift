@@ -198,14 +198,31 @@ final class EditorController {
         if showTick { canvas.showTick("Copied") }
     }
 
-    private func toClipboard(_ png: Data) -> Bool {
+    private func toClipboard(_ png: Data, guarding: Bool = true) -> Bool {
         let pb = NSPasteboard.general
         pb.clearContents()
         let item = NSPasteboardItem()
         item.setData(png, forType: .png)
         // 0.26: also TIFF, the kind many Mac apps read first when pasting.
         if let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
-        return pb.writeObjects([item])
+        let ok = pb.writeObjects([item])
+        if ok, guarding { guardClipboard(png, change: pb.changeCount) }
+        return ok
+    }
+
+    /// 0.28.1: another app can put an OLD clipboard back right after we copy. AMS Text Mate does this after
+    /// every mouse drag: it presses ⌘C to read marked text, then restores what was there before — so drawing
+    /// a box made Hand Over copy it, and Text Mate at once swapped the bare picture back in.
+    /// Half a second after each copy: if the clipboard changed to a different picture, ours goes back once.
+    /// Text he copied himself is left alone.
+    private func guardClipboard(_ png: Data, change: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.window.isVisible else { return }
+            let pb = NSPasteboard.general
+            guard pb.changeCount != change, pb.data(forType: .png) != png,
+                  pb.types?.contains(.png) == true || pb.types?.contains(.tiff) == true else { return }
+            _ = self.toClipboard(png, guarding: false)
+        }
     }
 
     /// Copy: the flattened picture goes on the clipboard (always); (setting) also into ~/Pictures/Quick Mark/.
