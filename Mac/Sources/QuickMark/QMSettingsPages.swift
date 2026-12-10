@@ -17,16 +17,30 @@ struct QMGeneralPage: View {
     @AppStorage(QuickSend.addressKey) private var qsAddress = ""
     @AppStorage(AppSettings.barKeysKey) private var barKeys = true
     @State private var barMoved = AppSettings.barPlace != nil
+    @State private var saveFolder = AppSettings.chosenFolder?.path ?? AppSettings.defaultFolder.path
 
     var body: some View {
         Form {
             Section {
                 Toggle("Copy each picture at once (Esc, then \u{2318}V pastes it, with your marks)", isOn: $copyAtOnce).accessibilityIdentifier("set-copy-at-once")
                 Toggle("Soft sound and a tick when copied", isOn: $sound).accessibilityIdentifier("set-sound")
-                Toggle("Also save a PNG in Pictures, Quick Mark", isOn: $save).accessibilityIdentifier("set-save")
+                Toggle("Also save a PNG in the Save folder (below)", isOn: $save).accessibilityIdentifier("set-save")
                 Toggle("Thin edge and soft shadow round the finished picture", isOn: $border).accessibilityIdentifier("set-border")
                 Text("The picture always goes on the clipboard when you press Copy. The window stays open until Esc.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("When you copy").foregroundStyle(QMPalette.app) }
+            Section {
+                HStack(spacing: 8) {
+                    Text(saveFolder).lineLimit(1).truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("set-save-folder")
+                    Button("Choose\u{2026}") { chooseSaveFolder() }.buttonStyle(.borderedProminent).tint(QMPalette.app)
+                        .accessibilityIdentifier("set-save-folder-choose")
+                    Button("Default") {
+                        UserDefaults.standard.removeObject(forKey: AppSettings.saveFolderBookmarkKey)
+                        saveFolder = AppSettings.defaultFolder.path
+                    }.accessibilityIdentifier("set-save-folder-default")
+                }
+                Text("\u{2318}S in the marking bar saves the picture as a PNG here.").font(.caption).foregroundStyle(.secondary)
+            } header: { Label("Save (\u{2318}S) puts pictures in", systemImage: "folder").foregroundStyle(QMPalette.app) }
             Section {
                 Toggle("Show the grey keys beside the symbols", isOn: $barKeys).accessibilityIdentifier("set-bar-keys")
                 ForEach(BarButton.allCases) { b in BarButtonToggle(button: b) }
@@ -80,6 +94,16 @@ struct QMGeneralPage: View {
             } header: { Text("Screen Recording permission").foregroundStyle(QMPalette.box) }
         }
         .formStyle(.grouped)
+    }
+
+    private func chooseSaveFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
+        panel.prompt = "Choose"; panel.message = "Choose the folder where \u{2318}S saves pictures."
+        guard panel.runModal() == .OK, let url = panel.url,
+              let b = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) else { return }
+        UserDefaults.standard.set(b, forKey: AppSettings.saveFolderBookmarkKey)
+        saveFolder = url.path
     }
 }
 

@@ -191,7 +191,7 @@ enum QMGuideData {
             ("New: after you are done", [
                 "Copy (Return) puts the picture on the clipboard, shows a green \u{201C}Copied\u{201D} tick and plays a soft sound (switch off in Settings). The window stays open until Esc. Since 0.24 a new capture is already on the clipboard when it shows, and Esc copies changed marks before it closes (Settings: \u{201C}Copy each picture at once\u{201D}).",
                 "Send to iPhone hands the picture to the app AMS Hand Over on this Mac; if it is not installed you get a plain message.",
-                "Save puts a PNG in Pictures, Quick Mark whenever you press it.",
+                "Save (\u{2318}S) puts a PNG in your Save folder: Pictures, Quick Mark, or the folder you choose in Settings, Quick Mark page.",
                 "Drag picture: drag the finished picture out of the window into Mail, Notes or Slack.",
                 "Setting: a thin edge and a soft shadow round the finished picture (off from the start).",
             ]),

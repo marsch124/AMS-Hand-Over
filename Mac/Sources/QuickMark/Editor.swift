@@ -242,11 +242,11 @@ final class EditorController {
         } catch { NSLog("Quick Mark: could not save the picture: \(error)"); return nil }
     }
 
-    /// The Save button: a PNG in Pictures, Quick Mark.
+    /// The Save button: a PNG in the chosen folder (Pictures, Quick Mark unless changed in Settings).
     func save() {
         guard let png = pngData() else { return }
         remember(png)
-        if let url = write(png) { result = (result?.copied ?? false, url); canvas.showTick("Saved in Pictures, Quick Mark") } else { canvas.showTick("Could not save") }
+        if let url = write(png) { result = (result?.copied ?? false, url); canvas.showTick("Saved in \(AppSettings.folderName)") } else { canvas.showTick("Could not save") }
     }
 
     /// Hands the picture to the iPhone (Hand Over, in this same app, carries it).

@@ -52,6 +52,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.27.4", date: "10 December 2026", sections: [
+            ("New", [
+                "You choose where \u{2318}S saves. Settings, Quick Mark page, \u{201C}Save (\u{2318}S) puts pictures in\u{201D}: Choose\u{2026} picks any folder, Default goes back to Pictures, Quick Mark. The note on the picture names the folder, for example \u{201C}Saved in Screenshots\u{201D}. Before: always Pictures, Quick Mark.",
+            ]),
+        ]),
         Release(version: "0.27.3", date: "10 December 2026", sections: [
             ("Changed", [
                 "The tool settings box is calmer (fill 4 %, edge 22 %; were 9 % and 45 %) and always fills the rest of the top row, so it no longer grows and shrinks with each tool. Its contents sit at the right end.",

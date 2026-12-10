@@ -454,3 +454,5 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - `rectRounded` default true; `rectRounded`, `rectFilled`, `rectFillPercent` stored in UserDefaults and remembered between pictures.
 
 - Settings window: the version line (e.g. "Version 0.27.2 (37)") sits at the bottom left under the page list (id `settings.version`), since 0.27.3.
+
+- Save folder (0.27.4): Settings › Quick Mark › "Save (⌘S) puts pictures in" — path, Choose… (NSOpenPanel, security-scoped bookmark in UserDefaults `saveFolderBookmark`), Default (removes it → ~/Pictures/Quick Mark). Used by ⌘S and by "Also save a PNG". The tick note says "Saved in <folder name>".

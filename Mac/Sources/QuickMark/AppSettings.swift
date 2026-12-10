@@ -58,10 +58,22 @@ enum AppSettings {
     static var language: TextLanguage { TextLanguage(rawValue: UserDefaults.standard.string(forKey: languageKey) ?? "") ?? .automatic }
 
     /// ~/Pictures/Quick Mark/
-    static var folder: URL {
+    /// 0.27.4: the folder ⌘S saves into, chosen in Settings (kept as a bookmark); none = Pictures, Quick Mark.
+    static let saveFolderBookmarkKey = "saveFolderBookmark"
+    static var defaultFolder: URL {
         // Real home (not the sandbox container), so the Pictures permission applies
         URL(fileURLWithPath: String(cString: getpwuid(getuid()).pointee.pw_dir)).appendingPathComponent("Pictures/Quick Mark", isDirectory: true)
     }
+    static var chosenFolder: URL? {
+        guard let d = UserDefaults.standard.data(forKey: saveFolderBookmarkKey) else { return nil }
+        var stale = false
+        guard let u = try? URL(resolvingBookmarkData: d, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        _ = u.startAccessingSecurityScopedResource()   // kept open while the app runs
+        return u
+    }
+    static var folder: URL { chosenFolder ?? defaultFolder }
+    /// Short name for notes: "Pictures, Quick Mark" or the chosen folder's name.
+    static var folderName: String { chosenFolder?.lastPathComponent ?? "Pictures, Quick Mark" }
 
     // MARK: Keys
 
