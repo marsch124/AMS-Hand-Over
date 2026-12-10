@@ -47,7 +47,13 @@ struct SettingsView: View {
                 Label { Text(p.title) } icon: { Image(systemName: p.symbol).foregroundStyle(p.colour) }
                     .tag(p).accessibilityIdentifier("settings.tab.\(p.rawValue)")
             }
-            .listStyle(.sidebar).frame(width: 160)
+            .listStyle(.sidebar)
+            .safeAreaInset(edge: .bottom) {
+                Text(Guide.versionLine).font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.bottom, 10)
+                    .accessibilityIdentifier("settings.version")
+            }
+            .frame(width: 160)
             Divider()
             VStack(spacing: 0) {
                 Group {
@@ -123,8 +129,6 @@ struct SettingsView: View {
                 Text(model.problem ?? "Watching the inbox.").font(.body)
             }
             Spacer()
-            Text("AMS Hand Over Mac \(Guide.versionLine)").font(.subheadline).foregroundStyle(.secondary)
-                .accessibilityIdentifier("settings.version")
         }
         .padding(12)
     }

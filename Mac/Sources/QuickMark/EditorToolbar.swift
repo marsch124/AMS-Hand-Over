@@ -375,11 +375,11 @@ struct ToolbarView: View {
                     ForEach(shownTools) { toolButton($0) }
                     options
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(state.barTool.paletteColour.opacity(0.09)))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(state.barTool.paletteColour.opacity(0.45), lineWidth: 1))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(state.barTool.paletteColour.opacity(0.04)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(state.barTool.paletteColour.opacity(0.22), lineWidth: 1))
                         .padding(.leading, 6)
                         .accessibilityIdentifier("tool-settings")
-                    Spacer(minLength: 0)
                 }
                 Divider()
                 HStack(spacing: 5) {

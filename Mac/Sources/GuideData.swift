@@ -52,6 +52,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.27.3", date: "10 December 2026", sections: [
+            ("Changed", [
+                "The tool settings box is calmer (fill 4 %, edge 22 %; were 9 % and 45 %) and always fills the rest of the top row, so it no longer grows and shrinks with each tool. Its contents sit at the right end.",
+                "Settings: the version number now sits in the bottom left corner under the page list. Before: at the bottom of the General page.",
+            ]),
+        ]),
         Release(version: "0.27.2", date: "10 December 2026", sections: [
             ("New", [
                 "When you click a mark you already drew, a small \u{201C}Selected\u{201D} label in the tool's colour appears next to the tool name: the settings in the box now change that mark. Click an empty spot and the label goes; the settings are for the next mark again.",
