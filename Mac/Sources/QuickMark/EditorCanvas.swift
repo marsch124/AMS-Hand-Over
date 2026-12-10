@@ -330,7 +330,9 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             return Mark(kind: .hide(CGRect(x: r.x, y: r.y, width: r.width, height: r.height)), colour: .clear, width: 0)
         case .rectangle:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
-            return Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
+            var m = Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
+            m.corner = CGFloat(state.rectCorner)
+            return m
         default:
             var pts: [CGPoint] = []
             if case .pen(let old)? = draft?.kind { pts = old }

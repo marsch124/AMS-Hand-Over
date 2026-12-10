@@ -52,6 +52,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.26", date: "10 December 2026", sections: [
+            ("New", [
+                "Rounded corners on a rectangle now have a size you choose. Tick Rounded corners in the bar and a Corner slider appears (2 to 80 points, the number next to it). It sets the next box, and changes the selected box too. Before: one fixed small rounding.",
+            ]),
+            ("Fixed", [
+                "The clipboard still missed your newest mark at times (for example a rectangle). Now: the picture is copied again 0.15 seconds after each finished change (was 0.35), and once more the moment you switch to another app or window, so \u{2318}V there always gets the picture as it looks now. A short Copied tick shows each time it is copied, so you can see it happened.",
+                "The copied picture now carries two picture kinds (PNG and TIFF), so more apps paste it.",
+            ]),
+        ]),
         Release(version: "0.25.2", date: "9 December 2026", sections: [
             ("Fixed", [
                 "A line, arrow or any other mark you add is now on the clipboard too. Before: the picture was copied only once, when it opened, so \u{2318}V pasted it without your later marks although it said Copied. Now: with \"Copy each picture at once\" on, the picture is copied again a moment after each change you finish (a mark, a move, a crop, Undo, Redo), quietly, without the tick.",

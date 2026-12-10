@@ -30,6 +30,11 @@ final class EditorState: ObservableObject {
     @Published var thickness: Thickness = .medium
     @Published var rectFilled = false
     @Published var rectRounded = false
+    /// 0.26: radius for the next rounded box; remembered between pictures.
+    @Published var rectCorner: Double = { let v = UserDefaults.standard.double(forKey: "rectCorner"); return v > 0 ? v : 12 }() {
+        didSet { UserDefaults.standard.set(rectCorner, forKey: "rectCorner") }
+    }
+    private var lastCornerEdit: (id: UUID, at: Date)?
     @Published var lineDashed = false
     @Published var lineCap: LineCap = .none
     @Published var textBox = false
@@ -97,6 +102,8 @@ final class EditorState: ObservableObject {
         redoStack.removeAll()
         sync()
     }
+    /// A change that belongs to the last undo step (slider drags): still counts as a change, so the clipboard follows.
+    func touchWithoutUndo() { changeCount += 1 }
     func undo() {
         guard let s = undoStack.popLast() else { return }
         changeCount += 1
@@ -187,6 +194,15 @@ final class EditorState: ObservableObject {
         b({ if let m = self.selectedMark, case .rect(_, _, let ro) = m.kind { return ro }; return self.rectRounded }, { v in
             if self.selection == nil { self.rectRounded = v }
             self.editSelected { if case .rect(let r, let f, _) = $0.kind { $0.kind = .rect(r, filled: f, rounded: v) } } })
+    }
+    /// 0.26: the corner radius. One slider drag = one undo step.
+    var cornerB: Binding<Double> {
+        b({ if let m = self.selectedMark, case .rect = m.kind { return Double(m.corner) }; return self.rectCorner }, { v in
+            self.rectCorner = v
+            guard let id = self.selection, let i = self.marks.firstIndex(where: { $0.id == id }), case .rect = self.marks[i].kind else { return }
+            if let l = self.lastCornerEdit, l.id == id, Date().timeIntervalSince(l.at) < 0.8 { self.touchWithoutUndo() } else { self.checkpoint() }
+            self.lastCornerEdit = (id, Date())
+            self.marks[i].corner = CGFloat(v) })
     }
     var dashedB: Binding<Bool> {
         b({ if let m = self.selectedMark, case .line(_, _, let d, _) = m.kind { return d }; return self.lineDashed }, { v in

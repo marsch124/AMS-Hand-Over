@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.25.2, build 33, 9 December 2026)
+# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.26, build 34, 10 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -110,7 +110,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 - Colours: six (red, orange, yellow, green, blue, black). Each tool remembers its own colour (stored in the preferences, `colour.<tool>`): defaults Arrow red, Rectangle orange, Text blue, Line black, Pen green, Counter red. Since 0.20 the bar shows one dot in the current colour; pressing it drops a list of the six names with a tick on the chosen one (before: six dots in a row, the chosen one with a ring). With a mark selected the dot shows and changes THAT mark's colour.
 - Thickness: three choices, Thin 2 / Medium 4 / Thick 7 points; since 0.20 one line symbol in the bar shows the current one, and pressing it lists the three, each drawn as a line of that thickness, a tick on the chosen one (before: a three-part switch with the words) (`Thickness`). Used by Arrow, Rectangle (outline), Line, Pen; for the Counter it sets the circle size (radius 10 / 13 / 18). With a mark selected it changes that mark.
 - Options per tool (with a mark selected they change that mark; otherwise the next one):
-  - Rectangle: See-through fill (the colour at 25 %), Rounded corners (radius = a quarter of the short side + 6, at most 18).
+  - Rectangle: See-through fill (the colour at 25 %), Rounded corners; since 0.26 a Corner slider (2–80 pt, shown only while Rounded is on, value in pt beside it) — radius = min(chosen, half the short side). Stored per mark (`Mark.corner`, `marks.json` field `corner`; old marks without it open with 12). Default for new boxes in UserDefaults `rectCorner` (12). One slider drag on a selected box = one undo step (edits within 0.8 s join the last step via `touchWithoutUndo`, which still counts as a change). Before 0.26: radius = a quarter of the short side + 6, at most 18.
   - Line: Dashed (2.2 x / 1.8 x the width), end caps Plain / Dot / Bar (`Geometry.capShape`: dot radius 1.5 x width; bar 4 x width long, square to the line; on both ends).
   - Text: Background box (box in the colour, writing black on light colours and white on dark ones), Bold (on), Size follows picture (off), size S / M / L (14 / 18 / 28 points; with "follows picture" x the picture width / 800, between 0.75 and 2.5; `TextSizing`).
   - Counter: style 1 2 3 / A B C, and a stepper "Next: n" (changes what the next circle carries, 1 to 999).
@@ -444,3 +444,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 
 ### Release 0.25.1 (9 Dec 2026), Mac build 32: History window comes to the front
 - Before: ⌃⌥H from another app could open the History window behind that app (the app has no Dock icon and is not the active app when the key is pressed). Now: the window level is floating and `bringToFront` calls activate, makeKeyAndOrderFront and orderFrontRegardless, both when it opens and when it is already open (a minimised window comes back). Not tried by hand.
+
+### Release 0.26 (10 Dec 2026), Mac build 34: corner slider + clipboard catches up
+- Corner slider for rounded rectangles (see Toolbar, Rectangle).
+- Clipboard: `scheduleRecopy` waits 0.15 s (was 0.35) and calls `flushCopy(showTick: true)` (tick "Copied"). `flushCopy` also runs on `NSApplication.didResignActiveNotification` and the picture window's `didResignKey`, so leaving the picture always copies the latest state first. Clipboard item = PNG + TIFF (was PNG only).

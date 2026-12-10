@@ -69,6 +69,9 @@ final class EditorController {
         state.onCancel = { [weak self] in self?.cancel() }
         state.onDone = { [weak self] in self?.done() }
         state.onChanged = { [weak self] in self?.scheduleRecopy() }
+        leaveObservers = [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: name == NSWindow.didResignKeyNotification ? window : nil, queue: .main) { [weak self] _ in self?.flushCopy() }
+        }
         state.onSend = { [weak self] in self?.sendToPhone() }
         state.onSave = { [weak self] in self?.save() }
         state.onSendPhotos = { [weak self] in self?.sendToPhone(toPhotos: true) }
@@ -171,18 +174,28 @@ final class EditorController {
 
     /// 0.25.2: with "Copy each picture at once" on, every finished change (a line, an arrow, undo…) is copied again,
     /// so the clipboard always holds the picture as it looks now — not the bare capture.
+    private var leaveObservers: [NSObjectProtocol] = []
     private var recopyRound = 0
     func scheduleRecopy() {
         guard AppSettings.copyAtOnce else { return }
         recopyRound += 1
         let round = recopyRound
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             guard let self, round == self.recopyRound else { return }
             if self.canvas.isBusy { self.scheduleRecopy(); return }
-            guard self.lastCopied != self.state.changeCount, let png = self.pngData(), self.toClipboard(png) else { return }
-            self.lastCopied = self.state.changeCount
-            self.remember(png)
+            self.flushCopy(showTick: true)
         }
+    }
+
+    /// 0.26: copy now if anything changed since the last copy. Also runs the moment he leaves the picture
+    /// (another app or window comes forward), so ⌘V elsewhere always gets the picture as it looks now.
+    func flushCopy(showTick: Bool = false) {
+        guard AppSettings.copyAtOnce, window.isVisible else { return }
+        canvas.commitText()
+        guard lastCopied != state.changeCount, let png = pngData(), toClipboard(png) else { return }
+        lastCopied = state.changeCount
+        remember(png)
+        if showTick { canvas.showTick("Copied") }
     }
 
     private func toClipboard(_ png: Data) -> Bool {
@@ -190,6 +203,8 @@ final class EditorController {
         pb.clearContents()
         let item = NSPasteboardItem()
         item.setData(png, forType: .png)
+        // 0.26: also TIFF, the kind many Mac apps read first when pasting.
+        if let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
         return pb.writeObjects([item])
     }
 
@@ -280,6 +295,7 @@ final class EditorController {
         if !state.marks.isEmpty { remember(nil) }
         TipCenter.shared.hide()
         if let o = defaultsObserver { NotificationCenter.default.removeObserver(o); defaultsObserver = nil }
+        leaveObservers.forEach { NotificationCenter.default.removeObserver($0) }; leaveObservers = []
         toolbar.orderOut(nil)
         window.orderOut(nil)
         onClose()

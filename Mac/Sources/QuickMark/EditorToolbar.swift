@@ -218,6 +218,12 @@ struct ToolbarView: View {
             case .rectangle:
                 Toggle("See-through fill", isOn: state.filledB).accessibilityIdentifier("opt-fill")
                 Toggle("Rounded corners", isOn: state.roundedB).accessibilityIdentifier("opt-rounded")
+                if state.roundedB.wrappedValue {
+                    Text("Corner").fixedSize()
+                    Slider(value: state.cornerB, in: 2...80).frame(width: 110).accessibilityIdentifier("opt-corner")
+                        .hoverTip("Corner size", "Drag right for rounder corners. Works on the selected box too.", id: "opt-corner")
+                    Text("\(Int(state.cornerB.wrappedValue)) pt").monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .leading)
+                }
             case .line:
                 Toggle("Dashed", isOn: state.dashedB).accessibilityIdentifier("opt-dashed")
                 Text("Shift: 5° steps").foregroundStyle(.secondary)
