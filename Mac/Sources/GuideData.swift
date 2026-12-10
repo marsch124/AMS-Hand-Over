@@ -29,6 +29,7 @@ enum GuideData {
         ]),
         GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
             GuideLine("The menu shows the last five items; click one to find it in Finder."),
+            GuideLine("Drag a file from the menu into a folder or an app; Copy puts it on the clipboard."),
             GuideLine("Every minute the Mac tells the phone it is there (\"Mac reachable?\")."),
             GuideLine("Grey lines above Send to iPhone say when the iPhone and iPad were last seen: a green tick if just now, a clock if not."),
             GuideLine("Settings and Quit AMS Hand Over are at the end of the menu."),
@@ -52,6 +53,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.28", date: "10 December 2026", sections: [
+            ("New", [
+                "Drag a received file straight out of the menu: under Last received, press on a file and drag it into a folder, the desktop or another app (Mail, Messages, a note). The file is copied there. Before: you had to open the folder first and copy it from there.",
+                "Each received file shows a small picture and a Copy button. Copy puts the file on the clipboard; paste it into a folder or an app with \u{2318}V.",
+            ]),
+            ("Changed", [
+                "A click on a received file still shows it in Finder, as before.",
+            ]),
+        ]),
         Release(version: "0.27.4", date: "10 December 2026", sections: [
             ("New", [
                 "You choose where \u{2318}S saves. Settings, Quick Mark page, \u{201C}Save (\u{2318}S) puts pictures in\u{201D}: Choose\u{2026} picks any folder, Default goes back to Pictures, Quick Mark. The note on the picture names the folder, for example \u{201C}Saved in Screenshots\u{201D}. Before: always Pictures, Quick Mark.",

@@ -456,3 +456,10 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Settings window: the version line (e.g. "Version 0.27.2 (37)") sits at the bottom left under the page list (id `settings.version`), since 0.27.3.
 
 - Save folder (0.27.4): Settings › Quick Mark › "Save (⌘S) puts pictures in" — path, Choose… (NSOpenPanel, security-scoped bookmark in UserDefaults `saveFolderBookmark`), Default (removes it → ~/Pictures/Quick Mark). Used by ⌘S and by "Also save a PNG". The tick note says "Saved in <folder name>".
+
+## Drag out of Last received (0.28)
+- Each received FILE in the menu is a custom row (`DragFileRow`, AppDelegate.swift): 20-pt picture (the file itself, else its Finder icon), name (truncated in the middle), "Copy" button at the right.
+- Press and move more than 3 pt = drag session with the file URL (operation Copy): drop into Finder, the desktop or any app that takes files. The menu closes when the drag ends.
+- Click without moving = show in Finder (as before 0.28).
+- Copy = the file URL on the clipboard (paste with ⌘V in Finder or an app); the button turns green "Copied", the menu closes after 0.6 s.
+- Text items (copied text/links) stay plain rows: click copies again.

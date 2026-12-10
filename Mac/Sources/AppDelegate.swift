@@ -428,8 +428,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 m.toolTip = "Click to copy again"
                 menu.addItem(m)
             } else {
-                let m = NSMenuItem(title: r.name, action: #selector(reveal(_:)), keyEquivalent: "")
-                m.target = self; m.representedObject = r.path
+                // 0.28: the row itself can be dragged into a folder or another app; a click still shows it in Finder.
+                let m = NSMenuItem(title: r.name, action: nil, keyEquivalent: "")
+                m.view = DragFileRow(url: URL(fileURLWithPath: r.path), width: max(menu.size.width, 320))
+                m.toolTip = "Drag into a folder or an app. Click to show in Finder. Copy puts the file on the clipboard."
                 menu.addItem(m)
             }
         }
@@ -516,4 +518,71 @@ final class DropView: NSView {
         return true
     }
     override func mouseDown(with event: NSEvent) { onClick?() }
+}
+
+
+/// One received file in the menu: picture + name, drag it out (copies the file), click = show in Finder, "Copy" button = file on the clipboard.
+final class DragFileRow: NSView, NSDraggingSource {
+    let url: URL
+    private var hover = false
+    private var downAt: NSPoint?
+    private let icon = NSImageView()
+    private let label = NSTextField(labelWithString: "")
+    private let copyButton = NSButton(title: "Copy", target: nil, action: nil)
+
+    init(url: URL, width: CGFloat) {
+        self.url = url
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
+        let img = NSImage(contentsOf: url) ?? NSWorkspace.shared.icon(forFile: url.path)
+        icon.image = img; icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.frame = NSRect(x: 14, y: 3, width: 20, height: 20)
+        label.stringValue = url.lastPathComponent
+        label.font = .menuFont(ofSize: 0); label.lineBreakMode = .byTruncatingMiddle
+        label.frame = NSRect(x: 40, y: 4, width: width - 40 - 70, height: 18)
+        copyButton.bezelStyle = .inline; copyButton.controlSize = .small
+        copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil); copyButton.imagePosition = .imageLeading
+        copyButton.target = self; copyButton.action = #selector(copyFile)
+        copyButton.sizeToFit()
+        copyButton.frame.origin = NSPoint(x: width - copyButton.frame.width - 12, y: 4)
+        copyButton.toolTip = "Put the file on the clipboard, then paste it into a folder or an app with \u{2318}V"
+        copyButton.setAccessibilityIdentifier("receivedCopy")
+        [icon, label, copyButton].forEach(addSubview)
+        setAccessibilityIdentifier("receivedRow")
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard hover else { return }
+        NSColor.selectedContentBackgroundColor.withAlphaComponent(0.25).setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 1), xRadius: 5, yRadius: 5).fill()
+    }
+    override func mouseEntered(with e: NSEvent) { hover = true; needsDisplay = true }
+    override func mouseExited(with e: NSEvent) { hover = false; needsDisplay = true }
+    override func mouseDown(with e: NSEvent) { downAt = e.locationInWindow }
+    override func mouseDragged(with e: NSEvent) {
+        guard let start = downAt, hypot(e.locationInWindow.x - start.x, e.locationInWindow.y - start.y) > 3 else { return }
+        downAt = nil
+        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+        item.setDraggingFrame(icon.frame, contents: icon.image)
+        beginDraggingSession(with: [item], event: e, source: self)
+    }
+    override func mouseUp(with e: NSEvent) {
+        guard downAt != nil else { return }
+        downAt = nil
+        enclosingMenuItem?.menu?.cancelTracking()
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+    func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation { .copy }
+    func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) {
+        enclosingMenuItem?.menu?.cancelTracking()
+    }
+    @objc private func copyFile() {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.writeObjects([url as NSURL])
+        copyButton.title = "Copied"
+        copyButton.contentTintColor = .systemGreen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.enclosingMenuItem?.menu?.cancelTracking() }
+    }
 }
