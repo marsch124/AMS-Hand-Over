@@ -39,7 +39,7 @@ struct QMGeneralPage: View {
                         saveFolder = AppSettings.defaultFolder.path
                     }.accessibilityIdentifier("set-save-folder-default")
                 }
-                Text("\u{2318}S in the marking bar saves the picture as a PNG here.").font(.caption).foregroundStyle(.secondary)
+                Text("\u{2318}S (or the Save symbol beside Copy) saves the picture as a PNG here. Default: Downloads, Quick Mark.").font(.caption).foregroundStyle(.secondary)
             } header: { Label("Save (\u{2318}S) puts pictures in", systemImage: "folder").foregroundStyle(QMPalette.app) }
             Section {
                 Toggle("Show the grey keys beside the symbols", isOn: $barKeys).accessibilityIdentifier("set-bar-keys")
@@ -54,7 +54,7 @@ struct QMGeneralPage: View {
                     }
                 }
                 .onAppear { barMoved = AppSettings.barPlace != nil }
-                Text("A button or tool you switch off still works with its key. Select, Copy and Close always show. Drag the dotted handle at the bar\u{2019}s left end to move it.").font(.caption).foregroundStyle(.secondary)
+                Text("A button or tool you switch off still works with its key. Select, Save, Copy and Close always show. Drag the dotted handle at the bar\u{2019}s left end to move it.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("The marking bar").foregroundStyle(QMPalette.arrow) }
             Section {
                 Picker("Background", selection: $beauty) {

@@ -225,7 +225,7 @@ final class EditorController {
         }
     }
 
-    /// Copy: the flattened picture goes on the clipboard (always); (setting) also into ~/Pictures/Quick Mark/.
+    /// Copy: the flattened picture goes on the clipboard (always); (setting) also into the Save folder (Downloads, Quick Mark unless chosen).
     /// The window stays open until Esc.
     @discardableResult
     func done() -> Bool {
@@ -259,7 +259,7 @@ final class EditorController {
         } catch { NSLog("Quick Mark: could not save the picture: \(error)"); return nil }
     }
 
-    /// The Save button: a PNG in the chosen folder (Pictures, Quick Mark unless changed in Settings).
+    /// The Save button: a PNG in the chosen folder (Downloads, Quick Mark unless changed in Settings).
     func save() {
         guard let png = pngData() else { return }
         remember(png)

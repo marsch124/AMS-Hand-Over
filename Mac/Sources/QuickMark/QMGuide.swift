@@ -108,7 +108,8 @@ enum QMGuideData {
             "A QR code in the area is read too: its content shows with Copy, and Open link for a web address.",
         ]),
         QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
-            "The green symbol beside the cross copies (Return or ⌘C); the window stays open.",
+            "Right end of the bottom row: Save \u{2318}S, Copy \u{2318}C, Close \u{2318}W; the window stays open after Copy and Save.",
+            "Save puts a PNG in Downloads, Quick Mark; Settings, Quick Mark page picks another folder.",
             "Rest the pointer on any symbol to read its name, key and what it does.",
             "Drag the dotted handle to move the bar; Settings, Quick Mark chooses which buttons show.",
             "Pin (\u{2318}P) keeps the finished picture floating above all windows; drag it, resize it, right-click to close.",

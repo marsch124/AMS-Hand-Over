@@ -82,7 +82,6 @@ struct ToolbarView: View {
     @AppStorage("barButton.send") private var bSend = true
     @AppStorage("barButton.photos") private var bPhotos = true
     @AppStorage("barButton.quickSend") private var bQuick = true
-    @AppStorage("barButton.save") private var bSave = true
     @AppStorage("barButton.drag") private var bDrag = true
     @AppStorage("barButton.beautify") private var bBeautify = true
     @AppStorage("barButton.style") private var bStyle = true
@@ -108,7 +107,7 @@ struct ToolbarView: View {
     /// The bottom-row buttons that show, with the length of each one's grey key (for the width of the bar).
     private var shownButtonKeys: [Int] {
         var k: [Int] = []
-        if bSend { k.append(2) }; if bPhotos { k.append(3) }; if bQuick { k.append(3) }; if bSave { k.append(2) }
+        if bSend { k.append(2) }; if bPhotos { k.append(3) }; if bQuick { k.append(3) }; k.append(2)  // Save always shows (0.29)
         if bDrag { k.append(0) }; if bBeautify { k.append(2) }; if bStyle { k.append(0) }; if bPin { k.append(2) }; if bSettings { k.append(2) }
         return k
     }
@@ -386,7 +385,6 @@ struct ToolbarView: View {
                     if bSend { action("iphone.and.arrow.forward", "Send to iPhone", key: "\u{2318}I", "Into the Hand Over list on the iPhone.", id: "send") { state.onSend() } }
                     if bPhotos { action("photo.on.rectangle", "To iPhone Photos", key: "\u{21E7}\u{2318}I", "The iPhone saves it straight into Photos.", id: "send-photos") { state.onSendPhotos() } }
                     if bQuick { action("message", "Send to \(QuickSend.name)", key: "\u{21E7}\u{2318}M", "Opens Messages with the picture; you press Send there.", id: "quick-send") { state.onQuickSend() } }
-                    if bSave { action("square.and.arrow.down", "Save", key: "\u{2318}S", "Keeps a PNG in Pictures, Quick Mark.", id: "save") { state.onSave() } }
                     if bDrag {
                         DragOutChip(payload: state.dragPayload).frame(width: 30, height: 22)
                             .accessibilityLabel("Drag picture").accessibilityIdentifier("drag-out")
@@ -418,6 +416,7 @@ struct ToolbarView: View {
                     .buttonStyle(.plain).disabled(!state.canRedo).accessibilityLabel("Redo").accessibilityIdentifier("redo")
                     .hoverTip("Redo", key: "\u{21E7}\u{2318}Z", "Puts back what Undo took away.", id: "redo")
                     Spacer(minLength: 8)
+                    action("square.and.arrow.down", "Save", key: "\u{2318}S", "Keeps a PNG in \(AppSettings.folderName). Choose the folder in Settings, Quick Mark page.", id: "save") { state.onSave() }
                     copyButton
                     action("xmark", "Close", key: "\u{2318}W", "Closes the picture. Esc does the same, step by step.", id: "cancel") { state.onCancel() }
                 }

@@ -53,6 +53,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.29", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Save (\u{2318}S) now sits at the right end of the marking bar, beside Copy (\u{2318}C) and Close (\u{2318}W), with its grey key. Before: it sat in the left group, between Send to Anna and Drag picture.",
+                "Save now always shows, like Copy and Close; its switch in Settings, Quick Mark page is gone. Before: you could hide it.",
+                "\u{2318}S now saves into Downloads, in a folder called Quick Mark (made the first time). Before: Pictures, Quick Mark. A folder you chose in Settings stays as it is.",
+                "Settings, Quick Mark page, \u{201C}Save (\u{2318}S) puts pictures in\u{201D}: Choose\u{2026} still picks any folder; Default now goes back to Downloads, Quick Mark.",
+                "The hint on the Save symbol names the folder it saves into.",
+            ]),
+        ]),
         Release(version: "0.28.1", date: "10 December 2026", sections: [
             ("Fixed", [
                 "A box, arrow or line you draw is now really on the clipboard when you paste. Before: the paste often showed the picture without your new mark, although Hand Over said Copied.",

@@ -57,12 +57,13 @@ enum AppSettings {
     static var border: Bool { UserDefaults.standard.bool(forKey: borderKey) }
     static var language: TextLanguage { TextLanguage(rawValue: UserDefaults.standard.string(forKey: languageKey) ?? "") ?? .automatic }
 
-    /// ~/Pictures/Quick Mark/
-    /// 0.27.4: the folder ⌘S saves into, chosen in Settings (kept as a bookmark); none = Pictures, Quick Mark.
+    /// 0.27.4: the folder ⌘S saves into, chosen in Settings (kept as a bookmark).
+    /// 0.29: none chosen = ~/Downloads/Quick Mark (was ~/Pictures/Quick Mark).
     static let saveFolderBookmarkKey = "saveFolderBookmark"
+    static let defaultFolderPath = SaveRules.defaultFolderPath
     static var defaultFolder: URL {
         // Real home (not the sandbox container), so the Pictures permission applies
-        URL(fileURLWithPath: String(cString: getpwuid(getuid()).pointee.pw_dir)).appendingPathComponent("Pictures/Quick Mark", isDirectory: true)
+        URL(fileURLWithPath: String(cString: getpwuid(getuid()).pointee.pw_dir)).appendingPathComponent(defaultFolderPath, isDirectory: true)
     }
     static var chosenFolder: URL? {
         guard let d = UserDefaults.standard.data(forKey: saveFolderBookmarkKey) else { return nil }
@@ -72,8 +73,8 @@ enum AppSettings {
         return u
     }
     static var folder: URL { chosenFolder ?? defaultFolder }
-    /// Short name for notes: "Pictures, Quick Mark" or the chosen folder's name.
-    static var folderName: String { chosenFolder?.lastPathComponent ?? "Pictures, Quick Mark" }
+    /// Short name for notes: "Downloads, Quick Mark" or the chosen folder's name.
+    static var folderName: String { chosenFolder?.lastPathComponent ?? SaveRules.defaultFolderName }
 
     // MARK: Keys
 
@@ -152,16 +153,15 @@ enum KeyWords {
     }
 }
 
-/// The buttons of the marking bar's bottom row that can be switched off (Copy and Close always stay).
+/// The buttons of the marking bar's bottom row that can be switched off (Save, Copy and Close always stay, at the right end; 0.29).
 enum BarButton: String, CaseIterable, Identifiable {
-    case send, photos, quickSend, save, drag, beautify, style, pin, settings
+    case send, photos, quickSend, drag, beautify, style, pin, settings
     var id: String { rawValue }
     var title: String {
         switch self {
         case .send: return "Send to iPhone"
         case .photos: return "To iPhone Photos"
         case .quickSend: return "Send to \(QuickSend.name)"
-        case .save: return "Save"
         case .drag: return "Drag picture"
         case .beautify: return "Beautify"
         case .style: return "Style"
@@ -174,7 +174,6 @@ enum BarButton: String, CaseIterable, Identifiable {
         case .send: return "iphone.and.arrow.forward"
         case .photos: return "photo.on.rectangle"
         case .quickSend: return "message"
-        case .save: return "square.and.arrow.down"
         case .drag: return "rectangle.and.hand.point.up.left"
         case .beautify: return "sparkles"
         case .style: return "paintpalette"

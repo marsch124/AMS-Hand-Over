@@ -65,3 +65,11 @@ public enum BarWidth {
         max(top(showKeys: showKeys, toolCount: toolCount), bottom(showKeys: showKeys, buttonKeyChars: buttonKeyChars))
     }
 }
+
+/// Where ⌘S saves when no folder is chosen in Settings (0.29: Downloads, Quick Mark; before: Pictures, Quick Mark),
+/// and the buttons that always sit at the right end of the bar's bottom row, in this order.
+public enum SaveRules {
+    public static let defaultFolderPath = "Downloads/Quick Mark"
+    public static let defaultFolderName = "Downloads, Quick Mark"
+    public static let rightEnd: [(name: String, key: String)] = [("Save", "\u{2318}S"), ("Copy", "\u{2318}C"), ("Close", "\u{2318}W")]
+}

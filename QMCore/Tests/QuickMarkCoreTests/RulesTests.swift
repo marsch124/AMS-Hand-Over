@@ -189,4 +189,11 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(HistoryRules.move(3, by: 4, count: 5), 4)
         XCTAssertEqual(HistoryRules.move(0, by: 4, count: 0), 0)
     }
+
+    /// 0.29: ⌘S saves into Downloads, Quick Mark by default; Save, Copy and Close sit together at the right end.
+    func testSaveGoesToDownloadsBesideCopyAndClose() {
+        XCTAssertTrue(SaveRules.defaultFolderPath.hasPrefix("Downloads/"))
+        XCTAssertEqual(SaveRules.defaultFolderName, "Downloads, Quick Mark")
+        XCTAssertEqual(SaveRules.rightEnd.map(\.key), ["\u{2318}S", "\u{2318}C", "\u{2318}W"])
+    }
 }
