@@ -53,6 +53,20 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.30", date: "11 December 2026", sections: [
+            ("New", [
+                "Info box, a new tool in the marking bar (key I, speech-bubble symbol, coral): a small see-through box with your words and a thin line that points at the thing it explains, ending in a small dot.",
+                "Drag from the thing to where the box should sit, then type; \u{2318}Return or a click outside finishes it. A click instead of a drag puts a box without a line.",
+                "The box is a light frosted layer with a tint of its colour and a thin edge, so the picture still shows through and the words stay readable. It starts orange; numbers 1\u{2013}6 or the colour dot change it.",
+                "With Select: drag the box to move it (the line follows), drag the dot to point somewhere else, drag the round corner handle to make the words bigger or smaller, double-click to change the words.",
+                "Size S, M or L in the bar, like Text. The box comes back editable when you reopen a picture from History.",
+                "Settings, Quick Mark page, \u{201C}Tools in the top row\u{201D}: a switch for Info box; its key I works even when it is hidden.",
+                "How it works has a new part \u{201C}Info box\u{201D}, and \u{201C}Signs in this app\u{201D} explains the see-through box with its line and dot.",
+            ]),
+            ("Changed", [
+                "The top row has eleven tools now (was ten); the bar is about 35 points wider.",
+            ]),
+        ]),
         Release(version: "0.29", date: "11 December 2026", sections: [
             ("Changed", [
                 "Save (\u{2318}S) now sits at the right end of the marking bar, beside Copy (\u{2318}C) and Close (\u{2318}W), with its grey key. Before: it sat in the left group, between Send to Anna and Drag picture.",

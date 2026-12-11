@@ -30,6 +30,8 @@ private enum Drag {
     case draw
     case pan(from: CGPoint, pan: CGPoint)
     case zoomFrame
+    /// 0.30: an Info box: press at the thing, let go where the box should sit.
+    case infoNew
 }
 
 final class EditorCanvas: NSView, NSTextViewDelegate {
@@ -71,6 +73,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     override func resetCursorRects() {
         switch state.tool {
         case .text: addCursorRect(bounds, cursor: .iBeam)
+        case .info: addCursorRect(bounds, cursor: .crosshair)
         case .select: addCursorRect(bounds, cursor: .arrow)
         case .pan: addCursorRect(bounds, cursor: .openHand)
         case .zoom: addCursorRect(bounds, cursor: .crosshair)
@@ -86,6 +89,15 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         NSImage(cgImage: base, size: bounds.size).draw(in: bounds, from: .zero, operation: .copy, fraction: 1,
                                                        respectFlipped: true, hints: nil)
         MarkDrawing.draw(state.marks.filter { $0.id != editingID } + (draft.map { [$0] } ?? []), base: base, pointSize: bounds.size)
+        if let i = infoLine {
+            NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
+            let l = NSBezierPath(); l.lineWidth = 1.5 / zoom; l.setLineDash([4 / zoom, 3 / zoom], count: 2, phase: 0)
+            l.move(to: i.from); l.line(to: i.to); l.stroke()
+        }
+        if let tv = textView, let pt = pendingText, pt.info {
+            let sz = Mark.textSizeNeeded(tv.string.isEmpty ? "Info" : tv.string, size: pt.size, bold: pt.bold, box: true)
+            MarkDrawing.drawInfoBox(CGRect(origin: tv.frame.origin, size: sz), tip: pt.tip, colour: pt.colour)
+        }
         if let tv = textView {
             NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
             let p = NSBezierPath(rect: tv.frame.insetBy(dx: -3, dy: -2))
@@ -225,6 +237,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             var out: [(HandleKind, CGPoint)] = CropHandle.allCases.map { (.box($0), turn(handlePoint($0, in: r), m)) }
             out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m)))
             return out
+        case .text where m.info:
+            let f = m.frame
+            var out: [(HandleKind, CGPoint)] = [(.scale, CGPoint(x: f.maxX + 4, y: f.maxY + 4))]
+            if let t = m.tip { out.append((.end(1), t)) }
+            return out
         case .text:
             let f = m.frame
             return [(.rotate, turn(CGPoint(x: f.midX, y: f.minY - 24), m)), (.scale, turn(CGPoint(x: f.maxX + 4, y: f.maxY + 4), m))]
@@ -255,7 +272,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         // A double-click on a text mark (Select or Text tool) changes its words in place.
-        if event.clickCount == 2, state.tool == .select || state.tool == .text {
+        if event.clickCount == 2, state.tool == .select || state.tool == .text || state.tool == .info {
             if isEditingText, editingID == nil, (textView?.string.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty { dropText() }
             else if isEditingText { commitText() }
             let q = viewPoint(event)
@@ -266,7 +283,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             }
         }
         if isEditingText { commitText(); return }   // a click outside commits
-        if state.tool == .text, zoom != 1 { resetView() }   // text is typed on the whole picture
+        if state.tool == .text || state.tool == .info, zoom != 1 { resetView() }   // text is typed on the whole picture
         let p = viewPoint(event)
         start = p
         didCheckpoint = false
@@ -308,6 +325,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             if state.crop != nil, let h = cropHandle(at: p) { drag = .cropHandle(h) }
             else { drag = .cropNew }
         case .text: beginText(at: p)
+        case .info: drag = .infoNew; infoLine = nil
         case .counter:
             state.checkpoint()
             let label = state.counter.take()
@@ -377,6 +395,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             once()
             let r = CropRule.drag(h, current: tuple(cropFrame), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))
             state.crop = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+        case .infoNew:
+            infoLine = hypot(p.x - start.x, p.y - start.y) >= CGFloat(InfoBoxRule.minLine) ? (start, p) : nil
         case .cropNew:
             let r = CropRule.rect(from: MarkPoint(Double(start.x), Double(start.y)), to: MarkPoint(Double(p.x), Double(p.y)), bounds: (Double(bounds.width), Double(bounds.height)))
             cropDraft = r.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
@@ -402,6 +422,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             }
         case .cropNew?:
             if let c = cropDraft { state.checkpoint(); state.crop = c }
+        case .infoNew?:
+            infoLine = nil
+            // A real drag: the line points where it started and the box sits where it ended. A click: a box without a line.
+            if hypot(p.x - start.x, p.y - start.y) >= CGFloat(InfoBoxRule.minLine) { beginInfo(at: p, tip: start) }
+            else { beginInfo(at: start, tip: nil) }
         default: break
         }
     }
@@ -446,6 +471,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             let newFrame = CGRect(origin: o, size: Mark.textSizeNeeded(s, size: newSize, bold: b, box: bx))
             let no = CGPoint(x: c.x - newFrame.width / 2, y: c.y - newFrame.height / 2)
             m.kind = .text(origin: no, s, size: newSize, bold: b, box: bx)
+        case (.end(1), .text) where original.info: m.tip = p
         case (.scale, .counter(let c, let l, _)): m.kind = .counter(centre: c, label: l, radius: max(6, hypot(p.x - c.x, p.y - c.y) - 4))
         default: break
         }
@@ -481,24 +507,31 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         openTextBox(at: p, size: size, bold: state.textBold, box: state.textBox, colour: state.colour.ns, words: "")
     }
 
+    /// 0.30: an Info box opens for typing; its line (if any) points at `tip`.
+    private func beginInfo(at p: CGPoint, tip: CGPoint?) {
+        let size = CGFloat(TextSizing.points(state.textSize, followsPicture: state.textFollows, pictureWidth: Double(bounds.width)))
+        openTextBox(at: p, size: size, bold: false, box: true, colour: state.colour.ns, words: "", info: true, tip: tip)
+    }
+    private var infoLine: (from: CGPoint, to: CGPoint)?
+
     /// Double-click on a text mark: the same box as for new text, filled with the old words.
     private func beginEditing(_ m: Mark) {
         guard case .text(let o, let s, let size, let bold, let box) = m.kind else { return }
         state.selection = m.id
         editingID = m.id
-        openTextBox(at: o, size: size, bold: bold, box: box, colour: m.colour, words: s)
+        openTextBox(at: o, size: size, bold: bold, box: box, colour: m.colour, words: s, info: m.info, tip: m.tip)
     }
 
-    private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String) {
+    private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String, info: Bool = false, tip: CGPoint? = nil) {
         let pad = Mark.textPad(box: box)
         let width = max(60, bounds.width - p.x - 4)
         let tv = MarkTextView(frame: NSRect(x: p.x, y: p.y, width: width, height: size * 1.3 + pad * 2))
         tv.isRichText = false
         tv.allowsUndo = true
         tv.font = Mark.textFont(size: size, bold: bold)
-        tv.drawsBackground = box
-        if box { tv.backgroundColor = c }
-        tv.textColor = box ? MarkDrawing.contrast(c) : c
+        tv.drawsBackground = box && !info   // the Info box is drawn by the canvas under the words
+        if box && !info { tv.backgroundColor = c }
+        tv.textColor = info ? MarkDrawing.infoInk(c) : box ? MarkDrawing.contrast(c) : c
         tv.insertionPointColor = tv.textColor ?? c
         tv.textContainerInset = NSSize(width: pad, height: pad)
         tv.textContainer?.lineFragmentPadding = 0
@@ -510,7 +543,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         tv.onCommit = { [weak self] in self?.commitText() }
         tv.onDrop = { [weak self] in self?.dropText() }
         tv.setAccessibilityIdentifier("text-edit")
-        pendingText = (size, bold, box, c)
+        pendingText = (size, bold, box, c, info, tip)
         addSubview(tv)
         textView = tv
         window?.makeFirstResponder(tv)
@@ -521,7 +554,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         }
         needsDisplay = true
     }
-    private var pendingText: (size: CGFloat, bold: Bool, box: Bool, colour: NSColor)?
+    private var pendingText: (size: CGFloat, bold: Bool, box: Bool, colour: NSColor, info: Bool, tip: CGPoint?)?
 
     func textDidChange(_ notification: Notification) {
         guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
@@ -557,7 +590,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             needsDisplay = true
             return
         }
-        if !s.isEmpty { state.add(Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)) }
+        if !s.isEmpty {
+            var m = Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)
+            m.info = pt.info; m.tip = pt.tip
+            state.add(m)
+        }
         needsDisplay = true
     }
 
@@ -677,7 +714,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             return
         }
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
-            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide]
+            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide, "i": .info]
             if let t = map[c] { state.select(t); return }
             // 1–6: the six colours, 7 8 9: thin, medium, thick — for the tool in use or the selected mark.
             if let n = Int(c), (1...9).contains(n) {

@@ -17,6 +17,8 @@ enum QMPalette {
     /// Each tool has its own colour: arrow red, box orange, text blue.
     static let arrow = dynamic(day: (0.90, 0.16, 0.16), night: (1.0, 0.36, 0.34))
     static let box = dynamic(day: (0.85, 0.42, 0.0), night: (1.0, 0.62, 0.10))
+    /// 0.30: the Info box tool: coral (indigo is Crop's, orange is Rectangle's).
+    static let info = dynamic(day: (0.93, 0.40, 0.33), night: (1.0, 0.58, 0.50))
     static let text = dynamic(day: (0.0, 0.42, 0.95), night: (0.30, 0.64, 1.0))
     /// The app's own colour: light green. Accent, main button (always full colour), headings of the first pages.
     static let app = dynamic(day: (0.36, 0.70, 0.20), night: (0.55, 0.88, 0.40))

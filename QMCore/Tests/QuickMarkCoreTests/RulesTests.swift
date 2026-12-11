@@ -196,4 +196,13 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(SaveRules.defaultFolderName, "Downloads, Quick Mark")
         XCTAssertEqual(SaveRules.rightEnd.map(\.key), ["\u{2318}S", "\u{2318}C", "\u{2318}W"])
     }
+
+    /// 0.30: the Info box line leaves the side facing the point, or the nearest corner when the point is diagonal.
+    func testInfoBoxLineStart() {
+        let box = (x: 100.0, y: 100.0, w: 200.0, h: 40.0)
+        XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (50, 120)).x, 100); XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (50, 120)).y, 120)
+        XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (200, 300)).x, 200); XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (200, 300)).y, 140)
+        XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (20, 20)).x, 100); XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (20, 20)).y, 100)
+        XCTAssertTrue(InfoBoxRule.frost > 0 && InfoBoxRule.frost < 1, "the box must stay see-through")
+    }
 }

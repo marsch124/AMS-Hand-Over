@@ -10,7 +10,7 @@ extension Mark {
         case .rect: return .rectangle
         case .line: return .line
         case .pen: return .pen
-        case .text: return .text
+        case .text: return info ? .info : .text
         case .counter: return .counter
         case .hide: return .hide
         }

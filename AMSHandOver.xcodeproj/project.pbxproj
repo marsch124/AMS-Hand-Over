@@ -46,6 +46,7 @@
 		790253DB0FE1720A84BC403B /* QMPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3ED975837C4E4B35EA5F38 /* QMPalette.swift */; };
 		7A81CFD18685A0C710CA05C7 /* guide-window-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 65593459733EC7676699BACC /* guide-window-night.png */; };
 		7AF91F1B85D889B52D2A69CF /* EditorCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF0E33F191E6797A2F94513 /* EditorCanvas.swift */; };
+		7B3CCE8D8CAC874956D23C6A /* guide-info-night.png in Resources */ = {isa = PBXBuildFile; fileRef = B2F2862E5E315DA340613A24 /* guide-info-night.png */; };
 		7B845A4546547A7D306B398F /* MacModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB882A9879D19240AB2D15B /* MacModel.swift */; };
 		8F3DE6ADD92823711A781765 /* Extras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755F092AACA469DD0B47BDAE /* Extras.swift */; };
 		9193C3995D5F942898918AA7 /* guide-text-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D2F811F66E3C8C68A10445C /* guide-text-day.png */; };
@@ -64,6 +65,7 @@
 		C61B908F0449E3DF0B69711F /* guide-mark-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 8038D3840E02C8AF9B24B9CA /* guide-mark-night.png */; };
 		C6AB81B3744937E262E1C953 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */; };
 		CD97260B0D46A48A4857B9A7 /* guide-select-night.png in Resources */ = {isa = PBXBuildFile; fileRef = C581375BBC3F7F531B24D813 /* guide-select-night.png */; };
+		D30354C6634B6F9CD7AD488D /* guide-info-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 944CC431B30562E768F7B2B8 /* guide-info-day.png */; };
 		D6FBB2BF6807DBB922762847 /* HandOverCore in Frameworks */ = {isa = PBXBuildFile; productRef = 50DD0B110CACDC984084E2B9 /* HandOverCore */; };
 		DA515CEFA297C96F3D84F98C /* MarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */; };
 		E43D000B8E7326BCE6AD07D9 /* PhoneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1875F35981620D3E3032CF9F /* PhoneModel.swift */; };
@@ -135,12 +137,14 @@
 		8B0C5C8D0023D20E267772BA /* guide-hide-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-hide-day.png"; sourceTree = "<group>"; };
 		8BB7AD59FE034A23CFAC7B28 /* MarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkView.swift; sourceTree = "<group>"; };
 		8E274124C33582BA5FC3B055 /* Guide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Guide.swift; sourceTree = "<group>"; };
+		944CC431B30562E768F7B2B8 /* guide-info-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-info-day.png"; sourceTree = "<group>"; };
 		959AEBB7A28CE85B673DCB62 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9D755FE621063E827CC394BD /* QMCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = QMCore; path = QMCore; sourceTree = SOURCE_ROOT; };
 		9FF45ECDCF7ED5504AB574AB /* EditorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorState.swift; sourceTree = "<group>"; };
 		A210FDF9EE27CDAFD4CF2116 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A3B56AF84FC4790D113807A3 /* QuickMarkController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickMarkController.swift; sourceTree = "<group>"; };
 		B2CFF712BEDAC9181E2A3020 /* guide-after-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-after-night.png"; sourceTree = "<group>"; };
+		B2F2862E5E315DA340613A24 /* guide-info-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-info-night.png"; sourceTree = "<group>"; };
 		B6D25F28A6EC9171055A5915 /* QMGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QMGuide.swift; sourceTree = "<group>"; };
 		B9B04401DB441D7C5DC7A421 /* CaptureExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureExtras.swift; sourceTree = "<group>"; };
 		BB3684B85119221407BE45B7 /* MarkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkModel.swift; sourceTree = "<group>"; };
@@ -202,6 +206,8 @@
 				62EBA2BDC3D0C75CDE6FFB37 /* guide-capture-night.png */,
 				8B0C5C8D0023D20E267772BA /* guide-hide-day.png */,
 				0CF81C265F0C229C76803998 /* guide-hide-night.png */,
+				944CC431B30562E768F7B2B8 /* guide-info-day.png */,
+				B2F2862E5E315DA340613A24 /* guide-info-night.png */,
 				EB41DD9B7EDF43B5620F3A53 /* guide-keys-day.png */,
 				7F1B595B43F07FE0AC99367C /* guide-keys-night.png */,
 				C45EE67A7CF982799820B098 /* guide-mark-day.png */,
@@ -488,6 +494,8 @@
 				BDAAAA6F01B1510E842D3FF6 /* guide-capture-night.png in Resources */,
 				6FF579ECC6ED598691B01D2D /* guide-hide-day.png in Resources */,
 				02141E7952FE8597035BE9FF /* guide-hide-night.png in Resources */,
+				D30354C6634B6F9CD7AD488D /* guide-info-day.png in Resources */,
+				7B3CCE8D8CAC874956D23C6A /* guide-info-night.png in Resources */,
 				977DC6363916B35789373AD4 /* guide-keys-day.png in Resources */,
 				567025948DD8C81C7FCEEE9B /* guide-keys-night.png in Resources */,
 				FA81E65521958ACB4D6F1885 /* guide-mark-day.png in Resources */,
@@ -616,7 +624,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 42;
+				CURRENT_PROJECT_VERSION = 43;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -637,7 +645,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.29;
+				MARKETING_VERSION = 0.30;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -741,7 +749,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 42;
+				CURRENT_PROJECT_VERSION = 43;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -756,7 +764,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.29;
+				MARKETING_VERSION = 0.30;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -894,7 +902,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 42;
+				CURRENT_PROJECT_VERSION = 43;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -909,7 +917,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.29;
+				MARKETING_VERSION = 0.30;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

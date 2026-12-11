@@ -3,13 +3,14 @@ import SwiftUI
 import QuickMarkCore
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, pan, zoom, arrow, rectangle, line, pen, text, counter, crop, hide
+    case select, pan, zoom, arrow, rectangle, line, pen, text, info, counter, crop, hide
     var id: String { rawValue }
     var title: String {
         switch self {
         case .select: return "Select"
         case .pan: return "Pan"
         case .hide: return "Hide"
+        case .info: return "Info box"
         default: return rawValue.capitalized
         }
     }
@@ -24,6 +25,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .line: return "L"
         case .pen: return "P"
         case .text: return "T"
+        case .info: return "I"
         case .counter: return "N"
         case .crop: return "C"
         case .hide: return "B"
@@ -39,6 +41,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .line: return "line.diagonal"
         case .pen: return "scribble"
         case .text: return "textformat"
+        case .info: return "text.bubble"
         case .counter: return "1.circle"
         case .crop: return "crop"
         case .hide: return "eye.slash"
@@ -55,6 +58,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .line: return "Drag to draw a straight line."
         case .pen: return "Draw freely; the line is smoothed."
         case .text: return "Click on the picture and type."
+        case .info: return "Drag from the thing to where the box should sit, then type. A click puts a box without a line."
         case .counter: return "Each click puts the next numbered circle."
         case .crop: return "Drag over the part of the picture to keep."
         case .hide: return "Drag over what should not be readable."
@@ -70,6 +74,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .arrow: return .red
         case .rectangle: return .orange
         case .text: return .blue
+        case .info: return .orange
         case .line: return .black
         case .pen: return .green
         case .counter: return .red
@@ -81,6 +86,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .arrow: return QMPalette.arrow
         case .rectangle: return QMPalette.box
         case .text: return QMPalette.text
+        case .info: return QMPalette.info
         case .line: return QMPalette.line
         case .pen: return QMPalette.pen
         case .counter: return QMPalette.counter
@@ -116,6 +122,10 @@ struct Mark: Identifiable {
     var corner: CGFloat = 12
     /// 0.27: strength of the see-through fill, 0…1 (was always 0.25).
     var fill: CGFloat = 0.25
+    /// 0.30: an Info box — a text mark drawn as a see-through tinted box with a thin edge (his sketch, 11 Dec 2026).
+    var info = false
+    /// 0.30: where the Info box's thin line points (picture points); nil = a box without a line.
+    var tip: CGPoint?
 
     // MARK: Shape facts
 
@@ -151,6 +161,7 @@ struct Mark: Identifiable {
     }
     var centre: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
     var canRotate: Bool {
+        if info { return false }   // the line would no longer meet the box
         switch kind { case .rect, .text: return true; default: return false }
     }
 
@@ -166,6 +177,7 @@ struct Mark: Identifiable {
         case .counter(let c, let l, let r): m.kind = .counter(centre: mv(c), label: l, radius: r)
         case .hide(let r): m.kind = .hide(r.offsetBy(dx: d.width, dy: d.height))
         }
+        if let t = tip { m.tip = mv(t) }
         return m
     }
 
@@ -195,6 +207,11 @@ struct Mark: Identifiable {
         guard len2 > 1 else { return 0 }
         let mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
         return 2 * ((h.x - mx) * -dy + (h.y - my) * dx) / len2
+    }
+    /// Where an Info box's line leaves the box: the middle of the side that faces the point (a corner when it is diagonal).
+    static func lineStart(_ r: CGRect, toward p: CGPoint) -> CGPoint {
+        let q = InfoBoxRule.lineStart(box: (Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)), tip: (Double(p.x), Double(p.y)))
+        return CGPoint(x: q.x, y: q.y)
     }
     static func box(_ pts: [CGPoint]) -> CGRect {
         guard let f = pts.first else { return .zero }
@@ -228,7 +245,10 @@ struct Mark: Identifiable {
             if pts.count == 1 { return near(pts[0], pts[0]) }
             for i in 1..<max(pts.count, 1) where near(pts[i - 1], pts[i]) { return true }
             return false
-        case .text: return frame.insetBy(dx: -t, dy: -t).contains(p)
+        case .text:
+            if frame.insetBy(dx: -t, dy: -t).contains(p) { return true }
+            if info, let tp = tip { return near(tp, Self.lineStart(frame, toward: tp)) }
+            return false
         case .counter(let c, _, let r): return hypot(p.x - c.x, p.y - c.y) <= r + t
         case .hide(let r): return r.insetBy(dx: -t, dy: -t).contains(p)
         }
@@ -326,6 +346,12 @@ enum MarkDrawing {
                 let p = penPath(pts)
                 p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round
                 p.stroke()
+            case .text(let o, let s, let size, let bold, let box) where mark.info:
+                let sz = Mark.textSizeNeeded(s, size: size, bold: bold, box: true)
+                let r = CGRect(origin: o, size: sz)
+                drawInfoBox(r, tip: mark.tip, colour: mark.colour)
+                let pad = Mark.textPad(box: true)
+                (s as NSString).draw(at: CGPoint(x: o.x + pad, y: o.y + pad), withAttributes: [.font: Mark.textFont(size: size, bold: bold), .foregroundColor: infoInk(mark.colour)])
             case .text(let o, let s, let size, let bold, let box):
                 let pad = Mark.textPad(box: box)
                 var fg = mark.colour
@@ -347,6 +373,31 @@ enum MarkDrawing {
             }
             NSGraphicsContext.restoreGraphicsState()
         }
+    }
+
+    // MARK: Info box
+
+    /// The see-through box and its thin line (0.30): a frosted light layer, a light tint of the colour, a thin edge in the colour;
+    /// the line runs from the side facing the point to the point, with a small dot there.
+    static func drawInfoBox(_ r: CGRect, tip: CGPoint?, colour c: NSColor) {
+        let edge = max(1.25, r.height / 22)
+        if let t = tip {
+            let a = Mark.lineStart(r, toward: t)
+            let l = NSBezierPath(); l.lineWidth = edge; l.lineCapStyle = .round
+            c.setStroke(); l.move(to: a); l.line(to: t); l.stroke()
+            let d = edge * 2.2
+            c.setFill(); NSBezierPath(ovalIn: CGRect(x: t.x - d, y: t.y - d, width: d * 2, height: d * 2)).fill()
+        }
+        let p = NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5)
+        NSColor.white.withAlphaComponent(CGFloat(InfoBoxRule.frost)).setFill(); p.fill()
+        c.withAlphaComponent(CGFloat(InfoBoxRule.tint)).setFill(); p.fill()
+        p.lineWidth = edge; c.setStroke(); p.stroke()
+    }
+    /// The words in an Info box: the mark's colour, or near-black for light colours (yellow) so they stay readable.
+    static func infoInk(_ c: NSColor) -> NSColor {
+        let s = c.usingColorSpace(.sRGB) ?? c
+        let lum = 0.299 * s.redComponent + 0.587 * s.greenComponent + 0.114 * s.blueComponent
+        return lum > 0.62 ? NSColor(srgbRed: 0.12, green: 0.12, blue: 0.12, alpha: 1) : c.blended(withFraction: 0.25, of: .black) ?? c
     }
 
     // MARK: Hide (mosaic)

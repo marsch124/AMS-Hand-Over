@@ -73,3 +73,24 @@ public enum SaveRules {
     public static let defaultFolderName = "Downloads, Quick Mark"
     public static let rightEnd: [(name: String, key: String)] = [("Save", "\u{2318}S"), ("Copy", "\u{2318}C"), ("Close", "\u{2318}W")]
 }
+
+/// 0.30: the Info box — a see-through box with words and an optional thin line to the thing it explains.
+public enum InfoBoxRule {
+    /// White layer under the tint, so the words read on any picture; and the tint of the mark's colour on top.
+    public static let frost = 0.72
+    public static let tint = 0.16
+    /// A drag shorter than this (points) is a click: a box without a line.
+    public static let minLine = 10.0
+    /// Where the line leaves the box (x, y, width, height) toward `tip`: the middle of the facing side,
+    /// or the nearest corner when the point lies diagonally outside the box. Inside the box: the middle.
+    public static func lineStart(box: (x: Double, y: Double, w: Double, h: Double), tip: (x: Double, y: Double)) -> (x: Double, y: Double) {
+        let minX = box.x, maxX = box.x + box.w, minY = box.y, maxY = box.y + box.h
+        let left = tip.x < minX, right = tip.x > maxX, above = tip.y < minY, below = tip.y > maxY
+        let x = left ? minX : right ? maxX : box.x + box.w / 2
+        let y = above ? minY : below ? maxY : box.y + box.h / 2
+        if !left && !right && !above && !below { return (box.x + box.w / 2, box.y + box.h / 2) }
+        if (left || right) && !(above || below) { return (x, box.y + box.h / 2) }
+        if (above || below) && !(left || right) { return (box.x + box.w / 2, y) }
+        return (x, y)
+    }
+}

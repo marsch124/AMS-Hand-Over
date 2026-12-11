@@ -94,6 +94,7 @@ struct ToolbarView: View {
     @AppStorage("barTool.line") private var tLine = true
     @AppStorage("barTool.pen") private var tPen = true
     @AppStorage("barTool.text") private var tText = true
+    @AppStorage("barTool.info") private var tInfo = true
     @AppStorage("barTool.counter") private var tCounter = true
     @AppStorage("barTool.crop") private var tCrop = true
     @AppStorage("barTool.hide") private var tHide = true
@@ -101,7 +102,7 @@ struct ToolbarView: View {
     /// The tools that show in the top row: Select always, the others when their switch in Settings is on.
     private var shownTools: [Tool] {
         let on: [Tool: Bool] = [.pan: tPan, .zoom: tZoom, .arrow: tArrow, .rectangle: tRectangle, .line: tLine, .pen: tPen,
-                                .text: tText, .counter: tCounter, .crop: tCrop, .hide: tHide]
+                                .text: tText, .info: tInfo, .counter: tCounter, .crop: tCrop, .hide: tHide]
         return Tool.allCases.filter { $0 == .select || on[$0] == true }
     }
     /// The bottom-row buttons that show, with the length of each one's grey key (for the width of the bar).
@@ -252,6 +253,10 @@ struct ToolbarView: View {
                     .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 84).accessibilityIdentifier("opt-textsize")
+            case .info:
+                Text("Drag from the thing to the box\u{2019}s place, then type.").foregroundStyle(.secondary)
+                Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 84).accessibilityIdentifier("opt-info-size")
             case .counter:
                 Picker("", selection: Binding(get: { state.counter.style }, set: { state.counter.style = $0 })) {
                     Text("1 2 3").tag(CounterStyle.numbers); Text("A B C").tag(CounterStyle.letters)

@@ -54,6 +54,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                         Mark(kind: .counter(centre: CGPoint(x: 680, y: 200), label: "2", radius: 14), colour: pink, width: 4),
                         Mark(kind: .text(origin: CGPoint(x: 300, y: 300), "Check this total", size: 26, bold: true, box: true), colour: blue, width: 4),
                     ]
+                    if CommandLine.arguments.contains("-qmInfoBox") {
+                        // Made for the invented Orders page (900 × 420): the line points at the first total.
+                        var i = Mark(kind: .text(origin: CGPoint(x: 610, y: 40), "Biggest order this week", size: 22, bold: false, box: true), colour: orange, width: 4)
+                        i.info = true; i.tip = CGPoint(x: 578, y: 136)
+                        st.marks = [i]
+                        st.select(.info)
+                    }
                     if CommandLine.arguments.contains("-qmSelectFirst") { st.select(.select); st.selection = st.marks[1].id }
                 }
             }

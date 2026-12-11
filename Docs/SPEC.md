@@ -472,3 +472,14 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Cause found 10 Dec 2026: AMS Text Mate's MouseWatcher sees every drag (> 5 pt) and, 0.09 s after mouse-up, calls SelectionReader.readByCopy: snapshot clipboard → press ⌘C in the front app → restore snapshot. In the editor ⌘C = Copy (done()), so the marked picture was copied and set lastCopied, then Text Mate restored the bare picture; recopy/leave-flush saw nothing changed.
 - Fix: Editor.toClipboard → guardClipboard: 0.5 s after each copy, if the editor is open, the pasteboard changeCount moved, its PNG differs from ours and it holds a picture (PNG or TIFF), ours is written back once (no further guard). Text on the clipboard is never replaced.
 - Test (DEBUG): `-qmOpenPicture <png> -qmDragRect` draws a box with simulated mouse events, imitates Text Mate's copy-and-restore, and writes the clipboard to /tmp/qmtest-clip.png after 1.5 s.
+
+
+## 0.30 (43) — Info box tool (11 Dec 2026)
+- His sketch: a small semi-transparent box with words and a thin line pointing at something.
+- Tool `Tool.info` "Info box", key I, SF Symbol `text.bubble`, tool colour `QMPalette.info` coral (day 0.93/0.40/0.33, night 1.0/0.58/0.50); marks start `MarkColour.orange`; Settings switch `barTool.info` (top row; key works when hidden).
+- Mark: a `.text` kind with `box: true`, `bold: false`, plus `Mark.info = true` and `Mark.tip: CGPoint?` (nil = no line). Saved in `MarkRecord` as `info` + `tip` [x, y] (older files: absent = plain text).
+- Making one: press at the thing, drag, let go where the box's top left should be → typing box opens there; drag shorter than `InfoBoxRule.minLine` (10 pt) = click → box at the click, no line. While dragging: dashed blue line preview. While typing: the box and line are drawn live by the canvas (text view has no background).
+- Drawing (`MarkDrawing.drawInfoBox`): line from `InfoBoxRule.lineStart` (middle of the side facing the tip; nearest corner when diagonal) to the tip, width max(1.25, box height / 22), dot radius 2.2 × width at the tip; box rounded 5 pt: white at `InfoBoxRule.frost` 0.72, then the colour at `InfoBoxRule.tint` 0.16, edge in the colour. Words: the colour darkened 25 %, or near-black when the colour is light (yellow).
+- Select: whole box + the line are clickable; handles = scale (corner, resizes words) and the tip dot (`HandleKind.end(1)`); no turn handle (`canRotate` false). Move/arrow keys/Option-drag move the tip too.
+- Bar options for Info box: one hint line + size S/M/L (shares Text's size and "follows picture").
+- Rule + test: `InfoBoxRule` (QMCore), `testInfoBoxLineStart`. Guide part "Info box" (picture guide-info day/night), sign line, What's new 0.30.

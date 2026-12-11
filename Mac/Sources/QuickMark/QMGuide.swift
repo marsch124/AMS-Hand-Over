@@ -114,6 +114,11 @@ enum QMGuideData {
             "Drag the dotted handle to move the bar; Settings, Quick Mark chooses which buttons show.",
             "Pin (\u{2318}P) keeps the finished picture floating above all windows; drag it, resize it, right-click to close.",
         ]),
+        QMGuidePart(title: "Info box", symbol: "text.bubble", colour: QMPalette.info, picture: "guide-info", lines: [
+            "Press I, then drag from the thing to where the box should sit, and type.",
+            "A click instead of a drag puts a box without a line.",
+            "Select it to move it; drag the dot to point elsewhere, the round corner handle to resize.",
+        ]),
         QMGuidePart(title: "Keys", symbol: "keyboard", colour: QMPalette.pen, picture: "guide-keys", lines: [
             "Settings, Keys: six keys that work in every app (the sixth, \u{2303} \u{2325} H, opens History); ⌘, or the gear opens Settings from the marking window.",
             "Click a box and press the new keys; ⌃, ⌥ or ⌘ must be in them.",
@@ -123,7 +128,7 @@ enum QMGuideData {
     ]
 
     static let signs: [QMGuideSign] = [
-        QMGuideSign(sample: .symbol("arrow.up.right", QMPalette.arrow), meaning: "A tool's own colour: Arrow red, Rectangle orange, Line black, Pen green, Text blue, Counter pink, Crop indigo. Its marks start in that colour."),
+        QMGuideSign(sample: .symbol("arrow.up.right", QMPalette.arrow), meaning: "A tool's own colour: Arrow red, Rectangle orange, Line black, Pen green, Text blue, Info box coral (its boxes start orange), Counter pink, Crop indigo. Its marks start in that colour."),
         QMGuideSign(sample: .dot(QMPalette.arrow), meaning: "The colour dot in the bar: the colour of the next mark (or the selected mark); press it to change."),
         QMGuideSign(sample: .frame(.blue), meaning: "A dashed blue frame with handles: the selected mark."),
         QMGuideSign(sample: .ring(.orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
@@ -134,6 +139,7 @@ enum QMGuideData {
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("cursorarrow.click", QMPalette.arrow), meaning: "\u{201C}Selected\u{201D} next to the tool name: the settings in the framed box change the mark you clicked."),
+        QMGuideSign(sample: .symbol("text.bubble", QMPalette.info), meaning: "A see-through box with words and a thin line ending in a dot: an Info box; the dot is the thing it explains."),
         QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
         QMGuideSign(sample: .symbol("lineweight", Color.secondary), meaning: "The line symbol in the bar: the thickness of the next mark (or the selected mark); press it to change."),
         QMGuideSign(sample: .symbol("doc.on.doc", QMPalette.app), meaning: "Symbol with two sheets: Copy. It turns green with a tick for two seconds, and the green \u{201C}Copied\u{201D} pill shows: the picture is on the clipboard."),
