@@ -44,7 +44,7 @@ public struct CounterSequence: Equatable {
 /// The bar's picker shows a circle for them, not a line (his ask, 11 Dec 2026).
 public enum CounterSize {
     /// Radius in picture points of a new circle: small, medium, large.
-    public static let radii: [Double] = [10, 13, 18]
+    public static let radii: [Double] = [7, 9, 12]  // 0.34: a third smaller (was 10 / 13 / 18, his ask)
     /// Diameter in points of the circle sign in the bar and in its list: grows with the size.
     public static let signDiameters: [Double] = [7, 10, 13]
     /// Words in the list while Counter is chosen.

@@ -52,7 +52,7 @@ struct MarkRecord: Codable {
         case "pen" where !p.isEmpty: k = .pen(p)
         case "text" where p.count == 1: k = .text(origin: p[0], text ?? "", size: CGFloat(number ?? 18), bold: flags?["bold"] ?? true, box: flags?["box"] ?? false)
         case "hide" where points.count == 4: k = .hide(CGRect(x: points[0], y: points[1], width: points[2], height: points[3]))
-        case "counter" where p.count == 1: k = .counter(centre: p[0], label: text ?? "1", radius: CGFloat(number ?? 13))
+        case "counter" where p.count == 1: k = .counter(centre: p[0], label: text ?? "1", radius: CGFloat(number ?? 9))
         default: return nil
         }
         let colour = NSColor(srgbRed: rgba[safe: 0] ?? 1, green: rgba[safe: 1] ?? 0, blue: rgba[safe: 2] ?? 0, alpha: rgba[safe: 3] ?? 1)

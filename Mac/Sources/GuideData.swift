@@ -53,6 +53,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.34", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Numbered circles (Counter, key N) are smaller in all three sizes, about a third: size Small is now 7 (before 10), Medium 9 (before 13), Large 12 (before 18). The number inside shrinks with the circle, so it still fits. Circles you placed before keep their size.",
+            ]),
+        ]),
         Release(version: "0.33", date: "11 December 2026", sections: [
             ("Changed", [
                 "Counter (key N): the size symbol in the marking bar, right of the colour dot, is now an empty circle instead of a line. The circle is small, medium or large, just like the numbered circles you place. Its list shows three circles named Small, Medium and Large (keys 7, 8, 9). Before: a line with Thin, Medium and Thick, which did not say that it sets the circle\u{2019}s size. All other tools keep the line.",
