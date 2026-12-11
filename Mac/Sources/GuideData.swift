@@ -53,6 +53,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.33", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Counter (key N): the size symbol in the marking bar, right of the colour dot, is now an empty circle instead of a line. The circle is small, medium or large, just like the numbered circles you place. Its list shows three circles named Small, Medium and Large (keys 7, 8, 9). Before: a line with Thin, Medium and Thick, which did not say that it sets the circle\u{2019}s size. All other tools keep the line.",
+                "A numbered circle you selected also shows its own size there, and choosing another size makes that circle smaller or bigger (radius 10, 13 or 18 points). Before: choosing a size for a selected circle changed nothing you could see.",
+            ]),
+        ]),
         Release(version: "0.32", date: "11 December 2026", sections: [
             ("Fixed", [
                 "A picture of a window (click a window while capturing) could come out taller than the window, with a big white area under it when Beautify was on. The picture is now exactly the window: Quick Mark asks the Mac for the window's own size and cuts away any see-through space left at the edges. Before: up to half the picture could be empty white.",

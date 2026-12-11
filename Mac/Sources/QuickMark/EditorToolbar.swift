@@ -142,6 +142,19 @@ struct ToolbarView: View {
         return img
     }
 
+    /// 0.33: an outlined circle as big as the Counter size, for the size button and its list (his ask: a circle, not a line).
+    static func circleImage(_ index: Int) -> NSImage {
+        let d = CGFloat(CounterSize.signDiameter(index))
+        let img = NSImage(size: NSSize(width: 20, height: 15), flipped: false) { r in
+            NSColor.black.setStroke()
+            let p = NSBezierPath(ovalIn: NSRect(x: (r.width - d) / 2, y: (r.height - d) / 2, width: d, height: d))
+            p.lineWidth = 1.6; p.stroke()
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+
     /// The colour of the next mark (or of the selected one): one dot; a press lists the six colours.
     /// An AppKit menu, not a SwiftUI Menu: in this floating bar the SwiftUI list drew blank rows (his report, 8 Dec 2026).
     private var colourMenu: some View {
@@ -164,20 +177,26 @@ struct ToolbarView: View {
     }
 
     /// The thickness of the next mark (or of the selected one): one line symbol; a press lists the three.
+    /// 0.33: for the Counter tool it is the circle size: circles instead of lines, Small / Medium / Large.
     private var thicknessMenu: some View {
-        Button {
+        let counter = state.barTool == .counter
+        let now = Thickness.allCases.firstIndex(of: state.shownThickness) ?? 1
+        let name: (Int) -> String = { counter ? CounterSize.names[$0] : Thickness.allCases[$0].rawValue.capitalized }
+        let image: (Int) -> NSImage = { counter ? Self.circleImage($0) : Self.lineImage(Thickness.allCases[$0]) }
+        return Button {
             BarMenu.pop(Thickness.allCases.enumerated().map { i, t in
-                BarMenu.Entry(title: t.rawValue.capitalized, key: "\(i + 7)", image: Self.lineImage(t), on: t == state.shownThickness) { state.setThickness(t) }
+                BarMenu.Entry(title: name(i), key: "\(i + 7)", image: image(i), on: i == now) { state.setThickness(t) }
             })
         } label: {
             HStack(spacing: 2) {
-                Image(nsImage: Self.lineImage(state.shownThickness))
+                Image(nsImage: image(now))
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
             }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).fixedSize()
-        .hoverTip("Thickness: \(state.shownThickness.rawValue.capitalized)", key: "7  8  9", "Press to choose Thin, Medium or Thick, or press 7, 8 or 9.", id: "thickness")
-        .accessibilityLabel("Thickness").accessibilityValue(state.shownThickness.rawValue.capitalized)
+        .hoverTip(counter ? "Circle size: \(name(now))" : "Thickness: \(name(now))", key: "7  8  9",
+                  counter ? "Press to choose a Small, Medium or Large circle, or press 7, 8 or 9." : "Press to choose Thin, Medium or Thick, or press 7, 8 or 9.", id: "thickness")
+        .accessibilityLabel(counter ? "Circle size" : "Thickness").accessibilityValue(name(now))
         .accessibilityIdentifier("thickness")
     }
 

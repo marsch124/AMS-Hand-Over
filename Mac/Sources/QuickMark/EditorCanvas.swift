@@ -329,7 +329,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .counter:
             state.checkpoint()
             let label = state.counter.take()
-            let radius: CGFloat = state.thickness == .thin ? 10 : state.thickness == .medium ? 13 : 18
+            let radius = CGFloat(CounterSize.radius(Thickness.allCases.firstIndex(of: state.thickness) ?? 1))
             state.marks.append(Mark(kind: .counter(centre: p, label: label, radius: radius), colour: state.colour.ns))
         case .arrow, .rectangle, .line, .pen, .hide:
             drag = .draw

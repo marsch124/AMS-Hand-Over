@@ -177,9 +177,16 @@ final class EditorState: ObservableObject {
     }
 
     func setThickness(_ t: Thickness) {
-        if tool == .select, selection != nil { editSelected { $0.width = CGFloat(t.points) } } else { thickness = t }
+        guard tool == .select, selection != nil else { thickness = t; return }
+        let i = Thickness.allCases.firstIndex(of: t) ?? 1
+        editSelected {
+            // 0.33: for a numbered circle the size is its radius, not a line width.
+            if case .counter(let c, let l, _) = $0.kind { $0.kind = .counter(centre: c, label: l, radius: CGFloat(CounterSize.radius(i))) }
+            else { $0.width = CGFloat(t.points) }
+        }
     }
     var shownThickness: Thickness {
+        if tool == .select, let m = selectedMark, case .counter(_, _, let r) = m.kind { return Thickness.allCases[CounterSize.nearestIndex(radius: Double(r))] }
         if tool == .select, let m = selectedMark { return Thickness.allCases.min { abs($0.points - Double(m.width)) < abs($1.points - Double(m.width)) } ?? .medium }
         return thickness
     }

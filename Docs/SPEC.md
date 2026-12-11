@@ -494,3 +494,9 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 ## 0.32 (45) — window pictures without white space below (11 Dec 2026)
 - His report: a window capture with Beautify showed a large white area under the window (picture 1120 × 1400 px, window only ~720 px high; the rest see-through, painted white by Beautify's card).
 - Fix (Capture.swift `captureWindow`): the size asked from ScreenCaptureKit is the SCWindow's own frame (was the CGWindowList rectangle); then `trimSeeThrough` cuts fully see-through rows/columns (alpha ≤ 8) off the edges and moves the screen rectangle to match (top edge kept). Rules in QMCore `WindowTrim` (contentBounds, trimmedRect), test `testWindowTrimCutsSeeThroughSpaceBelow`.
+
+## 0.33 (46) — Counter size shows as a circle (11 Dec 2026)
+- His ask (screenshot of the bar with Counter chosen): the thickness sign should be a circle, not a line, when Number/Counter is used.
+- `ToolbarView.thicknessMenu`: when `state.barTool == .counter` the button and its NSMenu rows use `circleImage(index)` — an outlined template circle (stroke 1.6) of diameter `CounterSize.signDiameters` 7 / 10 / 13 pt in a 20 × 15 tile — and the names `CounterSize.names` Small / Medium / Large. Hover tip "Circle size: …", accessibility label "Circle size" (identifier stays `thickness`). Every other tool keeps the line (Thin / Medium / Thick).
+- QMCore `CounterSize`: radii 10 / 13 / 18 (new circles, same as before), `nearestIndex(radius:)`. A selected counter shows its nearest size; `setThickness` on a selected counter sets its radius (before it set the unused stroke width, so nothing changed).
+- Guide: Counter line names the size circle; sign "empty circle = circle size" (sample `.ring`). Test `testCounterSizeCircleSign`.

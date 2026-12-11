@@ -39,3 +39,21 @@ public struct CounterSequence: Equatable {
     /// Changing the start number sets what the next circle carries (at least 1).
     public mutating func setStart(_ n: Int) { next = max(1, n) }
 }
+
+/// 0.33: the three sizes of a numbered circle (the thickness choice 7 8 9 means size for the Counter tool).
+/// The bar's picker shows a circle for them, not a line (his ask, 11 Dec 2026).
+public enum CounterSize {
+    /// Radius in picture points of a new circle: small, medium, large.
+    public static let radii: [Double] = [10, 13, 18]
+    /// Diameter in points of the circle sign in the bar and in its list: grows with the size.
+    public static let signDiameters: [Double] = [7, 10, 13]
+    /// Words in the list while Counter is chosen.
+    public static let names = ["Small", "Medium", "Large"]
+
+    public static func radius(_ index: Int) -> Double { radii[min(max(index, 0), 2)] }
+    public static func signDiameter(_ index: Int) -> Double { signDiameters[min(max(index, 0), 2)] }
+    /// The size closest to a circle's radius (a resized circle shows the nearest choice).
+    public static func nearestIndex(radius: Double) -> Int {
+        radii.indices.min { abs(radii[$0] - radius) < abs(radii[$1] - radius) } ?? 1
+    }
+}

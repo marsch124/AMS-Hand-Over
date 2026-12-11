@@ -222,4 +222,14 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(r, CGRect(x: 100, y: 101.5, width: 2, height: 1.5))   // top edge stays at 103
         XCTAssertNil(WindowTrim.contentBounds(alpha: [0, 0, 0, 0], width: 2, height: 2))
     }
+
+    /// 0.33: Counter's three sizes: radius and circle sign grow together; a resized circle shows the nearest size.
+    func testCounterSizeCircleSign() {
+        XCTAssertEqual(CounterSize.radii, [10, 13, 18])
+        XCTAssertEqual(CounterSize.signDiameters, [7, 10, 13])
+        XCTAssertEqual(CounterSize.names, ["Small", "Medium", "Large"])
+        XCTAssertEqual(CounterSize.nearestIndex(radius: 16.5), 2)
+        XCTAssertEqual(CounterSize.nearestIndex(radius: 6), 0)
+        XCTAssertEqual(CounterSize.radius(9), 18)
+    }
 }
