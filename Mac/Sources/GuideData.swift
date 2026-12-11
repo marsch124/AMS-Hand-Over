@@ -53,6 +53,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.31", date: "11 December 2026", sections: [
+            ("New", [
+                "A small see-through tab sits on the top right edge of the marking bar and says \u{201C}AMS Hand Over app + Quick Mark\u{201D}, in the app's green. It reminds you that Quick Mark is part of AMS Hand Over. Rest the pointer on it for a short explanation. Before: the bar showed no app name.",
+            ]),
+            ("Changed", [
+                "The bar window is 17 points taller because of the tab; the bar itself keeps its size and place.",
+            ]),
+        ]),
         Release(version: "0.30", date: "11 December 2026", sections: [
             ("New", [
                 "Info box, a new tool in the marking bar (key I, speech-bubble symbol, coral): a small see-through box with your words and a thin line that points at the thing it explains, ending in a small dot.",

@@ -483,3 +483,10 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Select: whole box + the line are clickable; handles = scale (corner, resizes words) and the tip dot (`HandleKind.end(1)`); no turn handle (`canRotate` false). Move/arrow keys/Option-drag move the tip too.
 - Bar options for Info box: one hint line + size S/M/L (shares Text's size and "follows picture").
 - Rule + test: `InfoBoxRule` (QMCore), `testInfoBoxLineStart`. Guide part "Info box" (picture guide-info day/night), sign line, What's new 0.30.
+
+
+## 0.31 (44) — app name tab on the marking bar (11 Dec 2026)
+- His ask: he forgets that Quick Mark is part of AMS Hand Over → a small semi-transparent tab on the bar's top right edge.
+- `ToolbarView.nameTab`: text `AppNameTab.text` "AMS Hand Over app + Quick Mark" (QMCore), caption semibold in `QMPalette.app` green; top corners rounded 6, ultra-thin material + green 10 % tint, 1 pt edge like the bar (primary 15 %), whole tab at `AppNameTab.opacity` 0.85; 14 pt in from the bar's right end; overlaps the bar's edge by 1 pt (VStack spacing −1). Hover tip explains it. Not clickable. Identifier `app-name-tab`.
+- The bar panel's height follows fittingSize: 71 → 88 pt. Placement unchanged (bottom left kept for a moved bar).
+- Test `testAppNameTab`. Guide: line in "Copy, send, drag out", sign line, What's new 0.31.

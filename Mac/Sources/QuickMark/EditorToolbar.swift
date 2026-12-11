@@ -368,7 +368,31 @@ struct ToolbarView: View {
         .hoverTip(state.justCopied ? "Copied" : "Copy", key: "\u{2318}C or Return", "Puts the picture on the clipboard; the window stays open.", id: "done")
     }
 
+    /// 0.31 (his ask, 11 Dec 2026): a small see-through tab on the bar's top right edge with the app's name,
+    /// so he remembers that Quick Mark lives inside AMS Hand Over.
+    private var nameTab: some View {
+        Text(AppNameTab.text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(QMPalette.app)
+            .padding(.horizontal, 9).padding(.top, 2).padding(.bottom, 3)
+            .background(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6).fill(.ultraThinMaterial))
+            .background(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6).fill(QMPalette.app.opacity(0.10)))
+            .overlay(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6).stroke(Color.primary.opacity(0.15), lineWidth: 1))
+            .opacity(AppNameTab.opacity)
+            .padding(.trailing, 14)
+            .accessibilityIdentifier("app-name-tab")
+            .hoverTip("AMS Hand Over app + Quick Mark", "Quick Mark is part of AMS Hand Over: its symbol in the menu bar opens both.", id: "app-name-tab")
+    }
+
     var body: some View {
+        VStack(alignment: .trailing, spacing: -1) {
+            nameTab
+            bar
+        }
+        .fixedSize()
+    }
+
+    private var bar: some View {
         HStack(alignment: .center, spacing: 2) {
             Grip { state.onResetBarPlace() }
                 .frame(width: 12, height: 44)

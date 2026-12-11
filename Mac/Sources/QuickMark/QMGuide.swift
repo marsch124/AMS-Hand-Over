@@ -112,6 +112,7 @@ enum QMGuideData {
             "Save puts a PNG in Downloads, Quick Mark; Settings, Quick Mark page picks another folder.",
             "Rest the pointer on any symbol to read its name, key and what it does.",
             "Drag the dotted handle to move the bar; Settings, Quick Mark chooses which buttons show.",
+            "The see-through tab on the bar\u{2019}s top right names the app: AMS Hand Over app + Quick Mark.",
             "Pin (\u{2318}P) keeps the finished picture floating above all windows; drag it, resize it, right-click to close.",
         ]),
         QMGuidePart(title: "Info box", symbol: "text.bubble", colour: QMPalette.info, picture: "guide-info", lines: [
@@ -139,6 +140,7 @@ enum QMGuideData {
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("cursorarrow.click", QMPalette.arrow), meaning: "\u{201C}Selected\u{201D} next to the tool name: the settings in the framed box change the mark you clicked."),
+        QMGuideSign(sample: .frame(QMPalette.app), meaning: "Green see-through tab on top of the marking bar: the app\u{2019}s name, AMS Hand Over app + Quick Mark. It does nothing when pressed."),
         QMGuideSign(sample: .symbol("text.bubble", QMPalette.info), meaning: "A see-through box with words and a thin line ending in a dot: an Info box; the dot is the thing it explains."),
         QMGuideSign(sample: .symbol("1.circle", QMPalette.counter), meaning: "A numbered (or lettered) circle: a Counter mark; the next one carries the next number."),
         QMGuideSign(sample: .symbol("lineweight", Color.secondary), meaning: "The line symbol in the bar: the thickness of the next mark (or the selected mark); press it to change."),

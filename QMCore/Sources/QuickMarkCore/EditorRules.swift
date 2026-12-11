@@ -94,3 +94,10 @@ public enum InfoBoxRule {
         return (x, y)
     }
 }
+
+/// 0.31: the small see-through tab on the marking bar's top right edge, naming the app Quick Mark belongs to.
+public enum AppNameTab {
+    public static let text = "AMS Hand Over app + Quick Mark"
+    /// How much of the tab shows (the picture behind stays visible through it).
+    public static let opacity = 0.85
+}

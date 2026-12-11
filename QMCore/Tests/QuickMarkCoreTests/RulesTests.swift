@@ -205,4 +205,10 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (20, 20)).x, 100); XCTAssertEqual(InfoBoxRule.lineStart(box: box, tip: (20, 20)).y, 100)
         XCTAssertTrue(InfoBoxRule.frost > 0 && InfoBoxRule.frost < 1, "the box must stay see-through")
     }
+
+    /// 0.31: the bar's name tab names both, and stays see-through.
+    func testAppNameTab() {
+        XCTAssertEqual(AppNameTab.text, "AMS Hand Over app + Quick Mark")
+        XCTAssertTrue(AppNameTab.opacity > 0.5 && AppNameTab.opacity < 1)
+    }
 }
