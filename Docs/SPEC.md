@@ -490,3 +490,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - `ToolbarView.nameTab`: text `AppNameTab.text` "AMS Hand Over app + Quick Mark" (QMCore), caption semibold in `QMPalette.app` green; top corners rounded 6, ultra-thin material + green 10 % tint, 1 pt edge like the bar (primary 15 %), whole tab at `AppNameTab.opacity` 0.85; 14 pt in from the bar's right end; overlaps the bar's edge by 1 pt (VStack spacing −1). Hover tip explains it. Not clickable. Identifier `app-name-tab`.
 - The bar panel's height follows fittingSize: 71 → 88 pt. Placement unchanged (bottom left kept for a moved bar).
 - Test `testAppNameTab`. Guide: line in "Copy, send, drag out", sign line, What's new 0.31.
+
+## 0.32 (45) — window pictures without white space below (11 Dec 2026)
+- His report: a window capture with Beautify showed a large white area under the window (picture 1120 × 1400 px, window only ~720 px high; the rest see-through, painted white by Beautify's card).
+- Fix (Capture.swift `captureWindow`): the size asked from ScreenCaptureKit is the SCWindow's own frame (was the CGWindowList rectangle); then `trimSeeThrough` cuts fully see-through rows/columns (alpha ≤ 8) off the edges and moves the screen rectangle to match (top edge kept). Rules in QMCore `WindowTrim` (contentBounds, trimmedRect), test `testWindowTrimCutsSeeThroughSpaceBelow`.

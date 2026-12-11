@@ -211,4 +211,15 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(AppNameTab.text, "AMS Hand Over app + Quick Mark")
         XCTAssertTrue(AppNameTab.opacity > 0.5 && AppNameTab.opacity < 1)
     }
+
+    func testWindowTrimCutsSeeThroughSpaceBelow() {
+        // 4 wide, 6 high: only the top 3 rows are the window, the rest is see-through.
+        var a = [UInt8](repeating: 0, count: 24)
+        for i in 0..<12 { a[i] = 255 }
+        let kept = WindowTrim.contentBounds(alpha: a, width: 4, height: 6)
+        XCTAssertEqual(kept, CGRect(x: 0, y: 0, width: 4, height: 3))
+        let r = WindowTrim.trimmedRect(CGRect(x: 100, y: 100, width: 2, height: 3), imageWidth: 4, imageHeight: 6, kept: kept!)
+        XCTAssertEqual(r, CGRect(x: 100, y: 101.5, width: 2, height: 1.5))   // top edge stays at 103
+        XCTAssertNil(WindowTrim.contentBounds(alpha: [0, 0, 0, 0], width: 2, height: 2))
+    }
 }

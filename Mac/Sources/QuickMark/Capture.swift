@@ -403,17 +403,36 @@ final class CaptureController {
                 guard let w = content.windows.first(where: { $0.windowID == win.id }) else { await MainActor.run { ScreenAccess.explain() }; return }
                 let filter = SCContentFilter(desktopIndependentWindow: w)
                 let config = SCStreamConfiguration()
-                config.width = Int((win.rect.width * scale).rounded())
-                config.height = Int((win.rect.height * scale).rounded())
+                // 0.32: ask for the window's own size, so the Mac does not fit it into a bigger frame (see-through space below).
+                let size = w.frame.size.width > 0 ? w.frame.size : win.rect.size
+                let rect = NSRect(x: win.rect.minX, y: win.rect.maxY - size.height, width: size.width, height: size.height)
+                config.width = Int((size.width * scale).rounded())
+                config.height = Int((size.height * scale).rounded())
                 config.showsCursor = false
                 config.ignoreShadowsSingleWindow = true
-                let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-                await MainActor.run { self.onCaptured(image, win.rect) }
+                let raw = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+                let (image, kept) = Self.trimSeeThrough(raw, rect: rect)
+                await MainActor.run { self.onCaptured(image, kept) }
             } catch {
                 NSLog("Quick Mark: window capture failed: \(error)")
                 await MainActor.run { ScreenAccess.explain() }
             }
         }
+    }
+
+    /// 0.32: cuts see-through space off the edges of a window picture, and moves the screen rectangle to match.
+    static func trimSeeThrough(_ img: CGImage, rect: NSRect) -> (CGImage, NSRect) {
+        let w = img.width, h = img.height
+        var alpha = [UInt8](repeating: 0, count: w * h)
+        let ok = alpha.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard ok, let kept = WindowTrim.contentBounds(alpha: alpha, width: w, height: h),
+              kept.size != CGSize(width: w, height: h), let cut = img.cropping(to: kept) else { return (img, rect) }
+        return (cut, WindowTrim.trimmedRect(rect, imageWidth: w, imageHeight: h, kept: kept))
     }
 
     /// The picture of a screen area, as sharp as the screen (Retina pixels), with no cursor.

@@ -53,6 +53,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.32", date: "11 December 2026", sections: [
+            ("Fixed", [
+                "A picture of a window (click a window while capturing) could come out taller than the window, with a big white area under it when Beautify was on. The picture is now exactly the window: Quick Mark asks the Mac for the window's own size and cuts away any see-through space left at the edges. Before: up to half the picture could be empty white.",
+            ]),
+        ]),
         Release(version: "0.31", date: "11 December 2026", sections: [
             ("New", [
                 "A small see-through tab sits on the top right edge of the marking bar and says \u{201C}AMS Hand Over app + Quick Mark\u{201D}, in the app's green. It reminds you that Quick Mark is part of AMS Hand Over. Rest the pointer on it for a short explanation. Before: the bar showed no app name.",
