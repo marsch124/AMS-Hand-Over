@@ -27,7 +27,12 @@ struct Snapshot {
 final class EditorState: ObservableObject {
     @Published var tool: Tool = .arrow
     @Published var colours: [Tool: MarkColour] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, AppSettings.colour(for: $0)) })
-    @Published var thickness: Thickness = .medium
+    /// 0.35: each tool keeps its own last size, remembered between pictures (was one size for all, back to Medium each picture).
+    @Published var sizes: [Tool: Thickness] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, ToolSize.load($0.rawValue, from: .standard)) })
+    var thickness: Thickness {
+        get { sizes[tool] ?? .medium }
+        set { sizes[tool] = newValue; ToolSize.save(newValue, for: tool.rawValue, to: .standard) }
+    }
     /// 0.27: fill tick and rounded tick are remembered between pictures; rounded starts on.
     @Published var rectFilled = UserDefaults.standard.bool(forKey: "rectFilled") { didSet { UserDefaults.standard.set(rectFilled, forKey: "rectFilled") } }
     @Published var rectRounded = UserDefaults.standard.object(forKey: "rectRounded") as? Bool ?? true { didSet { UserDefaults.standard.set(rectRounded, forKey: "rectRounded") } }

@@ -224,6 +224,16 @@ final class EditorLaneRulesTests: XCTestCase {
     }
 
     /// 0.33: Counter's three sizes: radius and circle sign grow together; a resized circle shows the nearest size.
+    func testEachToolRemembersItsSize() {
+        let d = UserDefaults(suiteName: "test.toolsize.\(UUID().uuidString)")!
+        XCTAssertEqual(ToolSize.load("counter", from: d), .medium)
+        ToolSize.save(.thin, for: "counter", to: d)
+        ToolSize.save(.thick, for: "arrow", to: d)
+        XCTAssertEqual(ToolSize.load("counter", from: d), .thin)
+        XCTAssertEqual(ToolSize.load("arrow", from: d), .thick)
+        XCTAssertEqual(ToolSize.load("pen", from: d), .medium)
+    }
+
     func testCounterSizeCircleSign() {
         XCTAssertEqual(CounterSize.radii, [7, 9, 12])
         XCTAssertEqual(CounterSize.signDiameters, [7, 10, 13])

@@ -53,6 +53,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.35", date: "11 December 2026", sections: [
+            ("Changed", [
+                "Every tool now remembers the last size you chose, just as it already remembered its colour. Pick Small for numbered circles once, and every new circle stays small, in the next picture too and after the Mac restarts. Arrow, Rectangle, Line, Pen and the others each keep their own thickness. Before: one size for all tools, and it went back to Medium with every new picture.",
+            ]),
+        ]),
         Release(version: "0.34", date: "11 December 2026", sections: [
             ("Changed", [
                 "Numbered circles (Counter, key N) are smaller in all three sizes, about a third: size Small is now 7 (before 10), Medium 9 (before 13), Large 12 (before 18). The number inside shrinks with the circle, so it still fits. Circles you placed before keep their size.",

@@ -495,6 +495,10 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - His report: a window capture with Beautify showed a large white area under the window (picture 1120 × 1400 px, window only ~720 px high; the rest see-through, painted white by Beautify's card).
 - Fix (Capture.swift `captureWindow`): the size asked from ScreenCaptureKit is the SCWindow's own frame (was the CGWindowList rectangle); then `trimSeeThrough` cuts fully see-through rows/columns (alpha ≤ 8) off the edges and moves the screen rectangle to match (top edge kept). Rules in QMCore `WindowTrim` (contentBounds, trimmedRect), test `testWindowTrimCutsSeeThroughSpaceBelow`.
 
+## 0.35 (48) — each tool remembers its size (11 Dec 2026)
+- His ask: remember the last choice (he picked Small circles), for all tools.
+- `EditorState.thickness` is now computed from `sizes: [Tool: Thickness]`, loaded at start and saved on every change via QMCore `ToolSize` (UserDefaults key `size.<tool rawValue>`, missing = Medium). Before: one `@Published thickness = .medium` shared by all tools, reset with every new editor. Changing the size of a selected mark (Select tool) does not change the remembered size. Style sets still set the size of the tool in use. Test `testEachToolRemembersItsSize`.
+
 ## 0.34 (47) — smaller numbered circles (11 Dec 2026)
 - His ask: small, medium and large numbered circles all smaller.
 - QMCore `CounterSize.radii` 10 / 13 / 18 → 7 / 9 / 12 picture points (about −30 %). Number font still `r × 1.15` (one character) / `r × 0.95` (two), so it shrinks with the circle. Bar sign diameters unchanged (7 / 10 / 13). Fallback radius for an old saved counter with no size: 13 → 9. Saved circles keep their own radius. Test `testCounterSizeCircleSign` updated.
