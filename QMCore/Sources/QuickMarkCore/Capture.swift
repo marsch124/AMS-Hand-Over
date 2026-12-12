@@ -196,3 +196,14 @@ public enum HistoryRules {
         return min(max(index + step, 0), count - 1)
     }
 }
+
+/// Timer capture choices in the menu (0.36: 1 second added; before 3 and 5 only).
+public enum TimerCapture {
+    public static let seconds = [1, 3, 5]
+    /// Menu row name, e.g. "Area in 1 second", "Full screen in 3 seconds".
+    public static func title(fullScreen: Bool, seconds s: Int) -> String {
+        "\(fullScreen ? "Full screen" : "Area") in \(s) \(s == 1 ? "second" : "seconds")"
+    }
+    /// Menu tag: 100 + seconds for an area, 200 + seconds for the full screen.
+    public static func tag(fullScreen: Bool, seconds s: Int) -> Int { (fullScreen ? 200 : 100) + s }
+}

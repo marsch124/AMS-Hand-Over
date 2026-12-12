@@ -69,6 +69,14 @@ final class RulesTests: XCTestCase {
     }
 
     /// 0.20: links from AMS Launch Mate. A file or a foreign link is never taken for one.
+    func testTimerCaptureOffersOneThreeFiveSeconds() {
+        XCTAssertEqual(TimerCapture.seconds, [1, 3, 5])
+        XCTAssertEqual(TimerCapture.title(fullScreen: false, seconds: 1), "Area in 1 second")
+        XCTAssertEqual(TimerCapture.title(fullScreen: true, seconds: 5), "Full screen in 5 seconds")
+        XCTAssertEqual(TimerCapture.tag(fullScreen: false, seconds: 1) % 100, 1)
+        XCTAssertGreaterThanOrEqual(TimerCapture.tag(fullScreen: true, seconds: 3), 200)
+    }
+
     func testHandOverLinks() {
         XCTAssertEqual(HandOverLink.parse(URL(string: "amshandover://capture/area")!), .capture(.area))
         XCTAssertEqual(HandOverLink.parse(URL(string: "AMSHandOver://capture")!), .capture(.area))

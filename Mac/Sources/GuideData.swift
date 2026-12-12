@@ -53,6 +53,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.36", date: "12 December 2026", sections: [
+            ("New", [
+                "Timer capture now has 1 second too, next to 3 and 5. Open the menu bar pen, Timer capture, and pick Area in 1 second, 3 seconds or 5 seconds, or Full screen in 1, 3 or 5 seconds. For an area you drag the frame first, then a big number counts down and the picture is taken. Before: only 3 or 5 seconds.",
+            ]),
+        ]),
         Release(version: "0.35", date: "11 December 2026", sections: [
             ("Changed", [
                 "Every tool now remembers the last size you chose, just as it already remembered its colour. Pick Small for numbered circles once, and every new circle stays small, in the next picture too and after the Mac restarts. Arrow, Rectangle, Line, Pen and the others each keep their own thickness. Before: one size for all tools, and it went back to Medium with every new picture.",

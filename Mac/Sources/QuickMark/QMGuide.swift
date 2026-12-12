@@ -83,7 +83,7 @@ enum QMGuideData {
             "Style menu: save the colours and options under a name and put them back in one click.",
         ]),
         QMGuidePart(title: "Timer, scrolling, recording", symbol: "timer", colour: QMPalette.crop, picture: "guide-capture-more", lines: [
-            "Timer capture (menu): area or full screen after 3 or 5 seconds.",
+            "Timer capture (menu): area or full screen after 1, 3 or 5 seconds.",
             "Scrolling capture: drag an area, scroll slowly, press Done for one tall picture.",
             "Record an area: a video until Stop; it lands in Movies, Hand Over.",
             "Then a small panel offers Show in Finder, Send to iPhone and Copy; Finder no longer opens by itself.",

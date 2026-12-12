@@ -191,7 +191,7 @@ Double-click to edit a text again; turning a pen stroke or a counter; a Windows 
 - **History** (`Application Support/AMS Hand Over/History/<session>/`: base.png, marks.json, finished.png): written on Copy, Save, Send, To iPhone Photos, Send to Anna, and on Close when there are marks; newest 20 kept. Menu "Recent pictures" lists them with a thumbnail; choosing one reopens the editor at the stored point size with marks and crop, tool Select.
 - **To iPhone Photos:** the PNG is sent with the file-name prefix `ToPhotos-`; the iPhone saves such files into Photos and strips the prefix.
 - **Send to Anna (Quick send):** Settings › Quick Mark › Quick send: name (default Anna) and phone/email. The button opens Messages (NSSharingService composeMessage) with the picture and that recipient; nothing is sent until he presses Send in Messages. Without an address an alert says where to set it.
-- **Timer capture** (menu ▸ Timer capture): area in 3/5 s (drag first, then countdown), full screen in 3/5 s.
+- **Timer capture** (menu ▸ Timer capture): area in 1/3/5 s (drag first, then countdown), full screen in 1/3/5 s (1 s added in 0.36).
 - **Scrolling capture** (menu): drag an area, frames every 0.15 s while he scrolls down himself, stitched by row overlap (max 20000 px), Done delivers one tall picture to the editor.
 - **Record an area** (menu): ScreenCaptureKit recording to `~/Movies/Hand Over/Recording yyyy-MM-dd HH.mm.ss.mp4` (h264, 30 fps), floating panel with red dot, time and Stop; the menu item turns into "Stop recording". Entitlement movies read-write. Before 0.21 Finder opened by itself when the recording ended; since 0.21 it does not: the panel "Recording saved" appears instead (see Release 0.21).
 
@@ -494,6 +494,10 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 ## 0.32 (45) — window pictures without white space below (11 Dec 2026)
 - His report: a window capture with Beautify showed a large white area under the window (picture 1120 × 1400 px, window only ~720 px high; the rest see-through, painted white by Beautify's card).
 - Fix (Capture.swift `captureWindow`): the size asked from ScreenCaptureKit is the SCWindow's own frame (was the CGWindowList rectangle); then `trimSeeThrough` cuts fully see-through rows/columns (alpha ≤ 8) off the edges and moves the screen rectangle to match (top edge kept). Rules in QMCore `WindowTrim` (contentBounds, trimmedRect), test `testWindowTrimCutsSeeThroughSpaceBelow`.
+
+## 0.36 (49) — timer capture in 1 second (12 Dec 2026)
+- His ask: take a screenshot with a timer of 1, 3 or 5 seconds.
+- Menu ▸ Timer capture now lists Area in 1 / 3 / 5 seconds and Full screen in 1 / 3 / 5 seconds (before 3 and 5 only). Rows come from QMCore `TimerCapture` (seconds [1, 3, 5], title, tag 100+s area / 200+s full screen); countdown unchanged (`CaptureExtras.countdown`, shows "1", then takes the picture). Test `testTimerCaptureOffersOneThreeFiveSeconds`.
 
 ## 0.35 (48) — each tool remembers its size (11 Dec 2026)
 - His ask: remember the last choice (he picked Small circles), for all tools.

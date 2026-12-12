@@ -68,7 +68,7 @@ final class QuickMarkController: NSObject {
         let timer = NSMenuItem(title: "Timer capture", action: nil, keyEquivalent: "")
         timer.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
         let tsub = NSMenu()
-        for (title, tag) in [("Area in 3 seconds", 103), ("Area in 5 seconds", 105), ("Full screen in 3 seconds", 203), ("Full screen in 5 seconds", 205)] {
+        for (title, tag) in [false, true].flatMap({ full in TimerCapture.seconds.map { (TimerCapture.title(fullScreen: full, seconds: $0), TimerCapture.tag(fullScreen: full, seconds: $0)) } }) {
             let mi = NSMenuItem(title: title, action: #selector(timerAction(_:)), keyEquivalent: "")
             mi.tag = tag; mi.target = self
             tsub.addItem(mi)
