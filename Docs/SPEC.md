@@ -462,6 +462,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 
 ## Drag out of Last received (0.28)
 - Each received FILE in the menu is a custom row (`DragFileRow`, AppDelegate.swift): 20-pt picture (the file itself, else its Finder icon), name (truncated in the middle), "Copy" button at the right.
+- Since 0.38 the picture in each row is 48 × 48 pt in a 54 pt row (`MenuThumb` in QMCore; 0.28 to 0.37: 20 pt in a 26 pt row), scaled to fit, files that are no picture show their Finder icon at that size. The row stretches to the menu's final width (autoresizing), so the name fills the middle and every Copy button sits 12 pt from the right edge (before, each row was built at the width the menu had so far, so the buttons stepped).
 - Press and move more than 3 pt = drag session with the file URL (operation Copy): drop into Finder, the desktop or any app that takes files. The menu closes when the drag ends.
 - Click without moving = show in Finder (as before 0.28).
 - Copy = the file URL on the clipboard (paste with ⌘V in Finder or an app); the button turns green "Copied", the menu closes after 0.6 s.

@@ -254,4 +254,9 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(CounterSize.nearestIndex(radius: 6), 0)
         XCTAssertEqual(CounterSize.radius(9), 12)
     }
+
+    func testMenuThumbnailIsLargeAndFitsItsRow() {
+        XCTAssertEqual(MenuThumb.side, 48)
+        XCTAssertGreaterThanOrEqual(MenuThumb.row, MenuThumb.side + 6)
+    }
 }

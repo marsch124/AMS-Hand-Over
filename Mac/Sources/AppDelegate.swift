@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidFinishLaunching(_ note: Notification) {
         #if DEBUG
         if CommandLine.arguments.contains("-qmHitCheck") { CaptureController.hitCheck(); return }
+        if let i = CommandLine.arguments.firstIndex(of: "-qmMenuRows"), i + 1 < CommandLine.arguments.count { DragFileRow.picture(to: CommandLine.arguments[i + 1]); exit(0) }
         #endif
         quickMark.start()
         #if DEBUG
@@ -562,18 +563,22 @@ final class DragFileRow: NSView, NSDraggingSource {
 
     init(url: URL, width: CGFloat) {
         self.url = url
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 26))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: MenuThumb.row))
+        autoresizingMask = [.width]   // 0.38: the row follows the menu's final width, so every Copy button sits at the right edge
         let img = NSImage(contentsOf: url) ?? NSWorkspace.shared.icon(forFile: url.path)
         icon.image = img; icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.frame = NSRect(x: 14, y: 3, width: 20, height: 20)
+        icon.frame = NSRect(x: 14, y: (MenuThumb.row - MenuThumb.side) / 2, width: MenuThumb.side, height: MenuThumb.side)
         label.stringValue = url.lastPathComponent
         label.font = .menuFont(ofSize: 0); label.lineBreakMode = .byTruncatingMiddle
-        label.frame = NSRect(x: 40, y: 4, width: width - 40 - 70, height: 18)
+        let textX = 14 + MenuThumb.side + 8
+        label.frame = NSRect(x: textX, y: (MenuThumb.row - 18) / 2, width: width - textX - 78, height: 18)
+        label.autoresizingMask = [.width]
         copyButton.bezelStyle = .inline; copyButton.controlSize = .small
         copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil); copyButton.imagePosition = .imageLeading
         copyButton.target = self; copyButton.action = #selector(copyFile)
         copyButton.sizeToFit()
-        copyButton.frame.origin = NSPoint(x: width - copyButton.frame.width - 12, y: 4)
+        copyButton.frame.origin = NSPoint(x: width - copyButton.frame.width - 12, y: (MenuThumb.row - copyButton.frame.height) / 2)
+        copyButton.autoresizingMask = [.minXMargin]
         copyButton.toolTip = "Put the file on the clipboard, then paste it into a folder or an app with \u{2318}V"
         copyButton.setAccessibilityIdentifier("receivedCopy")
         [icon, label, copyButton].forEach(addSubview)
@@ -616,3 +621,51 @@ final class DragFileRow: NSView, NSDraggingSource {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.enclosingMenuItem?.menu?.cancelTracking() }
     }
 }
+
+#if DEBUG
+extension DragFileRow {
+    /// Launch argument -qmMenuRows <png>: three Last received rows with invented pictures, built narrow and then widened
+    /// like the real menu does, drawn day and night side by side into one PNG. For looking only.
+    static func picture(to path: String) {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("qmMenuRows"); try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        let samples: [(String, NSColor, NSSize)] = [("Screenshot 2026-12-15 10.27.41.png", .systemBlue, NSSize(width: 300, height: 650)),
+                                                    ("Screenshot 2026-12-15 09.41.45.png", .systemOrange, NSSize(width: 640, height: 400)),
+                                                    ("Invented notes.txt", .clear, .zero)]
+        var urls: [URL] = []
+        for (name, colour, size) in samples {
+            let u = tmp.appendingPathComponent(name)
+            if size == .zero { try? "Invented".write(to: u, atomically: true, encoding: .utf8) } else {
+                let img = NSImage(size: size, flipped: false) { r in
+                    NSColor.white.setFill(); r.fill(); colour.setFill(); r.insetBy(dx: 30, dy: 60).fill()
+                    NSColor.systemGreen.setFill(); NSRect(x: 30, y: size.height - 50, width: size.width - 60, height: 30).fill(); return true }
+                if let t = img.tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) { try? png.write(to: u) }
+            }
+            urls.append(u)
+        }
+        let width: CGFloat = 440
+        let out = NSImage(size: NSSize(width: width * 2, height: CGFloat(MenuThumb.row) * CGFloat(urls.count)))
+        out.lockFocus()
+        for (col, name) in [NSAppearance.Name.aqua, .darkAqua].enumerated() {
+            let box = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: CGFloat(MenuThumb.row) * CGFloat(urls.count)))
+            box.appearance = NSAppearance(named: name); box.autoresizesSubviews = false
+            for (n, u) in urls.enumerated() {
+                let row = DragFileRow(url: u, width: 320 + CGFloat(n) * 20)   // stepped widths, as the growing menu gave them
+                row.frame.origin.y = CGFloat(MenuThumb.row) * CGFloat(urls.count - 1 - n)
+                box.addSubview(row)
+            }
+            for v in box.subviews { v.setFrameSize(NSSize(width: width, height: v.frame.height)) }
+            box.setFrameSize(NSSize(width: width, height: box.frame.height))
+            for case let r as DragFileRow in box.subviews { print("qmMenuRows row \(r.frame.width) copy right edge \(r.copyButton.frame.maxX) label \(r.label.frame)") }
+            box.appearance?.performAsCurrentDrawingAppearance {
+                NSColor.windowBackgroundColor.setFill(); NSRect(x: CGFloat(col) * width, y: 0, width: width, height: box.frame.height).fill()
+            }
+            if let rep = box.bitmapImageRepForCachingDisplay(in: box.bounds) {
+                box.cacheDisplay(in: box.bounds, to: rep)
+                rep.draw(in: NSRect(x: CGFloat(col) * width, y: 0, width: width, height: box.frame.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+            }
+        }
+        out.unlockFocus()
+        if let t = out.tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path)) }
+    }
+}
+#endif

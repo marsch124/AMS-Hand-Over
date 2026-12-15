@@ -53,6 +53,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.38", date: "15 December 2026", sections: [
+            ("Changed", [
+                "The pictures under Last received in the menu are larger: 48 points across, before 20. You can now see what each screenshot shows without opening it. Each row is 54 points tall, before 26, so the menu is about 140 points longer with five files.",
+            ]),
+            ("Fixed", [
+                "The Copy buttons under Last received now all sit in one line at the right edge of the menu. Before, each one sat a little further right than the one above.",
+            ]),
+        ]),
         Release(version: "0.37", date: "15 December 2026", sections: [
             ("New", [
                 "Text (T) and the Info box (I) have two smaller sizes: XXS (8 points) and XS (11 points). The size choice in the bar now reads XXS, XS, S, M, L; before it was S, M, L and the smallest was S (14 points). M stays 18 and L 28. With \u{201C}Size follows picture\u{201D} on, the small sizes grow and shrink with the picture like the others.",
