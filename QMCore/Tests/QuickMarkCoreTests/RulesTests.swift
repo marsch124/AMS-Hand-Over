@@ -256,7 +256,11 @@ final class EditorLaneRulesTests: XCTestCase {
     }
 
     func testMenuThumbnailIsLargeAndFitsItsRow() {
-        XCTAssertEqual(MenuThumb.side, 48)
-        XCTAssertGreaterThanOrEqual(MenuThumb.row, MenuThumb.side + 6)
+        XCTAssertEqual(MenuThumb.side(large: true), 48)
+        XCTAssertEqual(MenuThumb.side(large: false), 20)
+        XCTAssertEqual(MenuThumb.row(large: true), 54)
+        XCTAssertEqual(MenuThumb.row(large: false), 26)
+        XCTAssertEqual(MenuThumb.recentSide(large: true), 48)
+        XCTAssertEqual(MenuThumb.recentSide(large: false), 28)
     }
 }

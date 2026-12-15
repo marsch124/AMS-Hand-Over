@@ -118,6 +118,17 @@ struct SettingsView: View {
             Toggle("Quiet sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
             Toggle("Put an arriving picture on the clipboard", isOn: $draft.pictureToClipboard).accessibilityIdentifier("settings.pictureClipboard")
             VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Label { Text("Pictures in the menu") } icon: { Image(systemName: "photo").foregroundStyle(Palette.folder) }.fixedSize()
+                    Picker("", selection: $draft.largeMenuPictures) {
+                        Text("Small").tag(false)
+                        Text("Large").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 150).accessibilityIdentifier("settings.menuPictures")
+                }
+                Text("The pictures under Last received and Recent pictures.").font(.callout).foregroundStyle(.secondary).padding(.leading, 28)
+            }
+            VStack(alignment: .leading, spacing: 2) {
                 Toggle("Move day folders older than 30 days to the Bin", isOn: $draft.binOldFolders).accessibilityIdentifier("settings.binOld")
                 Text("Only folders named like 2026-12-05 inside your Hand Over folder; they go to the Bin, nothing is deleted for good.")
                     .font(.callout).foregroundStyle(.secondary).padding(.leading, 20)

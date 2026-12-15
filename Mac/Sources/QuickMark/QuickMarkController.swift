@@ -5,6 +5,8 @@ import QuickMarkCore
 final class QuickMarkController: NSObject {
     private var hotKeys: HotKeyCenter?
     let capture = CaptureController()
+    /// 0.39: Settings choice "Pictures in the menu"; the app sets it before each menu is built.
+    var largeMenuPictures = true
     private let textCapture = TextCaptureController()
     var editor: EditorController?
     /// Set by the app: hands a finished picture to the iPhone through Hand Over.
@@ -107,7 +109,7 @@ final class QuickMarkController: NSObject {
             mi.representedObject = r.folder
             mi.target = self
             if let img = NSImage(contentsOf: r.thumb) {
-                let k = 28 / max(img.size.width, img.size.height)
+                let k = CGFloat(MenuThumb.recentSide(large: largeMenuPictures)) / max(img.size.width, img.size.height)
                 img.size = NSSize(width: img.size.width * k, height: img.size.height * k)
                 mi.image = img
             }

@@ -12,8 +12,11 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var pictureToClipboard: Bool
     /// Day folders older than 30 days go to the Bin (off by default, 0.21).
     public var binOldFolders: Bool
+    /// Large pictures in the menu bar menu (48 pt; off = the small ones from before 0.38). On by default, 0.39.
+    public var largeMenuPictures: Bool
     public init(destinationPath: String? = nil, destinationBookmark: Data? = nil, openAtLogin: Bool = true, soundOnArrival: Bool = true,
-                pictureToClipboard: Bool = true, binOldFolders: Bool = false) {
+                pictureToClipboard: Bool = true, binOldFolders: Bool = false, largeMenuPictures: Bool = true) {
+        self.largeMenuPictures = largeMenuPictures
         self.destinationPath = destinationPath; self.destinationBookmark = destinationBookmark; self.openAtLogin = openAtLogin
         self.soundOnArrival = soundOnArrival; self.pictureToClipboard = pictureToClipboard; self.binOldFolders = binOldFolders
     }
@@ -26,6 +29,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         soundOnArrival = try c.decodeIfPresent(Bool.self, forKey: .soundOnArrival) ?? true
         pictureToClipboard = try c.decodeIfPresent(Bool.self, forKey: .pictureToClipboard) ?? true
         binOldFolders = try c.decodeIfPresent(Bool.self, forKey: .binOldFolders) ?? false
+        largeMenuPictures = try c.decodeIfPresent(Bool.self, forKey: .largeMenuPictures) ?? true
     }
     public static let fresh = MacSettings()
 }

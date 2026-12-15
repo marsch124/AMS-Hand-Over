@@ -29,6 +29,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidFinishLaunching(_ note: Notification) {
         #if DEBUG
         if CommandLine.arguments.contains("-qmHitCheck") { CaptureController.hitCheck(); return }
+        if let i = CommandLine.arguments.firstIndex(of: "-qmSettingsPicture"), i + 1 < CommandLine.arguments.count {
+            // Looking only: the General page drawn into a PNG without showing a window (add -qmDark for night).
+            let dark = CommandLine.arguments.contains("-qmDark")
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled], backing: .buffered, defer: false)
+            w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let host = NSHostingView(rootView: SettingsView(model: model, close: {}, page: .general))
+            host.frame = NSRect(x: 0, y: 0, width: 620, height: 460); w.contentView = host
+            let out = CommandLine.arguments[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
+                }
+                exit(0)
+            }
+            return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "-qmMenuRows"), i + 1 < CommandLine.arguments.count { DragFileRow.picture(to: CommandLine.arguments[i + 1]); exit(0) }
         #endif
         quickMark.start()
@@ -442,6 +459,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             menu.addItem(m)
             menu.addItem(.separator())
         }
+        quickMark.largeMenuPictures = model.settings.largeMenuPictures
         quickMark.addMenuItems(to: menu)
         menu.addItem(.separator())
         let head = NSMenuItem(title: "Last received", action: nil, keyEquivalent: "")
@@ -461,7 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             } else {
                 // 0.28: the row itself can be dragged into a folder or another app; a click still shows it in Finder.
                 let m = NSMenuItem(title: r.name, action: nil, keyEquivalent: "")
-                m.view = DragFileRow(url: URL(fileURLWithPath: r.path), width: max(menu.size.width, 320))
+                m.view = DragFileRow(url: URL(fileURLWithPath: r.path), width: max(menu.size.width, 320), large: model.settings.largeMenuPictures)
                 m.toolTip = "Drag into a folder or an app. Click to show in Finder. Copy puts the file on the clipboard."
                 menu.addItem(m)
             }
@@ -561,23 +579,24 @@ final class DragFileRow: NSView, NSDraggingSource {
     private let label = NSTextField(labelWithString: "")
     private let copyButton = NSButton(title: "Copy", target: nil, action: nil)
 
-    init(url: URL, width: CGFloat) {
+    init(url: URL, width: CGFloat, large: Bool = true) {
         self.url = url
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: MenuThumb.row))
+        let side = CGFloat(MenuThumb.side(large: large)), rowH = CGFloat(MenuThumb.row(large: large))
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: rowH))
         autoresizingMask = [.width]   // 0.38: the row follows the menu's final width, so every Copy button sits at the right edge
         let img = NSImage(contentsOf: url) ?? NSWorkspace.shared.icon(forFile: url.path)
         icon.image = img; icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.frame = NSRect(x: 14, y: (MenuThumb.row - MenuThumb.side) / 2, width: MenuThumb.side, height: MenuThumb.side)
+        icon.frame = NSRect(x: 14, y: (rowH - side) / 2, width: side, height: side)
         label.stringValue = url.lastPathComponent
         label.font = .menuFont(ofSize: 0); label.lineBreakMode = .byTruncatingMiddle
-        let textX = 14 + MenuThumb.side + 8
-        label.frame = NSRect(x: textX, y: (MenuThumb.row - 18) / 2, width: width - textX - 78, height: 18)
+        let textX = 14 + side + 8
+        label.frame = NSRect(x: textX, y: (rowH - 18) / 2, width: width - textX - 78, height: 18)
         label.autoresizingMask = [.width]
         copyButton.bezelStyle = .inline; copyButton.controlSize = .small
         copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil); copyButton.imagePosition = .imageLeading
         copyButton.target = self; copyButton.action = #selector(copyFile)
         copyButton.sizeToFit()
-        copyButton.frame.origin = NSPoint(x: width - copyButton.frame.width - 12, y: (MenuThumb.row - copyButton.frame.height) / 2)
+        copyButton.frame.origin = NSPoint(x: width - copyButton.frame.width - 12, y: (rowH - copyButton.frame.height) / 2)
         copyButton.autoresizingMask = [.minXMargin]
         copyButton.toolTip = "Put the file on the clipboard, then paste it into a folder or an app with \u{2318}V"
         copyButton.setAccessibilityIdentifier("receivedCopy")
@@ -643,14 +662,16 @@ extension DragFileRow {
             urls.append(u)
         }
         let width: CGFloat = 440
-        let out = NSImage(size: NSSize(width: width * 2, height: CGFloat(MenuThumb.row) * CGFloat(urls.count)))
+        let large = !CommandLine.arguments.contains("-qmMenuSmall")
+        let rowsHeight = CGFloat(MenuThumb.row(large: large)) * CGFloat(urls.count)
+        let out = NSImage(size: NSSize(width: width * 2, height: rowsHeight))
         out.lockFocus()
         for (col, name) in [NSAppearance.Name.aqua, .darkAqua].enumerated() {
-            let box = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: CGFloat(MenuThumb.row) * CGFloat(urls.count)))
+            let box = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: rowsHeight))
             box.appearance = NSAppearance(named: name); box.autoresizesSubviews = false
             for (n, u) in urls.enumerated() {
-                let row = DragFileRow(url: u, width: 320 + CGFloat(n) * 20)   // stepped widths, as the growing menu gave them
-                row.frame.origin.y = CGFloat(MenuThumb.row) * CGFloat(urls.count - 1 - n)
+                let row = DragFileRow(url: u, width: 320 + CGFloat(n) * 20, large: large)   // stepped widths, as the growing menu gave them
+                row.frame.origin.y = CGFloat(MenuThumb.row(large: large)) * CGFloat(urls.count - 1 - n)
                 box.addSubview(row)
             }
             for v in box.subviews { v.setFrameSize(NSSize(width: width, height: v.frame.height)) }

@@ -30,6 +30,7 @@ enum GuideData {
         GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
             GuideLine("The menu shows the last five items; click one to find it in Finder."),
             GuideLine("Drag a file from the menu into a folder or an app; Copy puts it on the clipboard."),
+            GuideLine("Menu pictures too big or too small? Settings, General, Pictures in the menu."),
             GuideLine("Every minute the Mac tells the phone it is there (\"Mac reachable?\")."),
             GuideLine("Grey lines above Send to iPhone say when the iPhone and iPad were last seen: a green tick if just now, a clock if not."),
             GuideLine("Settings and Quit AMS Hand Over are at the end of the menu."),
@@ -53,6 +54,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.39", date: "15 December 2026", sections: [
+            ("New", [
+                "You choose the size of the pictures in the menu: Settings, General, \u{201C}Pictures in the menu\u{201D}, Small or Large. Large is on from the start. Small brings back the short menu from before 0.38 (20 points under Last received). Like everything on that page it applies when you press Save.",
+            ]),
+            ("Changed", [
+                "The pictures under Recent pictures are larger too: up to 48 points on their longer side, before 28. With Small chosen they are 28 as before.",
+            ]),
+        ]),
         Release(version: "0.38", date: "15 December 2026", sections: [
             ("Changed", [
                 "The pictures under Last received in the menu are larger: 48 points across, before 20. You can now see what each screenshot shows without opening it. Each row is 54 points tall, before 26, so the menu is about 140 points longer with five files.",

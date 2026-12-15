@@ -60,8 +60,10 @@ public enum CounterSize {
 
 /// 0.38: the picture in front of each file under "Last received" in the menu bar menu (his ask, 15 Dec 2026: larger).
 public enum MenuThumb {
-    /// Side of the picture in points (0.28 to 0.37: 20).
-    public static let side: Double = 48
-    /// Height of one row: the picture plus 3 points above and below (before: 26).
-    public static let row: Double = 54
+    /// Side of the picture in points: large 48 (0.38), small 20 (as 0.28 to 0.37). The choice is in Settings since 0.39.
+    public static func side(large: Bool) -> Double { large ? 48 : 20 }
+    /// Height of one row: the picture plus 3 points above and below.
+    public static func row(large: Bool) -> Double { side(large: large) + 6 }
+    /// Longest side of a picture under "Recent pictures": large 48, small 28 (as before 0.39).
+    public static func recentSide(large: Bool) -> Double { large ? 48 : 28 }
 }
