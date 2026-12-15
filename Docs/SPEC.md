@@ -517,3 +517,162 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - `ToolbarView.thicknessMenu`: when `state.barTool == .counter` the button and its NSMenu rows use `circleImage(index)` — an outlined template circle (stroke 1.6) of diameter `CounterSize.signDiameters` 7 / 10 / 13 pt in a 20 × 15 tile — and the names `CounterSize.names` Small / Medium / Large. Hover tip "Circle size: …", accessibility label "Circle size" (identifier stays `thickness`). Every other tool keeps the line (Thin / Medium / Thick).
 - QMCore `CounterSize`: radii 10 / 13 / 18 (new circles, same as before), `nearestIndex(radius:)`. A selected counter shows its nearest size; `setThickness` on a selected counter sets its radius (before it set the unused stroke width, so nothing changed).
 - Guide: Counter line names the size circle; sign "empty circle = circle size" (sample `.ring`). Test `testCounterSizeCircleSign`.
+
+## 0.40 (53) — How it works becomes a picture guide (15 Dec 2026)
+Mac and iPhone/iPad. Each part of How it works is now: a title, one picture of the real screen (day and night, invented
+values only) with small numbered circles, and 2–7 lines of one sentence each; a numbered line explains the circle with
+the same number. Under each picture a capsule "Click to see it bigger" (Mac) / "Tap to see it bigger" (iPhone/iPad)
+opens the part big: picture, circles, lines and Done (Escape on the Mac). On the iPad (regular width) it covers the whole
+screen; on the iPhone it is a sheet. Parts without their own screen are lines only.
+- Shared code: `Shared/Guide.swift` — `GuideLine(n, text)`, `GuideMark(n, x, y)` (share of the picture, from the top
+  left), `GuidePart(picture:marks:)`, `GuideNumber` (black by day, white by night), `GuidePictureView`, `GuideLinesView`,
+  `GuideViewer`. Identifiers: `guide.how`, `guide.picture.<name>`, `guide.viewer`, `guide.viewer.done`.
+- Pictures: asset catalogue image sets (day + night as the dark appearance), 256 colours, made by
+  `Tools/guide-pictures.py ios|mac <folder>` from real screenshots:
+  - iPhone: own simulator, DEBUG launch arguments `-hoDemo` (invented screenshots, files from the Mac, Sent list, Mac
+    line; nothing read from iCloud or Photos), `-hoDemoMark -hoDemoSelect` (Mark screen on an invented order page,
+    the arrow selected), `-hoDemoSettings`; `simctl io screenshot`, light then dark.
+    Sets: guide-send, guide-shots, guide-frommac, guide-sent, guide-mark, guide-settings.
+  - Mac: test copy (own bundle id), DEBUG `-hoGuideMenu <png>` (the real menu with invented files, texts and device
+    lines, opened and photographed by `screencapture -l`) and `-hoGuideSettings <png>` (the real Settings window, General).
+    Sets: guide-menu, guide-menu-received, guide-menu-send, guide-mac-settings (cut right of the sidebar and below the
+    folder line). The Mac screen must be unlocked for these.
+- Mac parts (5): Receiving, Day folders (Settings picture), Text and links, Send to iPhone, The menu (menu pictures).
+- iPhone/iPad parts (15): pictures for Send, iPhone and iPad, Last screenshots, Recent marks, Mark, Hide what is private,
+  Select and change, Curved arrow, From your Mac, Sent list, Mac reachable?, Tell me when something arrives;
+  lines only: iPad (one iPhone simulator only), More (a menu), Share sheet (runs in other apps).
+- Quick Mark side (Mac): already had pictures for 9 of its 15 parts. Now: capsule under each picture, Done (was Close),
+  plain dots instead of numbers 1, 2, 3 before the lines (its pictures carry no circles, so a number meant nothing);
+  the 6 parts with no picture (Zoom and pan, Curved arrow, Copies, Timer/scrolling/recording, Beautify/history, History)
+  show lines only instead of a grey placeholder box.
+- Signs in this app (both): new sign "numbered circle".
+- Screen tests (one per app, by identifier): `iOS/UITests` and `Mac/UITests`, `testHowItWorksShowsPictureGuide`.
+  The Mac app's Debug build now has its own bundle id `com.schabbauer.AMSHandOverMac.debug`; launch argument
+  `-uiTestGuide` opens only Settings on How it works (no capture keys, no menu bar symbol); iPhone `-uiTest` skips the
+  notification question.
+
+### The guide's old full wording (before 0.40), kept here for every detail
+**Mac, Hand Over side**
+
+#### Receiving
+- The app sits in the menu bar and watches the iCloud Drive inbox.
+- A file is taken only when it has fully arrived; the inbox copy is removed at once.
+- A quiet sound and a notice tell you it arrived; nothing ever opens by itself.
+- The notice for a picture has Mark, Copy and Show in Finder; other files have Copy and Show in Finder.
+
+#### Day folders
+- Files go into Downloads/Hand Over/2026-12-05, one folder per day.
+- Screenshots are renamed "Screenshot 2026-12-05 20.15.30.png"; other files keep their name.
+- Same name twice? " 2", " 3" is added. Nothing is overwritten.
+- In Settings you can move day folders older than 30 days to the Bin; it is off until you switch it on.
+- Quick Mark also keeps your newest 40 captures as PNG files in Pictures, Hand Over history.
+
+#### Text and links
+- Text or a link sent from the iPhone goes straight onto the Mac clipboard.
+- A notice says "Copied to the clipboard"; paste it anywhere.
+- The menu keeps the last five; click a text to copy it again.
+- A picture that arrives goes on the clipboard too, so you can paste it at once; Settings, General switches it off.
+
+#### Send to iPhone
+- Drop files on the menu bar icon, or choose Send to iPhone in the menu.
+- In the Quick Mark editor, Send to iPhone carries the marked picture the same way.
+- They wait in iCloud; the iPhone app lists them to open or share.
+- Send clipboard to iPhone, under it in the menu, sends what you copied last: files, else a picture, else text.
+
+#### The menu
+- The menu shows the last five items; click one to find it in Finder.
+- Drag a file from the menu into a folder or an app; Copy puts it on the clipboard.
+- Menu pictures too big or too small? Settings, General, Pictures in the menu.
+- Every minute the Mac tells the phone it is there ("Mac reachable?").
+- Grey lines above Send to iPhone say when the iPhone and iPad were last seen: a green tick if just now, a clock if not.
+- Settings and Quit AMS Hand Over are at the end of the menu.
+
+**iPhone and iPad**
+
+#### Send
+- Tap Send, which says where it goes (Mac, iPad or iPhone), then pick Photos and Videos or Files; pick as many as you like.
+- Photos go as the original. Over 100 MB the app asks first.
+- A bar shows how far a big file is; a failure is tried again quietly 3 times.
+- If it still fails, a red line with Try again stays until it is sent or you tap Dismiss.
+
+#### iPad
+- On a wide iPad screen the main screen has two columns: Send, Last screenshots and Sent on the left, From your Mac on the right.
+- When the window is narrow, it is one list, like on the iPhone.
+- Send, Mark and Share work the same; the name under the icon is Hand Over iPad.
+
+#### iPhone and iPad
+- Above Send, pick To: Mac, or your other device (iPad on the iPhone, iPhone on the iPad).
+- It arrives in From your iPhone or From your iPad when Hand Over is opened there.
+- The Share sheet has the same To switch; with no screen it uses your last choice.
+
+#### Mark
+- Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop, Hide.
+- Each tool has its own colour; pick another colour or one of 3 thicknesses.
+- Undo, or shake the phone. The bottom button (Send to Mac, iPad or iPhone) sends it in one tap.
+- With a keyboard on the iPad, V A R L P T N C B pick the tools and ⌘Return sends; small grey letters show the keys.
+
+#### Hide what is private
+- Hide (brown, last tool): drag over a name, a number or a face.
+- It becomes solid blocks that cannot be read, in the preview and in the sent picture.
+- Select moves it, drags its corners, duplicates or removes it; the Share sheet preview may show the blocks in a different size.
+
+#### Select and change
+- Select (first tool): tap any mark; drag to move, drag its handles to change it.
+- A colour or thickness now changes the selected mark; Duplicate copies it, Delete removes it.
+- Box: Fill, Rounded. Line: Dashed, ends. Text: Box, Bold, size S M L. Undo and Redo at the top.
+
+#### More: style, beautify, Anna
+- More (top) holds Style: save your colours and options under a name, and put them back.
+- Beautify puts the picture on a calm background with rounded corners and a shadow.
+- Send to Anna opens Messages with the picture; set her in Settings, Marking.
+
+#### Recent marks
+- Recent marks (under the screenshots) keeps your last 20 marked pictures.
+- Tap one: it opens with its marks still editable.
+- Send it again to the Mac, or to Anna.
+
+#### Curved arrow, zoom
+- Every arrow is curved; tap it and drag the orange middle handle to bend it.
+- Straighten makes the selected arrow straight again.
+- Pinch to zoom, two fingers to move; Fit shows the whole picture.
+
+#### Last screenshots
+- The strip shows your 5 newest screenshots.
+- Tap one to mark it and send it.
+- Press and hold to send it as it is.
+
+#### Share sheet
+- In any app, tap Share and choose Hand Over.
+- A picture opens straight in Mark; mark it, or leave it as it is.
+- Top right, two green buttons: the iPad sends it to the iPad, the Mac sends it to the Mac.
+- Several pictures (2 to 10): one by one, each with its own iPad or Mac button; Skip leaves one out.
+- Cancel closes the Share sheet; nothing is sent.
+- Text and web links sent to the Mac land on its clipboard.
+- After Send, it says “Putting it into iCloud…” and waits until iCloud has the file (20 seconds at most).
+- Green tick “Handed over to Mac”: it is in iCloud now; the Mac takes it within seconds when it is awake.
+- If iCloud is slow, the note says so: the file is safe on this iPhone, goes on its own, and shows as Waiting until the Mac has it.
+- The Share sheet itself can take a few seconds to open; that is the iPhone starting it.
+
+#### Tell me when something arrives
+- Settings has a switch “Tell me when something arrives” (on).
+- The iPhone looks now and then, often within the hour; a notice says “From your Mac: Report.pdf”. Open Hand Over to get things at once.
+- If notifications are off for Hand Over in the iPhone’s Settings, an amber line says so and opens them.
+
+#### Mac reachable?
+- The Mac tells the phone every minute that it is there; an iPad or iPhone counts as seen while Hand Over is open on it.
+- Green tick: "Mac last seen 2 min ago" (or "iPad last seen 2 h ago"). Orange clock: that device is away.
+- If it is away, files wait safely in iCloud until it is back or opened.
+
+#### Sent list
+- Every file you send shows in the Sent list for 30 days, with a small picture or symbol first.
+- Waiting (clock): on its way. Delivered (green tick): the other device has it, and the list says what it is called there.
+- Each item says From iPhone or iPad, To Mac, iPad or iPhone, with small symbols.
+- Send again sends it once more to where it first went, for 7 days after it was sent.
+
+#### From your Mac
+- Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself.
+- Something new from the Mac shows in green with the word New, and the heading turns green.
+- The green goes away when you leave the app after seeing it.
+- Tap it to open it, or use the share button.
+- A file from the Mac reaches both your iPhone and your iPad.
+- Swipe left to remove it from this iPhone or iPad only.

@@ -4,13 +4,20 @@ import Photos
 /// One of the last screenshots in the photo library, with a small picture.
 struct ShotThumb: Identifiable {
     let asset: PHAsset
-    var id: String { asset.localIdentifier }
+    var id: String { demoID ?? asset.localIdentifier }
     let image: UIImage
+    /// Invented screenshots for guide pictures (DEBUG); nil for real ones.
+    var demoID: String? = nil
 }
 
 enum Screenshots {
     static var status: PHAuthorizationStatus { PHPhotoLibrary.authorizationStatus(for: .readWrite) }
-    static var allowed: Bool { status == .authorized || status == .limited }
+    static var allowed: Bool {
+        #if DEBUG
+        if GuideDemo.on { return true }
+        #endif
+        return status == .authorized || status == .limited
+    }
 
     static func requestAccess() async -> Bool {
         if allowed { return true }

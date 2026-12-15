@@ -2,97 +2,107 @@ import SwiftUI
 
 enum GuideData {
     static let parts: [GuidePart] = [
-        GuidePart(title: "Send", symbol: "paperplane.fill", colour: Palette.send, lines: [
-            GuideLine("Tap Send, which says where it goes (Mac, iPad or iPhone), then pick Photos and Videos or Files; pick as many as you like."),
-            GuideLine("Photos go as the original. Over 100 MB the app asks first."),
-            GuideLine("A bar shows how far a big file is; a failure is tried again quietly 3 times."),
-            GuideLine("If it still fails, a red line with Try again stays until it is sent or you tap Dismiss."),
+        GuidePart(title: "Send", symbol: "paperplane.fill", colour: Palette.send, picture: "guide-send",
+                  marks: [GuideMark(1, 0.035, 0.486), GuideMark(2, 0.113, 0.711), GuideMark(3, 0.035, 0.924)], lines: [
+            GuideLine(1, "To: pick where it goes, the Mac or your other device (iPad on the iPhone, iPhone on the iPad)."),
+            GuideLine(2, "Tap Send, then Photos and Videos or Files; pick as many as you like."),
+            GuideLine(3, "When that device was last seen: a green tick if just now, an orange clock if it is away."),
+            GuideLine("Photos go as the original; over 100 MB the app asks first."),
+            GuideLine("A failure is tried again 3 times; then a red line with Try again stays until it is sent or dismissed."),
+        ]),
+        GuidePart(title: "iPhone and iPad", symbol: "ipad.and.iphone", colour: Palette.send, picture: "guide-send",
+                  marks: [GuideMark(1, 0.035, 0.486)], lines: [
+            GuideLine(1, "Pick iPad (on the iPad: iPhone) to send to your other device instead of the Mac."),
+            GuideLine("It arrives under From your iPad or From your iPhone when Hand Over is opened there."),
+            GuideLine("A file from the Mac reaches both your iPhone and your iPad."),
         ]),
         GuidePart(title: "iPad", symbol: "ipad", colour: Palette.guide, lines: [
-            GuideLine("On a wide iPad screen the main screen has two columns: Send, Last screenshots and Sent on the left, From your Mac on the right."),
+            GuideLine("On a wide iPad screen the main screen has two columns: sending on the left, From your Mac on the right."),
             GuideLine("When the window is narrow, it is one list, like on the iPhone."),
             GuideLine("Send, Mark and Share work the same; the name under the icon is Hand Over iPad."),
         ]),
-        GuidePart(title: "iPhone and iPad", symbol: "ipad.and.iphone", colour: Palette.send, lines: [
-            GuideLine("Above Send, pick To: Mac, or your other device (iPad on the iPhone, iPhone on the iPad)."),
-            GuideLine("It arrives in From your iPhone or From your iPad when Hand Over is opened there."),
-            GuideLine("The Share sheet has the same To switch; with no screen it uses your last choice."),
+        GuidePart(title: "Last screenshots", symbol: "photo.on.rectangle", colour: Palette.news, picture: "guide-shots",
+                  marks: [GuideMark(1, 0.035, 0.41), GuideMark(2, 0.035, 0.949)], lines: [
+            GuideLine(1, "Your 5 newest screenshots."),
+            GuideLine(2, "Tap one to mark it and send it; press and hold to send it as it is."),
         ]),
-        GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, lines: [
-            GuideLine("Pick one picture and the Mark screen opens: Arrow, Box, Line, Pen, Text, Number, Crop, Hide."),
-            GuideLine("Each tool has its own colour; pick another colour or one of 3 thicknesses."),
-            GuideLine("Undo, or shake the phone. The bottom button (Send to Mac, iPad or iPhone) sends it in one tap."),
-            GuideLine("With a keyboard on the iPad, V A R L P T N C B pick the tools and \u{2318}Return sends; small grey letters show the keys."),
-        ]),
-        GuidePart(title: "Hide what is private", symbol: "eye.slash", colour: Palette.brown, lines: [
-            GuideLine("Hide (brown, last tool): drag over a name, a number or a face."),
-            GuideLine("It becomes solid blocks that cannot be read, in the preview and in the sent picture."),
-            GuideLine("Select moves it, drags its corners, duplicates or removes it; the Share sheet preview may show the blocks in a different size."),
-        ]),
-        GuidePart(title: "Select and change", symbol: "cursorarrow", colour: Palette.guide, lines: [
-            GuideLine("Select (first tool): tap any mark; drag to move, drag its handles to change it."),
-            GuideLine("A colour or thickness now changes the selected mark; Duplicate copies it, Delete removes it."),
-            GuideLine("Box: Fill, Rounded. Line: Dashed, ends. Text: Box, Bold, size S M L. Undo and Redo at the top."),
-        ]),
-        GuidePart(title: "More: style, beautify, Anna", symbol: "ellipsis.circle", colour: Palette.folder, lines: [
-            GuideLine("More (top) holds Style: save your colours and options under a name, and put them back."),
-            GuideLine("Beautify puts the picture on a calm background with rounded corners and a shadow."),
-            GuideLine("Send to Anna opens Messages with the picture; set her in Settings, Marking."),
-        ]),
-        GuidePart(title: "Recent marks", symbol: "clock.arrow.circlepath", colour: Palette.news, lines: [
-            GuideLine("Recent marks (under the screenshots) keeps your last 20 marked pictures."),
+        GuidePart(title: "Recent marks", symbol: "clock.arrow.circlepath", colour: Palette.news, picture: "guide-shots",
+                  marks: [GuideMark(1, 0.035, 0.77)], lines: [
+            GuideLine(1, "Recent marks keeps your last 20 marked pictures."),
             GuideLine("Tap one: it opens with its marks still editable."),
             GuideLine("Send it again to the Mac, or to Anna."),
         ]),
-        GuidePart(title: "Curved arrow, zoom", symbol: "arrow.up.right", colour: Palette.send, lines: [
-            GuideLine("Every arrow is curved; tap it and drag the orange middle handle to bend it."),
-            GuideLine("Straighten makes the selected arrow straight again."),
+        GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, picture: "guide-mark",
+                  marks: [GuideMark(1, 0.018, 0.958), GuideMark(2, 0.78, 0.07), GuideMark(3, 0.29, 0.07)], lines: [
+            GuideLine(1, "The tools: Select, Arrow, Box, Line, Pen, Text, Number, Crop and Hide, each in its own colour."),
+            GuideLine(2, "The green button sends the marked picture to the Mac, iPad or iPhone in one tap."),
+            GuideLine(3, "Undo and Redo; shaking the phone undoes too."),
+            GuideLine("Above the tools: the colours and 3 thicknesses for the next mark."),
+            GuideLine("With a keyboard on the iPad, the small grey letters pick the tools and \u{2318}Return sends."),
+        ]),
+        GuidePart(title: "Hide what is private", symbol: "eye.slash", colour: Palette.brown, picture: "guide-mark",
+                  marks: [GuideMark(1, 0.64, 0.275), GuideMark(2, 0.905, 0.955)], lines: [
+            GuideLine(1, "A hidden name: solid blocks that cannot be read, also in the sent picture."),
+            GuideLine(2, "Hide (brown, last tool): drag over a name, a number or a face."),
+            GuideLine("Select moves it, drags its corners, duplicates or removes it."),
+        ]),
+        GuidePart(title: "Select and change", symbol: "cursorarrow", colour: Palette.guide, picture: "guide-mark",
+                  marks: [GuideMark(1, 0.115, 0.955), GuideMark(2, 0.824, 0.366), GuideMark(3, 0.03, 0.865)], lines: [
+            GuideLine(1, "Select (first tool): tap any mark."),
+            GuideLine(2, "The selected mark has a dashed blue frame; drag to move it, drag its handles to change it."),
+            GuideLine(3, "Duplicate copies it, Delete removes it; a colour or thickness changes it."),
+            GuideLine("Box: Fill, Rounded. Line: Dashed, ends. Text: Box, Bold, sizes XXS to L."),
+        ]),
+        GuidePart(title: "Curved arrow, zoom", symbol: "arrow.up.right", colour: Palette.send, picture: "guide-mark",
+                  marks: [GuideMark(1, 0.67, 0.45), GuideMark(2, 0.69, 0.84)], lines: [
+            GuideLine(1, "Every arrow is curved: drag the orange middle handle to bend it."),
+            GuideLine(2, "Straighten makes the selected arrow straight again."),
             GuideLine("Pinch to zoom, two fingers to move; Fit shows the whole picture."),
         ]),
-        GuidePart(title: "Last screenshots", symbol: "photo.on.rectangle", colour: Palette.news, lines: [
-            GuideLine("The strip shows your 5 newest screenshots."),
-            GuideLine("Tap one to mark it and send it."),
-            GuideLine("Press and hold to send it as it is."),
+        GuidePart(title: "More: style, beautify, Anna", symbol: "ellipsis.circle", colour: Palette.folder, lines: [
+            GuideLine("More (top of the Mark screen) holds Style: save your colours and options under a name, and put them back."),
+            GuideLine("Beautify puts the picture on a calm background with rounded corners and a shadow."),
+            GuideLine("Send to Anna opens Messages with the picture; set her in Settings, Marking."),
         ]),
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
-            GuideLine("In any app, tap Share and choose Hand Over."),
+            GuideLine("In any app, tap Share and choose Hand Over; the iPhone can take a few seconds to open it."),
             GuideLine("A picture opens straight in Mark; mark it, or leave it as it is."),
-            GuideLine("Top right, two green buttons: the iPad sends it to the iPad, the Mac sends it to the Mac."),
-            GuideLine("Several pictures (2 to 10): one by one, each with its own iPad or Mac button; Skip leaves one out."),
-            GuideLine("Cancel closes the Share sheet; nothing is sent."),
-            GuideLine("Text and web links sent to the Mac land on its clipboard."),
-            GuideLine("After Send, it says \u{201C}Putting it into iCloud\u{2026}\u{201D} and waits until iCloud has the file (20 seconds at most)."),
-            GuideLine("Green tick \u{201C}Handed over to Mac\u{201D}: it is in iCloud now; the Mac takes it within seconds when it is awake."),
-            GuideLine("If iCloud is slow, the note says so: the file is safe on this iPhone, goes on its own, and shows as Waiting until the Mac has it."),
-            GuideLine("The Share sheet itself can take a few seconds to open; that is the iPhone starting it."),
+            GuideLine("Top right, two green buttons: the iPad sends it to the iPad, the Mac to the Mac."),
+            GuideLine("Several pictures (2 to 10) come one by one, each with its own buttons; Skip leaves one out."),
+            GuideLine("Cancel closes the Share sheet and nothing is sent; text and links go to the Mac\u{2019}s clipboard."),
+            GuideLine("A green tick \u{201C}Handed over to Mac\u{201D} means it is in iCloud; the Mac takes it within seconds when awake."),
         ]),
-        GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, lines: [
-            GuideLine("Settings has a switch \u{201C}Tell me when something arrives\u{201D} (on)."),
-            GuideLine("The iPhone looks now and then, often within the hour; a notice says \u{201C}From your Mac: Report.pdf\u{201D}. Open Hand Over to get things at once."),
-            GuideLine("If notifications are off for Hand Over in the iPhone\u{2019}s Settings, an amber line says so and opens them."),
-        ]),
-        GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, lines: [
-            GuideLine("The Mac tells the phone every minute that it is there; an iPad or iPhone counts as seen while Hand Over is open on it."),
-            GuideLine("Green tick: \"Mac last seen 2 min ago\" (or \"iPad last seen 2 h ago\"). Orange clock: that device is away."),
-            GuideLine("If it is away, files wait safely in iCloud until it is back or opened."),
-        ]),
-        GuidePart(title: "Sent list", symbol: "clock", colour: Palette.waiting, lines: [
-            GuideLine("Every file you send shows in the Sent list for 30 days, with a small picture or symbol first."),
-            GuideLine("Waiting (clock): on its way. Delivered (green tick): the other device has it, and the list says what it is called there."),
-            GuideLine("Each item says From iPhone or iPad, To Mac, iPad or iPhone, with small symbols."),
-            GuideLine("Send again sends it once more to where it first went, for 7 days after it was sent."),
-        ]),
-        GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, lines: [
-            GuideLine("Drop a file on the Mac's menu bar icon and it shows here, with a small picture of itself."),
-            GuideLine("Something new from the Mac shows in green with the word New, and the heading turns green."),
-            GuideLine("The green goes away when you leave the app after seeing it."),
-            GuideLine("Tap it to open it, or use the share button."),
-            GuideLine("A file from the Mac reaches both your iPhone and your iPad."),
+        GuidePart(title: "From your Mac", symbol: "arrow.down.doc", colour: Palette.folder, picture: "guide-frommac",
+                  marks: [GuideMark(1, 0.729, 0.295), GuideMark(2, 0.892, 0.52), GuideMark(3, 0.035, 0.795)], lines: [
+            GuideLine("Drop a file on the Mac\u{2019}s menu bar symbol and it shows here, with a small picture of itself."),
+            GuideLine(1, "Green New and a green heading: it arrived and you have not seen it yet; it goes when you leave the app."),
+            GuideLine(2, "Share it; tap the row to open it."),
+            GuideLine(3, "Saved to Photos: a picture from the Mac is already in your Photos."),
             GuideLine("Swipe left to remove it from this iPhone or iPad only."),
+        ]),
+        GuidePart(title: "Sent list", symbol: "clock", colour: Palette.waiting, picture: "guide-sent",
+                  marks: [GuideMark(1, 0.035, 0.77), GuideMark(2, 0.69, 0.62)], lines: [
+            GuideLine("Everything you send stays here for 30 days, with a small picture or symbol first."),
+            GuideLine(1, "Orange clock, Waiting: on its way; a green tick, Delivered: the other device has it."),
+            GuideLine(2, "From iPhone or iPad, To Mac, iPad or iPhone, with small symbols."),
+            GuideLine("Send again sends it once more to where it first went, for 7 days."),
+        ]),
+        GuidePart(title: "Mac reachable?", symbol: "desktopcomputer", colour: Palette.delivered, picture: "guide-send",
+                  marks: [GuideMark(1, 0.035, 0.924)], lines: [
+            GuideLine(1, "Green tick: \u{201C}Mac last seen just now\u{201D}; an orange clock: that device is away."),
+            GuideLine("The Mac says every minute that it is there; an iPad or iPhone counts while Hand Over is open on it."),
+            GuideLine("If it is away, files wait safely in iCloud until it is back."),
+        ]),
+        GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, picture: "guide-settings",
+                  marks: [GuideMark(1, 0.73, 0.26), GuideMark(2, 0.03, 0.373)], lines: [
+            GuideLine(1, "On from the start: a notice such as \u{201C}From your Mac: Report.pdf\u{201D}."),
+            GuideLine(2, "The iPhone looks now and then, often within the hour; open Hand Over to get things at once."),
+            GuideLine("If notifications are off for Hand Over in the iPhone\u{2019}s Settings, an amber line says so and opens them."),
         ]),
     ]
 
     static let signs: [GuideSign] = [
+        GuideSign(sample: .number(1), meaning: "A numbered circle on a picture in How it works: the line with the same number explains that spot."),
         GuideSign(sample: .symbol("rectangle.dashed", .blue), meaning: "Dashed blue frame with handles: the selected mark."),
         GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
@@ -115,6 +125,20 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.40", date: "15 December 2026", sections: [
+            ("Changed", [
+                "How it works is now a picture guide. 12 of its 15 parts show a picture of the real screen with invented things: the Send area, Last screenshots, From your Mac, the Sent list, the Mark screen and Settings. Before: 15 grey boxes saying \u{201C}Picture of the screen\u{201D}.",
+                "The 3 parts without their own screen (iPad, More, Share sheet) are lines only.",
+                "The pictures follow the iPhone\u{2019}s look: a day picture by day, a night picture by night.",
+                "Small numbered circles on the pictures point at the spots the lines explain; the line with the same number starts with that circle. 25 circles in all.",
+                "The lines are shorter: 55 lines of one sentence each, before 58 longer ones. The Share sheet part has 6 lines, before 10. The full old wording is kept in the app\u{2019}s written description.",
+                "Tap a picture, or the \u{201C}Tap to see it bigger\u{201D} label under it, to see the part big with its circles and lines; Done closes it. On the iPad it fills the screen.",
+                "Signs in this app has a new sign: the numbered circle (20 signs, before 19).",
+            ]),
+            ("Also on the Mac (its 0.40)", [
+                "How it works on the Mac is a picture guide too: all 5 Hand Over parts have a picture.",
+            ]),
+        ]),
         Release(version: "0.37", date: "15 December 2026", sections: [
             ("Changed", [
                 "Share sheet with pictures: the picture now opens straight in the Mark screen. Before, a screen came first where you picked To: Mac or iPad, then Mark or Send.",

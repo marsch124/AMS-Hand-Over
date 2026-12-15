@@ -2,42 +2,47 @@ import SwiftUI
 
 enum GuideData {
     static let parts: [GuidePart] = [
-        GuidePart(title: "Receiving", symbol: "tray.and.arrow.down", colour: Palette.send, lines: [
-            GuideLine("The app sits in the menu bar and watches the iCloud Drive inbox."),
-            GuideLine("A file is taken only when it has fully arrived; the inbox copy is removed at once."),
-            GuideLine("A quiet sound and a notice tell you it arrived; nothing ever opens by itself."),
-            GuideLine("The notice for a picture has Mark, Copy and Show in Finder; other files have Copy and Show in Finder."),
+        GuidePart(title: "Receiving", symbol: "tray.and.arrow.down", colour: Palette.send, picture: "guide-mac-settings",
+                  marks: [GuideMark(1, 0.588, 0.19), GuideMark(2, 0.62, 0.305), GuideMark(3, 0.36, 0.927)], lines: [
+            GuideLine("The app sits in the menu bar and takes each file from iCloud once it has fully arrived."),
+            GuideLine(1, "A quiet sound tells you something arrived; switch it off here in Settings, General."),
+            GuideLine(2, "An arriving picture goes on the clipboard at once, so you can paste it."),
+            GuideLine(3, "A green tick and \u{201C}Watching the inbox\u{201D}: Hand Over is ready to receive."),
+            GuideLine("A notice with Mark, Copy and Show in Finder appears; nothing ever opens by itself."),
         ]),
-        GuidePart(title: "Day folders", symbol: "folder", colour: Palette.folder, lines: [
-            GuideLine("Files go into Downloads/Hand Over/2026-12-05, one folder per day."),
-            GuideLine("Screenshots are renamed \"Screenshot 2026-12-05 20.15.30.png\"; other files keep their name."),
-            GuideLine("Same name twice? \" 2\", \" 3\" is added. Nothing is overwritten."),
-            GuideLine("In Settings you can move day folders older than 30 days to the Bin; it is off until you switch it on."),
-            GuideLine("Quick Mark also keeps your newest 40 captures as PNG files in Pictures, Hand Over history."),
+        GuidePart(title: "Day folders", symbol: "folder", colour: Palette.folder, picture: "guide-mac-settings",
+                  marks: [GuideMark(1, 0.724, 0.63)], lines: [
+            GuideLine("Files go into Downloads, Hand Over, one folder per day, such as 2026-12-05."),
+            GuideLine("Screenshots get the date and time as their name; other files keep theirs."),
+            GuideLine("The same name twice gets \u{201C} 2\u{201D} added, so nothing is ever overwritten."),
+            GuideLine(1, "Switch this on to move day folders older than 30 days to the Bin."),
         ]),
-        GuidePart(title: "Text and links", symbol: "doc.on.clipboard", colour: Palette.news, lines: [
-            GuideLine("Text or a link sent from the iPhone goes straight onto the Mac clipboard."),
-            GuideLine("A notice says \"Copied to the clipboard\"; paste it anywhere."),
-            GuideLine("The menu keeps the last five; click a text to copy it again."),
-            GuideLine("A picture that arrives goes on the clipboard too, so you can paste it at once; Settings, General switches it off."),
+        GuidePart(title: "Text and links", symbol: "doc.on.clipboard", colour: Palette.news, picture: "guide-menu-received",
+                  marks: [GuideMark(1, 0.026, 0.368), GuideMark(2, 0.794, 0.2)], lines: [
+            GuideLine("Text or a link from the iPhone goes straight onto the Mac\u{2019}s clipboard."),
+            GuideLine(1, "It shows under Last received; click it to copy it again."),
+            GuideLine(2, "For a file, Copy puts the file itself on the clipboard."),
         ]),
-        GuidePart(title: "Send to iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.waiting, lines: [
-            GuideLine("Drop files on the menu bar icon, or choose Send to iPhone in the menu."),
-            GuideLine("In the Quick Mark editor, Send to iPhone carries the marked picture the same way."),
-            GuideLine("They wait in iCloud; the iPhone app lists them to open or share."),
-            GuideLine("Send clipboard to iPhone, under it in the menu, sends what you copied last: files, else a picture, else text."),
+        GuidePart(title: "Send to iPhone", symbol: "iphone.and.arrow.forward", colour: Palette.waiting, picture: "guide-menu-send",
+                  marks: [GuideMark(1, 0.598, 0.142), GuideMark(2, 0.437, 0.51), GuideMark(3, 0.583, 0.696)], lines: [
+            GuideLine(1, "When the iPhone and iPad were last seen: a green tick if just now, a clock if not."),
+            GuideLine(2, "Send to iPhone picks files; dropping files on the menu bar symbol does the same."),
+            GuideLine(3, "Send clipboard to iPhone sends what you copied last; it is grey when the clipboard is empty."),
+            GuideLine("The files wait in iCloud until the iPhone or iPad opens Hand Over."),
         ]),
-        GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, lines: [
-            GuideLine("The menu shows the last five items; click one to find it in Finder."),
-            GuideLine("Drag a file from the menu into a folder or an app; Copy puts it on the clipboard."),
-            GuideLine("Menu pictures too big or too small? Settings, General, Pictures in the menu."),
-            GuideLine("Every minute the Mac tells the phone it is there (\"Mac reachable?\")."),
-            GuideLine("Grey lines above Send to iPhone say when the iPhone and iPad were last seen: a green tick if just now, a clock if not."),
-            GuideLine("Settings and Quit AMS Hand Over are at the end of the menu."),
+        GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, picture: "guide-menu",
+                  marks: [GuideMark(1, 0.026, 0.475), GuideMark(2, 0.794, 0.476), GuideMark(3, 0.026, 0.763), GuideMark(4, 0.26, 0.945)], lines: [
+            GuideLine("The top half is Quick Mark: capture keys, timer, scrolling, recording and Recent pictures."),
+            GuideLine(1, "Last received: the last five; drag one into a folder or an app, or click it to find it in Finder."),
+            GuideLine(2, "Copy puts that file on the clipboard."),
+            GuideLine(3, "Grey lines: when the iPhone and iPad were last seen."),
+            GuideLine(4, "Settings and Quit AMS Hand Over Mac are at the end."),
+            GuideLine("Pictures too big or too small? Settings, General, Pictures in the menu."),
         ]),
     ]
 
     static let signs: [GuideSign] = [
+        GuideSign(sample: .number(1), meaning: "A numbered circle on a picture in How it works: the line with the same number explains that spot."),
         GuideSign(sample: .asset("TrayPen", Palette.send), meaning: "The menu bar sign, a pen in a tray: AMS Hand Over is watching the inbox, and marks pictures."),
         GuideSign(sample: .asset("TrayPen", Palette.delivered), meaning: "Only the tray of the menu bar sign turns green: something has arrived. The pen keeps its colour. It goes back when you open the menu."),
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
@@ -54,6 +59,20 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.40", date: "15 December 2026", sections: [
+            ("Changed", [
+                "How it works, Hand Over side, is now a picture guide. Each of its 5 parts shows a picture of the real screen with invented files: the menu, Last received, the Send to iPhone lines and Settings, General. Before: 5 grey boxes saying \u{201C}Picture of the screen\u{201D}.",
+                "The pictures follow the Mac\u{2019}s look: a day picture by day, a night picture by night.",
+                "Small numbered circles on the pictures point at the spots the lines explain; the line with the same number starts with that circle. 13 circles in all.",
+                "The lines are shorter: 22 lines of one sentence each, before 23 longer ones. The full old wording is kept in the app\u{2019}s written description.",
+                "Click a picture, or the \u{201C}Click to see it bigger\u{201D} label under it, to see the part big with its circles and lines; Done or Escape closes it.",
+                "Quick Mark side: each picture now has the same \u{201C}Click to see it bigger\u{201D} label, and the big view closes with Done (before: Close). Its lines now start with a coloured dot instead of the numbers 1, 2, 3, because those pictures have no numbered circles. The 6 parts that have no picture yet show their lines only (before: an empty grey box).",
+                "Signs in this app has a new sign: the numbered circle (14 signs on the Hand Over side, before 13).",
+            ]),
+            ("Also from the iPhone and iPad (their 0.40)", [
+                "How it works on the iPhone and iPad is a picture guide too: 12 of its 15 parts have a picture of the real screen.",
+            ]),
+        ]),
         Release(version: "0.39", date: "15 December 2026", sections: [
             ("New", [
                 "You choose the size of the pictures in the menu: Settings, General, \u{201C}Pictures in the menu\u{201D}, Small or Large. Large is on from the start. Small brings back the short menu from before 0.38 (20 points under Last received). Like everything on that page it applies when you press Save.",

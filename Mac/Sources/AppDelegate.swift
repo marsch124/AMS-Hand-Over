@@ -29,6 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidFinishLaunching(_ note: Notification) {
         #if DEBUG
         if CommandLine.arguments.contains("-qmHitCheck") { CaptureController.hitCheck(); return }
+        if CommandLine.arguments.contains("-uiTestGuide") {
+            // Screen test: only Settings on How it works; no capture keys, no menu bar symbol.
+            SettingsWindowController.show(model: model, page: .guide); return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "-qmSettingsPicture"), i + 1 < CommandLine.arguments.count {
             // Looking only: the General page drawn into a PNG without showing a window (add -qmDark for night).
             let dark = CommandLine.arguments.contains("-qmDark")
@@ -45,6 +49,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 exit(0)
             }
             return
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "-hoGuideMenu"), i + 1 < CommandLine.arguments.count {
+            // Guide picture: the real menu with invented files, texts and devices, photographed while open (add -qmDark for night).
+            GuideShots.menu(self, to: CommandLine.arguments[i + 1]); return
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "-hoGuideSettings"), i + 1 < CommandLine.arguments.count {
+            // Guide picture: the real Settings window on the General page, kept behind other windows and photographed.
+            GuideShots.settings(model, to: CommandLine.arguments[i + 1]); return
         }
         if let i = CommandLine.arguments.firstIndex(of: "-qmMenuRows"), i + 1 < CommandLine.arguments.count { DragFileRow.picture(to: CommandLine.arguments[i + 1]); exit(0) }
         #endif
@@ -431,7 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// The menu bar sign: pen in a tray. From an arrival until the menu is opened the tray is green;
     /// the pen keeps its normal colour (0.13; 0.11 turned the whole sign green, 0.10 had a dot).
     private func setBarImage(arrived: Bool) {
-        guard let base = NSImage(named: "TrayPen") else { return }
+        guard item != nil, let base = NSImage(named: "TrayPen") else { return }   // no status item in guide-picture mode
         let tray = NSImage(named: "Tray")
         let size = NSSize(width: 18, height: 18)
         let img = NSImage(size: size, flipped: false) { rect in
@@ -642,6 +654,82 @@ final class DragFileRow: NSView, NSDraggingSource {
 }
 
 #if DEBUG
+/// Guide pictures (DEBUG only, on a test copy): real windows photographed by the Mac's own screencapture, invented content only.
+enum GuideShots {
+    static var dark: Bool { CommandLine.arguments.contains("-qmDark") }
+
+    static func capture(window id: Int, to path: String) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = ["-x", "-o", "-l", String(id), path]
+        try? p.run(); p.waitUntilExit()
+    }
+
+    /// The windows of this app at or above `level`, frontmost first.
+    static func ownWindows(minLevel: Int) -> [Int] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.filter { ($0[kCGWindowOwnerPID as String] as? Int32) == getpid() && (($0[kCGWindowLayer as String] as? Int) ?? 0) >= minLevel }
+            .compactMap { $0[kCGWindowNumber as String] as? Int }
+    }
+
+    static func menu(_ app: AppDelegate, to path: String) {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("hoGuide"); try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        let pics: [(String, NSColor)] = [("Screenshot 2026-12-15 10.27.41.png", .systemBlue), ("Screenshot 2026-12-15 09.41.45.png", .systemOrange), ("Invented notes.txt", .clear)]
+        var recent: [RecentItem] = []
+        let now = Date()
+        for (n, (name, colour)) in pics.enumerated() {
+            let u = tmp.appendingPathComponent(name)
+            if colour == .clear { try? "Invented".write(to: u, atomically: true, encoding: .utf8) } else {
+                let size = n == 0 ? NSSize(width: 300, height: 650) : NSSize(width: 640, height: 400)
+                let img = NSImage(size: size, flipped: false) { r in
+                    NSColor.white.setFill(); r.fill(); colour.setFill(); r.insetBy(dx: 30, dy: 60).fill()
+                    NSColor.systemGreen.setFill(); NSRect(x: 30, y: size.height - 50, width: size.width - 60, height: 30).fill(); return true }
+                if let t = img.tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) { try? png.write(to: u) }
+            }
+            recent.append(RecentItem(name: name, path: u.path, date: now))
+        }
+        recent.insert(RecentItem(name: "https://example.com/invented-page", path: "", date: now, text: "https://example.com/invented-page"), at: 1)
+        recent.append(RecentItem(name: "Buy oat milk and coffee beans", path: "", date: now, text: "Buy oat milk and coffee beans"))
+        MacModel.shared.recent = recent
+        let menu = NSMenu()
+        menu.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        app.menuNeedsUpdate(menu)
+        // Invented device lines, as the heartbeat would give them, just above Send to iPhone.
+        if let at = menu.items.firstIndex(where: { $0.title.hasPrefix("Send to iPhone") }) {
+            let phone = NSMenuItem(title: Heartbeat.text(lastSeen: now.addingTimeInterval(-20), now: now, name: "iPhone"), action: nil, keyEquivalent: "")
+            phone.isEnabled = false
+            phone.image = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [.systemGreen]))
+            let pad = NSMenuItem(title: Heartbeat.text(lastSeen: now.addingTimeInterval(-3 * 3600), now: now, name: "iPad"), action: nil, keyEquivalent: "")
+            pad.isEnabled = false
+            pad.image = NSImage(systemSymbolName: "clock", accessibilityDescription: nil)
+            menu.insertItem(pad, at: at); menu.insertItem(phone, at: at)
+        }
+        let t = Timer(timeInterval: 1.2, repeats: false) { _ in
+            if let id = ownWindows(minLevel: 20).first { capture(window: id, to: path) }
+            menu.cancelTracking()
+            exit(0)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1400, height: 900)
+        menu.popUp(positioning: nil, at: NSPoint(x: screen.maxX - 420, y: screen.maxY - 4), in: nil)
+        exit(0)
+    }
+
+    static func settings(_ model: MacModel, to path: String) {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        w.title = "AMS Hand Over Mac"
+        model.settings.destinationPath = "/Users/you/Downloads/Hand Over"; model.settings.destinationBookmark = nil   // invented, never saved
+        w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        w.contentView = NSHostingView(rootView: SettingsView(model: model, close: {}, page: .general))
+        w.center()
+        w.orderFrontRegardless()   // on screen for a second and a half: a window fully behind others gives no picture
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            capture(window: w.windowNumber, to: path)
+            exit(0)
+        }
+    }
+}
+
 extension DragFileRow {
     /// Launch argument -qmMenuRows <png>: three Last received rows with invented pictures, built narrow and then widened
     /// like the real menu does, drawn day and night side by side into one PNG. For looking only.

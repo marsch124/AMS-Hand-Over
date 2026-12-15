@@ -780,6 +780,12 @@ struct MarkView: View {
             image = u
             mosaic = MosaicGrid(u)
             if let s = initialState { state = s }
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-hoDemoSelect"), let a = state.items.first(where: { $0.tool == .arrow }) {
+                tool = .select
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { selected = a.id }
+            }
+            #endif
         } else { failed = true }
     }
 

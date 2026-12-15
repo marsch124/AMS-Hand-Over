@@ -76,7 +76,26 @@ struct ContentView: View {
             }
         }
         .task { await model.refresh() }
+        #if DEBUG
         .task {
+            guard GuideDemo.on else { return }
+            model.loadDemo()
+            if GuideDemo.args.contains("-hoDemoSettings") { showSettings = true }
+            if GuideDemo.args.contains("-hoDemoMark") {
+                let u = GuideDemo.file("Invented order.png", GuideDemo.page())
+                var arrow = MarkItem(tool: .arrow, colour: 0, thickness: 1, a: CGPoint(x: 0.78, y: 0.62), b: CGPoint(x: 0.52, y: 0.42))
+                arrow.bend = 0.3
+                let box = MarkItem(tool: .rectangle, colour: 1, thickness: 1, a: CGPoint(x: 0.03, y: 0.36), b: CGPoint(x: 0.97, y: 0.44))
+                let hide = MarkItem(tool: .hide, colour: 0, thickness: 1, a: CGPoint(x: 0.04, y: 0.205), b: CGPoint(x: 0.66, y: 0.30))
+                let num = MarkItem(tool: .counter, colour: 3, thickness: 1, a: CGPoint(x: 0.9, y: 0.78), text: "1")
+                model.markSource = MarkSource(url: u, name: "Invented order.png", kind: .screenshot, initial: MarkState(items: [hide, box, arrow, num]))
+            }
+        }
+        #endif
+        .task {
+            #if DEBUG
+            if GuideDemo.quiet { return }
+            #endif
             // The first time after the update the system asks once; then the next look is planned.
             await ArrivalNotifier.askIfNeeded()
             ArrivalNotifier.schedule()

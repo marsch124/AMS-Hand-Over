@@ -16,7 +16,7 @@ struct QMGuidePart: Identifiable {
     let symbol: String
     let colour: Color
     let picture: String
-    /// Three lines, one sentence each. Number n matches the numbered circle n on the picture.
+    /// 3 to 7 lines, one sentence each (shown with plain dots: the pictures carry no numbered circles).
     let lines: [String]
 }
 
@@ -246,9 +246,15 @@ private struct QMGuidePicture: View {
     var body: some View {
         if let img = image {
             Button { big = true } label: {
-                Image(nsImage: img).resizable().scaledToFit().frame(maxHeight: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.15)))
+                VStack(spacing: 4) {
+                    Image(nsImage: img).resizable().scaledToFit().frame(maxHeight: 150)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.15)))
+                    Text("Click to see it bigger").font(.caption.weight(.semibold)).foregroundStyle(part.colour)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(Capsule().fill(part.colour.opacity(0.14)))
+                }
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
             .help("Click for a bigger picture")
@@ -256,15 +262,13 @@ private struct QMGuidePicture: View {
             .sheet(isPresented: $big) {
                 VStack(spacing: 8) {
                     Image(nsImage: img).resizable().scaledToFit().frame(maxWidth: 900, maxHeight: 640)
-                    Button("Close") { big = false }.keyboardShortcut(.cancelAction).buttonStyle(MainButtonStyle())
+                    Button("Done") { big = false }.keyboardShortcut(.cancelAction).buttonStyle(MainButtonStyle())
+                        .accessibilityIdentifier("guide.viewer.done")
                 }
                 .padding(12)
             }
-        } else {
-            RoundedRectangle(cornerRadius: 6).fill(part.colour.opacity(0.12))
-                .frame(height: 70)
-                .overlay(Image(systemName: part.symbol).font(.title2).foregroundStyle(part.colour))
         }
+        // No picture: a part without its own screen, lines only.
     }
 }
 
@@ -276,11 +280,11 @@ struct QMGuideView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.colour)
                         QMGuidePicture(part: part)
-                        ForEach(Array(part.lines.enumerated()), id: \.offset) { i, line in
+                        // Plain dots: these pictures carry no numbered circles, so the lines carry no numbers either.
+                        ForEach(Array(part.lines.enumerated()), id: \.offset) { _, line in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(i + 1)").font(.caption2.bold()).foregroundStyle(.white)
-                                    .frame(width: 16, height: 16).background(Circle().fill(QMPalette.badge))
-                                Text(line).font(.body)
+                                Circle().fill(part.colour).frame(width: 5, height: 5).offset(y: -2)
+                                Text(line).font(.body).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

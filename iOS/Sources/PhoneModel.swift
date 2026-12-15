@@ -167,6 +167,9 @@ final class PhoneModel: ObservableObject {
     // MARK: Refresh
 
     func refresh() async {
+        #if DEBUG
+        if GuideDemo.on { return }   // invented things only, nothing read from iCloud or Photos
+        #endif
         guard await ready(), let store else { return }
         // One round at a time: two rounds at once would take the same file twice.
         // A call during a round asks for one more round, so a fresh send still shows up at once.
