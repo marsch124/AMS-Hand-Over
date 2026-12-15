@@ -56,8 +56,10 @@ enum GuideData {
         ]),
         GuidePart(title: "Share sheet", symbol: "square.and.arrow.up", colour: Palette.folder, lines: [
             GuideLine("In any app, tap Share and choose Hand Over."),
-            GuideLine("One picture: blue Mark marks it first, green Send sends it as it is, to where the To switch above points."),
-            GuideLine("Several pictures (2 to 10): Mark each one, one by one with Skip, or Send all."),
+            GuideLine("A picture opens straight in Mark; mark it, or leave it as it is."),
+            GuideLine("Top right, two green buttons: the iPad sends it to the iPad, the Mac sends it to the Mac."),
+            GuideLine("Several pictures (2 to 10): one by one, each with its own iPad or Mac button; Skip leaves one out."),
+            GuideLine("Cancel closes the Share sheet; nothing is sent."),
             GuideLine("Text and web links sent to the Mac land on its clipboard."),
             GuideLine("After Send, it says \u{201C}Putting it into iCloud\u{2026}\u{201D} and waits until iCloud has the file (20 seconds at most)."),
             GuideLine("Green tick \u{201C}Handed over to Mac\u{201D}: it is in iCloud now; the Mac takes it within seconds when it is awake."),
@@ -98,7 +100,8 @@ enum GuideData {
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago. In the Share sheet: \u{201C}Handed over to Mac\u{201D}, the file is in iCloud."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
-        GuideSign(sample: .words("Mark", Palette.mark), meaning: "Blue button in the Share sheet: mark the picture before it goes to the Mac."),
+        GuideSign(sample: .symbol("ipad", Palette.send), meaning: "Green iPad button on the Share sheet\u{2019}s Mark screen: send this picture to the iPad (on the iPad: an iPhone)."),
+        GuideSign(sample: .symbol("desktopcomputer", Palette.send), meaning: "Green Mac button on the Share sheet\u{2019}s Mark screen: send this picture to the Mac."),
         GuideSign(sample: .words("Send", Palette.send), meaning: "The big green button: pick what to hand over."),
         GuideSign(sample: .words("Number", Palette.news), meaning: "Mark: tap to place 1, 2, 3 ... Start at changes the first number; Letters A B C uses letters."),
         GuideSign(sample: .words("New", Palette.delivered), meaning: "Small green dot and New beside a file from the Mac, and a green From your Mac heading: it arrived and you have not seen it yet."),
@@ -106,13 +109,30 @@ enum GuideData {
         GuideSign(sample: .words("To  Mac | iPad", Palette.send), meaning: "Above Send: where the next file goes; tap the other part to change it."),
         GuideSign(sample: .symbol("iphone", .secondary), meaning: "Small iPhone or iPad symbol in the Sent list: the device that sent it; the small Mac symbol: where it went."),
         GuideSign(sample: .symbol("eye.slash", Palette.brown), meaning: "Brown Hide tool in Mark: drag over what should not be readable; it becomes blocks."),
-        GuideSign(sample: .words("To  Mac | iPad", Palette.mark), meaning: "Blue switch at the top of the Share sheet: where this share goes; tap the other part to change it."),
         GuideSign(sample: .symbol("arrow.clockwise", Palette.send), meaning: "Green Send again in the Sent list, and Try again in the red Problem box: send it once more."),
         GuideSign(sample: .symbol("keyboard", .secondary), meaning: "Small grey letter on a tool button (iPad with a keyboard): the key that picks that tool."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.waiting), meaning: "Amber triangle in Settings: notifications are off for Hand Over, so nothing tells you when something arrives; tap to open the iPhone\u{2019}s Settings."),
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.37", date: "15 December 2026", sections: [
+            ("Changed", [
+                "Share sheet with pictures: the picture now opens straight in the Mark screen. Before, a screen came first where you picked To: Mac or iPad, then Mark or Send.",
+                "On the Mark screen from the Share sheet, the green \u{201C}Send to Mac\u{201D} button at the top right is now two small green buttons with no words: an iPad and a Mac (on the iPad: an iPhone and a Mac). A tap sends the picture there through iCloud, into that device\u{2019}s folder. Not marked = sent as it is.",
+                "Several pictures (2 to 10): each one opens in turn with the same two buttons, so each can go to a different place; Skip leaves one out. The last note names every place, for example \u{201C}Handed over to iPad and Mac\u{201D}. Before, all of them went to the one place picked first, and \u{201C}Send all\u{201D} sent them without marking.",
+                "Cancel on that Mark screen now closes the Share sheet. Before, it went back to the To screen, which is gone.",
+                "Shares that are not pictures (text, links, other files) still go at once to the last place you picked.",
+                "A quick double tap on the iPad or Mac button sends the picture only once; the buttons switch off after the first tap.",
+                "If the iPhone is slow to show the Share sheet (over 5 seconds), the old screen with To, Mark and Send appears instead, so you are never stuck.",
+                "The line under the green tick fits several places: \u{201C}the iPad and the Mac take it within seconds\u{201D}.",
+            ]),
+            ("New", [
+                "Text in Mark has two smaller sizes: XXS and XS, before S, M and L. XS is about half of M, XXS about a third. Before, S was the smallest. Saved styles and older marks keep their size.",
+            ]),
+            ("Guide", [
+                "How it works: the part Share sheet describes the new way; Signs in this app has the green iPad and Mac buttons; the old To switch sign of the Share sheet is gone.",
+            ]),
+        ]),
         Release(version: "0.28", date: "10 December 2026", sections: [
             ("Fixed", [
                 "Marking remembers your options. Rounded and Fill for the box, Dashed and the ends for the line, Box, Bold and size for text stay as you last set them, also after closing the app. Before: every new picture started with square corners and the other options off again.",

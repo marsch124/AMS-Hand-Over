@@ -28,6 +28,12 @@ struct MarkView: View {
     let source: MarkSource
     /// The words on the main button ("Send" in the Share sheet).
     var sendTitle = "Send to Mac"
+    /// Share sheet (0.37): one icon button per place instead of the Send button, e.g. ["iPad", "Mac"].
+    /// A tap calls `sendTo` with the place, then finishes the picture like Send.
+    var sendTargets: [String] = []
+    var sendTo: (String) -> Void = { _ in }
+    /// Set by the first tap on a place button, so a quick second tap cannot send this picture twice.
+    @State private var sentOnce = false
     /// Share sheet only: the picture on screen is cut down to this many pixels on its longer side (memory); nil = full.
     var displayMaxSide: Int?
     /// Share sheet only: the sent picture is cut down to this many pixels in all; nil = full resolution.
@@ -220,11 +226,26 @@ struct MarkView: View {
                 .accessibilityIdentifier("mark.redo")
             moreMenu
             Spacer()
-            Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill").lineLimit(1).fixedSize() }
-                .buttonStyle(.borderedProminent).tint(Palette.send)
-                .disabled(image == nil || typingNow)
-                .keyboardShortcut(.return, modifiers: .command)
-                .accessibilityIdentifier("mark.done")
+            if sendTargets.isEmpty {
+                Button { finish() } label: { Label(sendTitle, systemImage: "paperplane.fill").lineLimit(1).fixedSize() }
+                    .buttonStyle(.borderedProminent).tint(Palette.send)
+                    .disabled(image == nil || typingNow)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .accessibilityIdentifier("mark.done")
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(sendTargets, id: \.self) { t in
+                        Button { guard !sentOnce else { return }; sentOnce = true; sendTo(t); finish() } label: {
+                            Image(systemName: ShareRule.symbol(t)).font(.system(size: 22, weight: .semibold))
+                                .frame(width: 30, height: 26)
+                        }
+                        .buttonStyle(.borderedProminent).tint(Palette.send)
+                        .disabled(image == nil || typingNow || sentOnce)
+                        .accessibilityLabel("Send to \(t)")
+                        .accessibilityIdentifier("mark.send.\(t)")
+                    }
+                }
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
     }
@@ -489,7 +510,7 @@ struct MarkView: View {
             case .size:
                 var it = state.items[i]
                 var best = (it.tool == .text ? it.textSize : it.thickness, CGFloat.greatestFiniteMagnitude)
-                for k in 0..<3 {
+                for k in 0..<(it.tool == .text ? MarkPalette.textSize.count : 3) {
                     if it.tool == .text { it.textSize = k } else { it.thickness = k }
                     let h = handlePointsFor(it, geo)
                     let d = hypot(loc.x - h.x, loc.y - h.y)
@@ -734,9 +755,9 @@ struct MarkView: View {
                             optToggle("Box", "rectangle.fill", optBinding(\.box, $optBox), "mark.opt.box")
                             optToggle("Bold", "bold", optBinding(\.bold, $optBold), "mark.opt.bold")
                             Picker("Size", selection: optBinding(\.textSize, $optTextSize)) {
-                                Text("S").tag(0); Text("M").tag(1); Text("L").tag(2)
+                                ForEach(MarkPalette.textOrder, id: \.index) { Text($0.name).tag($0.index) }
                             }
-                            .pickerStyle(.segmented).frame(width: 120).accessibilityIdentifier("mark.opt.size")
+                            .pickerStyle(.segmented).frame(width: 210).accessibilityIdentifier("mark.opt.size")
                         }
                     }
                 }

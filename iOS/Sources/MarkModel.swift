@@ -65,7 +65,12 @@ enum MarkPalette {
     /// Text on a selected tool button.
     static func onChrome(_ index: Int) -> Color { index == 7 ? .white : index == 6 ? Color(uiColor: .systemBackground) : (index == 2 ? .black : .white) }
     static let thickness: [CGFloat] = [0.0045, 0.008, 0.0135]       // of the picture width
-    static let textSize: [CGFloat] = [0.034, 0.048, 0.065]
+    /// Text sizes by saved number: 0 S, 1 M, 2 L, and since 0.37 the smaller 3 XS and 4 XXS (added at the end so
+    /// saved marks keep their size). On screen they are shown smallest first: `textOrder`.
+    static let textSize: [CGFloat] = [0.034, 0.048, 0.065, 0.025, 0.018]
+    static let textOrder: [(index: Int, name: String)] = [(4, "XXS"), (3, "XS"), (0, "S"), (1, "M"), (2, "L")]
+    /// The size factor for a saved number; an unknown number counts as M.
+    static func textFactor(_ i: Int) -> CGFloat { textSize.indices.contains(i) ? textSize[i] : textSize[1] }
     static let counterSize: [CGFloat] = [0.050, 0.068, 0.090]
 }
 
@@ -170,9 +175,9 @@ enum MarkDrawing {
     }
 
     static func textFont(_ it: MarkItem, width: CGFloat) -> UIFont {
-        .systemFont(ofSize: MarkPalette.textSize[it.textSize] * width, weight: it.bold ? .bold : .regular)
+        .systemFont(ofSize: MarkPalette.textFactor(it.textSize) * width, weight: it.bold ? .bold : .regular)
     }
-    static func textPad(_ it: MarkItem, width: CGFloat) -> CGFloat { it.box ? MarkPalette.textSize[it.textSize] * width * 0.3 : 0 }
+    static func textPad(_ it: MarkItem, width: CGFloat) -> CGFloat { it.box ? MarkPalette.textFactor(it.textSize) * width * 0.3 : 0 }
 
     /// The mark's outline in picture-size coordinates (`size` is the picture as drawn).
     static func frame(of it: MarkItem, size: CGSize) -> CGRect {
@@ -279,7 +284,7 @@ enum MarkDrawing {
                 ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
             case .text:
                 guard !it.text.isEmpty else { break }
-                let fs = MarkPalette.textSize[it.textSize] * size.width
+                let fs = MarkPalette.textFactor(it.textSize) * size.width
                 let ink = it.box ? MarkPalette.ink(on: it.colour) : col
                 let t = ctx.resolve(Text(it.text).font(.system(size: fs, weight: it.bold ? .bold : .regular)).foregroundColor(ink))
                 let m = t.measure(in: CGSize(width: size.width * 0.9, height: size.height))

@@ -190,6 +190,11 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(ShareRule.sendingNote("iPad"), "Sending to iPad…")
         XCTAssertEqual(ShareRule.doneNote(sent: 2, of: 3, target: "Mac"), "Handed over 2 of 3 to Mac")
         XCTAssertEqual(ShareRule.doneNote(sent: 1, of: 1, target: "iPad"), "Handed over to iPad")
+        // 0.37: the Mark screen of the Share sheet has one button per place, the other device first, then the Mac.
+        XCTAssertEqual(ShareRule.sendTargets(device: "iPhone"), ["iPad", "Mac"])
+        XCTAssertEqual(ShareRule.sendTargets(device: "iPad"), ["iPhone", "Mac"])
+        XCTAssertEqual(ShareRule.symbol("Mac"), "desktopcomputer")
+        XCTAssertEqual(ShareRule.symbol("iPad"), "ipad")
     }
 }
 
@@ -283,5 +288,6 @@ final class Release021Tests: XCTestCase {
         XCTAssertFalse(left.contains { $0.hasPrefix(".partial-") })
         XCTAssertTrue(UploadNote.line(uploaded: true, target: "Mac").contains("in iCloud now"))
         XCTAssertTrue(UploadNote.line(uploaded: false, target: "iPad").contains("the iPad"))
+        XCTAssertTrue(UploadNote.line(uploaded: true, target: "iPad and Mac").contains("the iPad and the Mac take it"))
     }
 }

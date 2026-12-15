@@ -49,9 +49,12 @@ public enum UploadNote {
     /// The longest the share screen waits for iCloud before it closes anyway.
     public static let maxWait: TimeInterval = 20
     public static func line(uploaded: Bool, target: String) -> String {
-        let who = target == "Mac" ? "the Mac" : "the \(target)"
+        // Several places (0.37), e.g. "iPad and Mac": "the iPad and the Mac take".
+        let places = target.components(separatedBy: " and ")
+        let who = places.map { "the \($0)" }.joined(separator: " and ")
+        let many = places.count > 1
         return uploaded
-            ? "It is in iCloud now; \(who) takes it within seconds when it is awake."
-            : "iCloud is slow just now. It is safe on this \(DeviceKind.current) and goes on its own; it shows as Waiting in the app until \(who) has it."
+            ? "It is in iCloud now; \(who) \(many ? "take" : "takes") it within seconds when \(many ? "they are" : "it is") awake."
+            : "iCloud is slow just now. It is safe on this \(DeviceKind.current) and goes on its own; it shows as Waiting in the app until \(who) \(many ? "have" : "has") it."
     }
 }

@@ -224,6 +224,12 @@ public enum ShareRule {
     public static func recordTo(_ target: String) -> String? { target == "Mac" ? nil : target }
     /// The offer screen is for 1 to 10 pictures, when everything shared is a picture.
     public static func offersMark(pictures: Int, shared: Int) -> Bool { pictures >= 1 && pictures == shared && pictures <= maxMarkable }
+    /// The Share sheet's send buttons on the marking screen (0.37): the other device first, then the Mac.
+    public static func sendTargets(device: String) -> [String] { [DeviceKind.other(of: device), "Mac"] }
+    /// The SF Symbol on a send button: the device's own outline.
+    public static func symbol(_ target: String) -> String {
+        switch target { case "Mac": return "desktopcomputer"; case "iPad": return "ipad"; default: return "iphone" }
+    }
     public static func sendingNote(_ target: String) -> String { "Sending to \(target)…" }
     /// While the share screen waits for iCloud to take the file off the device (0.22).
     public static let uploadingNote = "Putting it into iCloud…"

@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 import HandOverCore
 
 /// "Hand Over" in the Share sheet: sends at once (to the last choice: Mac or the other device), no extra screen, except for
-/// pictures (1 to 10), which get an offer screen with Mark. A small note always names where it goes.
+/// pictures (1 to 10), which open straight in the Mark screen (0.37) with two icon buttons, the other device and the Mac:
+/// a tap sends the picture there. A small note always names where it went.
 final class ShareViewController: UIViewController {
     private let state = ShareState()
 
@@ -39,7 +40,10 @@ final class ShareViewController: UIViewController {
         // 1 to 10 pictures and nothing else: offer Mark next to Send. Anything else is sent at once, to the last choice.
         let pictures = files.filter { UTType(filenameExtension: $0.url.pathExtension)?.conforms(to: .image) == true }.count
         if ShareRule.offersMark(pictures: pictures, shared: providers.count), files.count == pictures {
-            state.phase = .offer
+            // Straight into marking (0.37): the sheet must be on screen before the Mark screen can open over it.
+            for _ in 0..<50 where view.window == nil { try? await Task.sleep(nanoseconds: 100_000_000) }
+            if view.window == nil { state.phase = .offer; return }   // safety net: the old screen with To, Mark and Send
+            startMark()
             return
         }
         await proceed(files)
@@ -65,22 +69,25 @@ final class ShareViewController: UIViewController {
     private var sentURLs: [URL] = []
     /// The sends went into iCloud (not a local test folder): only then is there an upload to wait for.
     private var sentToICloud = false
+    /// The places pictures of this marking round went to, in order (for the done note).
+    private var usedTargets: [String] = []
 
     private func startMark() {
         guard !state.staged.isEmpty else { return }
-        sentCount = 0; sendErrors = []; sendChain = nil
+        sentCount = 0; sendErrors = []; sendChain = nil; usedTargets = []
         state.markIndex = 0
         // Big pictures are shown smaller (the extension has little memory); the sent picture keeps up to 24 megapixels.
         // One picture is on screen at a time; the next one is loaded only when this one is done.
-        let root = MarkSequence(state: state, done: { [weak self] in self?.markDone($0) }, skip: { [weak self] in self?.advance() },
+        let root = MarkSequence(state: state, done: { [weak self] in self?.markDone($0, for: $1) }, skip: { [weak self] in self?.advance() },
                                 cancel: { [weak self] in self?.markCancel() })
         let host = UIHostingController(rootView: root)
         host.modalPresentationStyle = .fullScreen
         present(host, animated: true)
     }
 
-    private func markDone(_ outcome: MarkOutcome) {
-        guard state.staged.indices.contains(state.markIndex) else { return }
+    private func markDone(_ outcome: MarkOutcome, for url: URL) {
+        // Only the picture on screen counts: a late second tap from the previous picture is ignored.
+        guard state.staged.indices.contains(state.markIndex), state.staged[state.markIndex].url == url else { return }
         let f = state.staged[state.markIndex]
         var toSend = f
         if case .marked(let data) = outcome {
@@ -96,18 +103,22 @@ final class ShareViewController: UIViewController {
                 return
             }
         }
+        let target = state.target   // set by the iPad or Mac button just before
         let prev = sendChain
         sendChain = Task { [weak self] in
             await prev?.value
-            await self?.sendMarked(toSend)
+            await self?.sendMarked(toSend, to: target)
         }
         advance()
     }
 
     /// One picture of a marking round: asks first when it is over 100 MB, then sends it to the chosen place.
-    private func sendMarked(_ f: Staged) async {
+    private func sendMarked(_ f: Staged, to target: String) async {
         if BigFile.needsWarning(size: f.size), await !confirmBig(total: f.size) { return }
-        do { try await deliver(f); sentCount += 1 }
+        do {
+            try await deliver(f, to: target); sentCount += 1
+            if !usedTargets.contains(target) { usedTargets.append(target) }
+        }
         catch { if !sendErrors.contains(error.localizedDescription) { sendErrors.append(error.localizedDescription) } }
     }
 
@@ -117,7 +128,7 @@ final class ShareViewController: UIViewController {
         endMark()
     }
 
-    /// Cancel: nothing more is sent. One picture (or nothing sent yet) goes back to the offer screen.
+    /// Cancel: nothing more is sent. With nothing sent yet the Share sheet closes (0.37: there is no offer screen to go back to).
     private func markCancel() { endMark() }
 
     private func endMark() {
@@ -126,12 +137,12 @@ final class ShareViewController: UIViewController {
             await chain?.value
             dismiss(animated: true)
             if sentCount > 0 || !sendErrors.isEmpty { report(total: state.staged.count) }
-            else if state.markIndex >= state.staged.count { finish() }   // every picture skipped
-            else { state.markIndex = 0 }
+            else { finish() }   // cancelled, or every picture skipped
         }
     }
 
     private func report(total: Int) {
+        if !usedTargets.isEmpty { state.target = usedTargets.joined(separator: " and ") }
         if !sendErrors.isEmpty {
             let head = sentCount > 0 ? ShareRule.doneNote(sent: sentCount, of: total, target: state.target) + ".\n" : ""
             state.message = head + sendErrors.joined(separator: "\n")
@@ -161,26 +172,26 @@ final class ShareViewController: UIViewController {
     // MARK: Sending
 
     /// The inbox to use for the chosen target (the Mac's, or the other device's own folder), and the Sent list.
-    private func route() async throws -> (FolderTransport, SentStore) {
-        if let c = routeCache, c.target == state.target { return (c.transport, c.store) }
+    private func route(_ target: String) async throws -> (FolderTransport, SentStore) {
+        if let c = routeCache, c.target == target { return (c.transport, c.store) }
         let base = try await TransportFactory.make(fallbackLocal: Self.fallbackLocal)
         let store = SentStore(transport: base)
-        let t = state.target == "Mac" ? base : DeviceChannel.transport(root: base.root, isICloud: base.isICloud, to: state.target)
-        routeCache = (state.target, t, store)
+        let t = target == "Mac" ? base : DeviceChannel.transport(root: base.root, isICloud: base.isICloud, to: target)
+        routeCache = (target, t, store)
         return (t, store)
     }
 
     /// Sends one file (a quiet retry 3 times inside); the Sent entry says where it went.
-    private func deliver(_ f: Staged) async throws {
-        let (transport, store) = try await route()
-        let to = ShareRule.recordTo(state.target)
+    private func deliver(_ f: Staged, to target: String) async throws {
+        let (transport, store) = try await route(target)
+        let to = ShareRule.recordTo(target)
         let record = try await Task.detached {
             try Sender.sendWithRetry(file: f.url, transport: transport, store: store, kind: f.kind, removeSourceAfter: true, to: to) { p in
                 Task { @MainActor in self.state.progress = p }
             }
         }.value
         sentURLs.append(transport.inbox.appendingPathComponent(record.inboxName))
-        sentToICloud = transport.isICloud
+        if transport.isICloud { sentToICloud = true }
     }
 
     /// Waits (at most UploadNote.maxWait) until iCloud has every sent file, so the note can say whether it has left
@@ -208,7 +219,7 @@ final class ShareViewController: UIViewController {
         var failed: [Staged] = []
         var sent = 0
         for f in files {
-            do { try await deliver(f); sent += 1 }
+            do { try await deliver(f, to: state.target); sent += 1 }
             catch { if !errors.contains(error.localizedDescription) { errors.append(error.localizedDescription) }; failed.append(f) }
         }
         if errors.isEmpty {
@@ -310,7 +321,7 @@ final class ShareState: ObservableObject {
 /// The marking round: the Mark screen for one picture at a time; with several, a bar says "Picture 1 of 3" and has Skip.
 struct MarkSequence: View {
     @ObservedObject var state: ShareState
-    let done: (MarkOutcome) -> Void
+    let done: (MarkOutcome, URL) -> Void
     let skip: () -> Void
     let cancel: () -> Void
 
@@ -329,7 +340,8 @@ struct MarkSequence: View {
             if state.staged.indices.contains(state.markIndex) {
                 let f = state.staged[state.markIndex]
                 MarkView(source: MarkSource(url: f.url, name: f.url.lastPathComponent, kind: f.kind), sendTitle: "Send to \(state.target)",
-                         displayMaxSide: 2048, exportMaxPixels: 24_000_000, keepsHistory: false, done: done, cancel: cancel)
+                         sendTargets: ShareRule.sendTargets(device: DeviceKind.current), sendTo: { state.setTarget($0) },
+                         displayMaxSide: 2048, exportMaxPixels: 24_000_000, keepsHistory: false, done: { done($0, f.url) }, cancel: cancel)
                     .id(f.url)
             }
         }
