@@ -115,7 +115,7 @@ Five actions, each with a key that works in every app (Carbon hot keys, ids 1 to
 - Options per tool (with a mark selected they change that mark; otherwise the next one):
   - Rectangle: See-through fill (the colour at 25 %), Rounded corners; since 0.26 a Corner slider (2–80 pt, shown only while Rounded is on, value in pt beside it) — radius = min(chosen, half the short side). Stored per mark (`Mark.corner`, `marks.json` field `corner`; old marks without it open with 12). Default for new boxes in UserDefaults `rectCorner` (12). One slider drag on a selected box = one undo step (edits within 0.8 s join the last step via `touchWithoutUndo`, which still counts as a change). Before 0.26: radius = a quarter of the short side + 6, at most 18.
   - Line: Dashed (2.2 x / 1.8 x the width), end caps Plain / Dot / Bar (`Geometry.capShape`: dot radius 1.5 x width; bar 4 x width long, square to the line; on both ends).
-  - Text: Background box (box in the colour, writing black on light colours and white on dark ones), Bold (on), Size follows picture (off), size S / M / L (14 / 18 / 28 points; with "follows picture" x the picture width / 800, between 0.75 and 2.5; `TextSizing`).
+  - Text: Background box (box in the colour, writing black on light colours and white on dark ones), Bold (on), Size follows picture (off), size XXS / XS / S / M / L (8 / 11 / 14 / 18 / 28 points; XXS and XS since 0.37; with "follows picture" x the picture width / 800, between 0.75 and 2.5; `TextSizing`).
   - Counter: style 1 2 3 / A B C, and a stepper "Next: n" (changes what the next circle carries, 1 to 999).
   - Crop: hint text and "Reset crop" when a crop exists.
 - Arrow: drag tail to tip; shorter than 4 points in both directions draws nothing. Filled triangular head (`Geometry.arrowHead`); the shaft stops at the middle of the head.
@@ -484,7 +484,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Making one: press at the thing, drag, let go where the box's top left should be → typing box opens there; drag shorter than `InfoBoxRule.minLine` (10 pt) = click → box at the click, no line. While dragging: dashed blue line preview. While typing: the box and line are drawn live by the canvas (text view has no background).
 - Drawing (`MarkDrawing.drawInfoBox`): line from `InfoBoxRule.lineStart` (middle of the side facing the tip; nearest corner when diagonal) to the tip, width max(1.25, box height / 22), dot radius 2.2 × width at the tip; box rounded 5 pt: white at `InfoBoxRule.frost` 0.72, then the colour at `InfoBoxRule.tint` 0.16, edge in the colour. Words: the colour darkened 25 %, or near-black when the colour is light (yellow).
 - Select: whole box + the line are clickable; handles = scale (corner, resizes words) and the tip dot (`HandleKind.end(1)`); no turn handle (`canRotate` false). Move/arrow keys/Option-drag move the tip too.
-- Bar options for Info box: one hint line + size S/M/L (shares Text's size and "follows picture").
+- Bar options for Info box: one hint line + size XXS/XS/S/M/L (shares Text's size and "follows picture").
 - Rule + test: `InfoBoxRule` (QMCore), `testInfoBoxLineStart`. Guide part "Info box" (picture guide-info day/night), sign line, What's new 0.30.
 
 

@@ -53,6 +53,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.37", date: "15 December 2026", sections: [
+            ("New", [
+                "Text (T) and the Info box (I) have two smaller sizes: XXS (8 points) and XS (11 points). The size choice in the bar now reads XXS, XS, S, M, L; before it was S, M, L and the smallest was S (14 points). M stays 18 and L 28. With \u{201C}Size follows picture\u{201D} on, the small sizes grow and shrink with the picture like the others.",
+                "From the iPhone and iPad (their 0.37): sharing a picture to Hand Over opens it straight in Mark, with an iPad button and a Mac button to send it. Nothing changes in how the Mac receives it.",
+            ]),
+        ]),
         Release(version: "0.36", date: "12 December 2026", sections: [
             ("New", [
                 "Timer capture now has 1 second too, next to 3 and 5. Open the menu bar pen, Timer capture, and pick Area in 1 second, 3 seconds or 5 seconds, or Full screen in 1, 3 or 5 seconds. For an area you drag the frame first, then a big number counts down and the picture is taken. Before: only 3 or 5 seconds.",

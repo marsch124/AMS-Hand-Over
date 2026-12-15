@@ -1,9 +1,14 @@
 import Foundation
 
 public enum TextSize: String, CaseIterable {
-    case small, medium, large
-    public var letter: String { switch self { case .small: return "S"; case .medium: return "M"; case .large: return "L" } }
-    public var basePoints: Double { switch self { case .small: return 14; case .medium: return 18; case .large: return 28 } }
+    /// 0.37: XXS and XS added before S (his ask "I need smaller", 15 Dec 2026); saved by name, so old choices keep.
+    case xxsmall, xsmall, small, medium, large
+    public var letter: String {
+        switch self { case .xxsmall: return "XXS"; case .xsmall: return "XS"; case .small: return "S"; case .medium: return "M"; case .large: return "L" }
+    }
+    public var basePoints: Double {
+        switch self { case .xxsmall: return 8; case .xsmall: return 11; case .small: return 14; case .medium: return 18; case .large: return 28 }
+    }
 }
 
 /// The three thicknesses of lines, arrows, outlines and the pen (points).

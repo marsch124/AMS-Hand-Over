@@ -66,6 +66,10 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(KeyCombo(keyCode: 12, modifiers: KeyCombo.shift).isUsable)
         XCTAssertEqual(TextSizing.points(.medium, followsPicture: false, pictureWidth: 1600), 18)
         XCTAssertEqual(TextSizing.points(.medium, followsPicture: true, pictureWidth: 1600), 36, accuracy: 0.001)
+        // 0.37: two smaller sizes, smallest first in the picker.
+        XCTAssertEqual(TextSize.allCases.map(\.letter), ["XXS", "XS", "S", "M", "L"])
+        XCTAssertEqual(TextSize.xxsmall.basePoints, 8)
+        XCTAssertEqual(TextSize.xsmall.basePoints, 11)
     }
 
     /// 0.20: links from AMS Launch Mate. A file or a foreign link is never taken for one.

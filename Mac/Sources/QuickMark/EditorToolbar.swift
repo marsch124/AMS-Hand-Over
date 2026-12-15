@@ -271,11 +271,11 @@ struct ToolbarView: View {
                 Toggle("Size follows picture", isOn: $state.textFollows).accessibilityIdentifier("opt-follow")
                     .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 84).accessibilityIdentifier("opt-textsize")
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-textsize")
             case .info:
                 Text("Drag from the thing to the box\u{2019}s place, then type.").foregroundStyle(.secondary)
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 84).accessibilityIdentifier("opt-info-size")
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-info-size")
             case .counter:
                 Picker("", selection: Binding(get: { state.counter.style }, set: { state.counter.style = $0 })) {
                     Text("1 2 3").tag(CounterStyle.numbers); Text("A B C").tag(CounterStyle.letters)
