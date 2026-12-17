@@ -676,3 +676,11 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Tap it to open it, or use the share button.
 - A file from the Mac reaches both your iPhone and your iPad.
 - Swipe left to remove it from this iPhone or iPad only.
+
+
+## 0.41 (54) — Numbers is the start tool (17 Dec 2026)
+- His ask: "Make Numbers the default choice, not Arrows."
+- Mac: `EditorState.tool` starts as `Tool.counter` when the bar switch `barTool.counter` is on (default on); when he switched Counter off the bar, it starts as `.arrow` (before 0.41: always `.arrow`). Rule `StartTool.name(counterOnBar:)` in QuickMarkCore; test `RulesTests.testStartToolIsNumbers`.
+- iPhone/iPad (app and Share sheet Mark): `MarkView.tool` starts as `.counter` ("Number"); before: `.arrow`. There is no bar switch on iOS.
+- Not remembered between pictures: every new picture starts on Numbers again.
+- Guide: Mac Quick Mark "Mark it" line and iPhone "Mark" line 1 say so. Mac fix shipped here too: day menu guide picture retaken (commit d03e02c).

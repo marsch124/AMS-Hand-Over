@@ -34,7 +34,7 @@ enum GuideData {
         ]),
         GuidePart(title: "Mark", symbol: "pencil.tip.crop.circle", colour: Palette.news, picture: "guide-mark",
                   marks: [GuideMark(1, 0.018, 0.958), GuideMark(2, 0.78, 0.07), GuideMark(3, 0.29, 0.07)], lines: [
-            GuideLine(1, "The tools: Select, Arrow, Box, Line, Pen, Text, Number, Crop and Hide, each in its own colour."),
+            GuideLine(1, "The tools: Select, Arrow, Box, Line, Pen, Text, Number, Crop and Hide, each in its own colour; Number is picked when it opens."),
             GuideLine(2, "The green button sends the marked picture to the Mac, iPad or iPhone in one tap."),
             GuideLine(3, "Undo and Redo; shaking the phone undoes too."),
             GuideLine("Above the tools: the colours and 3 thicknesses for the next mark."),
@@ -125,6 +125,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.41", date: "17 December 2026", sections: [
+            ("Changed", [
+                "The Mark screen now opens with Number picked, so your first tap places the number 1. Before: Arrow was picked. Arrow is still one tap away.",
+            ]),
+            ("Also on the Mac (its 0.41)", [
+                "A new picture on the Mac opens with Counter picked too, instead of Arrow.",
+            ]),
+        ]),
         Release(version: "0.40", date: "15 December 2026", sections: [
             ("Changed", [
                 "How it works is now a picture guide. 12 of its 15 parts show a picture of the real screen with invented things: the Send area, Last screenshots, From your Mac, the Sent list, the Mark screen and Settings. Before: 15 grey boxes saying \u{201C}Picture of the screen\u{201D}.",

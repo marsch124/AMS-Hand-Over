@@ -263,4 +263,10 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(MenuThumb.recentSide(large: true), 48)
         XCTAssertEqual(MenuThumb.recentSide(large: false), 28)
     }
+
+    /// 0.41: a new picture opens with Numbers picked; Arrow only when the Counter is off the bar.
+    func testStartToolIsNumbers() {
+        XCTAssertEqual(StartTool.name(counterOnBar: true), "counter")
+        XCTAssertEqual(StartTool.name(counterOnBar: false), "arrow")
+    }
 }

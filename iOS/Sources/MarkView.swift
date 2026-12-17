@@ -49,7 +49,8 @@ struct MarkView: View {
     @State private var state = MarkState()
     @State private var history: [MarkState] = []
     @State private var future: [MarkState] = []
-    @State private var tool: MarkTool = .arrow
+    /// 0.41: opens with Number picked (was Arrow).
+    @State private var tool: MarkTool = .counter
     @State var colours: [MarkTool: Int] = Dictionary(uniqueKeysWithValues: MarkTool.allCases.map { ($0, $0.defaultColour) })
     @State var thickness = 1
     @AppStorage("mark.filled") var optFilled = false

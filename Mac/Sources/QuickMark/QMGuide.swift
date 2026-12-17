@@ -53,7 +53,7 @@ enum QMGuideData {
             "Tools are symbols with their key beside them (V H Z A R L P T N C B); rest the pointer on one to read what it does.",
             "Each tool has its own colour dot, thickness symbol and options; keys 1 to 6 pick the colour and 7 8 9 the thickness.",
             "Every capture is copied at once: press Esc and paste with \u{2318}V \u{2014} Esc copies your marks too.",
-            "After one mark the tool stays; Esc goes back to Select.",
+            "A new picture opens with Counter (numbers) picked; after one mark the tool stays; Esc goes back to Select.",
             "Settings, Quick Mark, The marking bar chooses which tools show; a tool you switch off still works with its key.",
         ]),
         QMGuidePart(title: "Hide what is private", symbol: "eye.slash", colour: QMPalette.hide, picture: "guide-hide", lines: [

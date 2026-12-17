@@ -59,6 +59,18 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.41", date: "17 December 2026", sections: [
+            ("Changed", [
+                "A new picture now opens with Counter picked, so the first click places the number 1. Before: Arrow was picked. Arrow is still one click or the key A away.",
+                "If you took Counter off the marking bar in Settings, Quick Mark, a new picture opens with Arrow, as before.",
+            ]),
+            ("Fixed", [
+                "How it works, the menu picture by day: it showed an invented file with an empty small picture. Now it shows the same invented note as the night picture, with its small picture.",
+            ]),
+            ("Also on the iPhone and iPad (their 0.41)", [
+                "The Mark screen opens with Number picked too, instead of Arrow.",
+            ]),
+        ]),
         Release(version: "0.40", date: "15 December 2026", sections: [
             ("Changed", [
                 "How it works, Hand Over side, is now a picture guide. Each of its 5 parts shows a picture of the real screen with invented files: the menu, Last received, the Send to iPhone lines and Settings, General. Before: 5 grey boxes saying \u{201C}Picture of the screen\u{201D}.",

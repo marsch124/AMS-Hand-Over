@@ -25,7 +25,8 @@ struct Snapshot {
 
 /// Everything the editor knows: the marks, the crop, the choices in the bar and the undo steps.
 final class EditorState: ObservableObject {
-    @Published var tool: Tool = .arrow
+    /// 0.41: a new picture opens with Numbers (Counter) picked; Arrow only when Counter is off the bar (was always Arrow).
+    @Published var tool: Tool = Tool(rawValue: StartTool.name(counterOnBar: UserDefaults.standard.bool(forKey: AppSettings.barToolKey(.counter)))) ?? .arrow
     @Published var colours: [Tool: MarkColour] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, AppSettings.colour(for: $0)) })
     /// 0.35: each tool keeps its own last size, remembered between pictures (was one size for all, back to Medium each picture).
     @Published var sizes: [Tool: Thickness] = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, ToolSize.load($0.rawValue, from: .standard)) })

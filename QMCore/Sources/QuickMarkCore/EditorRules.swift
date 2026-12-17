@@ -101,3 +101,9 @@ public enum AppNameTab {
     /// How much of the tab shows (the picture behind stays visible through it).
     public static let opacity = 0.85
 }
+
+/// 0.41: the tool picked when a picture opens. Numbers (the Counter tool) — before: Arrow.
+/// On the Mac the Counter can be taken off the bar in Settings; then Arrow is picked as before.
+public enum StartTool {
+    public static func name(counterOnBar: Bool) -> String { counterOnBar ? "counter" : "arrow" }
+}
