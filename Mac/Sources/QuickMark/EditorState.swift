@@ -50,6 +50,8 @@ final class EditorState: ObservableObject {
     @Published var textBold = true
     @Published var textFollows = false
     @Published var textSize: TextSize = .medium
+    /// 0.42: how far new text is turned, in degrees (15° steps); starts straight with every picture.
+    @Published var textAngle: Double = 0
     @Published var counter = CounterSequence()
 
     @Published var marks: [Mark] = []
@@ -243,6 +245,23 @@ final class EditorState: ObservableObject {
         b({ if let m = self.selectedMark, case .text(_, _, _, _, let bx) = m.kind { return bx }; return self.textBox }, { v in
             if self.selection == nil { self.textBox = v }
             self.editSelected { if case .text(let o, let s, let sz, let bo, _) = $0.kind { $0.kind = .text(origin: o, s, size: sz, bold: bo, box: v) } } })
+    }
+    /// 0.42: the turn shown in the bar — the selected text's, or the one for the next text.
+    var shownTextAngle: Double {
+        if let m = selectedMark, case .text = m.kind { return TextTurn.snapped(Double(m.angle) * 180 / .pi) }
+        return textAngle
+    }
+    /// 0.42: turns the selected text (or the next text) one 15° step; +1 = clockwise.
+    func turnText(by steps: Int) {
+        if let m = selectedMark, case .text = m.kind {
+            guard !m.info else { NSSound.beep(); return }   // an Info box keeps straight so its line meets it
+            let a = TextTurn.turned(Double(m.angle) * 180 / .pi, by: steps)
+            editSelected { $0.angle = CGFloat(a * .pi / 180) }
+        } else if selection == nil {
+            textAngle = TextTurn.turned(textAngle, by: steps)
+        } else {
+            NSSound.beep()   // a mark that is not text is selected: nothing to turn
+        }
     }
     var boldB: Binding<Bool> {
         b({ if let m = self.selectedMark, case .text(_, _, _, let bo, _) = m.kind { return bo }; return self.textBold }, { v in

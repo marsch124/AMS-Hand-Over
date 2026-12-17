@@ -59,6 +59,21 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.42", date: "17 December 2026", sections: [
+            ("Changed", [
+                "Text: the typing box is small when you click, about two letters wide, and grows as you type. Before: an empty box as wide as the whole rest of the picture.",
+                "Long words still wrap at the picture\u{2019}s right edge, as before.",
+                "The marking bar is a little wider (about 1 080 points with grey keys, was 930), so the Text options fit with the new Turn buttons.",
+            ]),
+            ("New", [
+                "Text can turn in 15\u{00B0} steps. The Text options have Turn with a left and a right button and the turn between them (0\u{00B0}, 15\u{00B0}, 30\u{00B0} \u{2026} up to 180\u{00B0}).",
+                "With a text selected, the buttons turn that text; with nothing selected, they set the turn for the next text you type. Each new picture starts straight.",
+                "Keys: [ turns left, ] turns right, while the Text tool is in use (on a Swedish keyboard: \u{2325}8 and \u{2325}9).",
+                "The green turn handle above a selected text now also snaps to 15\u{00B0} steps. Before: it turned freely. Rectangles still turn freely.",
+                "While you type, the words stay straight; they turn when you finish (\u{2318}Return or a click outside).",
+                "Info boxes stay straight, so their line still meets the box.",
+            ]),
+        ]),
         Release(version: "0.41", date: "17 December 2026", sections: [
             ("Changed", [
                 "A new picture now opens with Counter picked, so the first click places the number 1. Before: Arrow was picked. Arrow is still one click or the key A away.",

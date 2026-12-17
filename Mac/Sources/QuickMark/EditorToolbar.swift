@@ -265,13 +265,14 @@ struct ToolbarView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 130).accessibilityIdentifier("opt-caps")
             case .text:
-                Toggle("Box", isOn: state.boxB).accessibilityIdentifier("opt-box")
+                Toggle("Box", isOn: state.boxB).fixedSize().accessibilityIdentifier("opt-box")
                     .hoverTip("Background box", "A coloured box behind the text, so it reads on any picture.", id: "opt-box")
-                Toggle("Bold", isOn: state.boldB).accessibilityIdentifier("opt-bold")
-                Toggle("Size follows picture", isOn: $state.textFollows).accessibilityIdentifier("opt-follow")
+                Toggle("Bold", isOn: state.boldB).fixedSize().accessibilityIdentifier("opt-bold")
+                Toggle("Size follows picture", isOn: $state.textFollows).fixedSize().accessibilityIdentifier("opt-follow")
                     .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-textsize")
+                turnButtons
             case .info:
                 Text("Drag from the thing to the box\u{2019}s place, then type.").foregroundStyle(.secondary)
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
@@ -310,6 +311,23 @@ struct ToolbarView: View {
         .toggleStyle(.checkbox)
         .controlSize(.small)
         .frame(height: 22)
+    }
+
+    /// 0.42: Turn ↺ 0° ↻ — 15° steps for the selected text or the next one; keys [ and ].
+    private var turnButtons: some View {
+        HStack(spacing: 3) {
+            Text("Turn").fixedSize()
+            Button { state.turnText(by: -1) } label: { HStack(spacing: 2) { Image(systemName: "arrow.counterclockwise"); keyHint("[") } }
+                .buttonStyle(.borderless).accessibilityLabel("Turn left 15 degrees").accessibilityIdentifier("opt-turn-left")
+                .hoverTip("Turn left", "Turns the text 15\u{00B0} anticlockwise. Works on the selected text too. Key [", id: "opt-turn-left")
+            Text(TextTurn.label(state.shownTextAngle)).monospacedDigit().foregroundStyle(.secondary).frame(width: 34)
+                .accessibilityIdentifier("opt-turn-angle")
+            Button { state.turnText(by: 1) } label: { HStack(spacing: 2) { Image(systemName: "arrow.clockwise"); keyHint("]") } }
+                .buttonStyle(.borderless).accessibilityLabel("Turn right 15 degrees").accessibilityIdentifier("opt-turn-right")
+                .hoverTip("Turn right", "Turns the text 15\u{00B0} clockwise. Works on the selected text too. Key ]", id: "opt-turn-right")
+        }
+        .foregroundStyle(QMPalette.text)
+        .fixedSize()
     }
 
     private var styleMenu: some View {

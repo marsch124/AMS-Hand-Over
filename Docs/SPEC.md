@@ -684,3 +684,14 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - iPhone/iPad (app and Share sheet Mark): `MarkView.tool` starts as `.counter` ("Number"); before: `.arrow`. There is no bar switch on iOS.
 - Not remembered between pictures: every new picture starts on Numbers again.
 - Guide: Mac Quick Mark "Mark it" line and iPhone "Mark" line 1 say so. Mac fix shipped here too: day menu guide picture retaken (commit d03e02c).
+
+## 0.42 (55) — small text box, text turns in 15° steps (17 Dec 2026), Mac only
+- His ask (screenshot of the Text tool): "Make the text area smaller when I activate it before actually entering text" and "turn the text in 15° increments".
+- Typing box: `EditorCanvas.openTextBox` starts the `MarkTextView` at `TextBoxWidth.width(textWidth: 0, …)` = font size × 1.2 + padding × 2 (≈ 22 pt for M); `textDidChange` sets the width to the used line width + padding × 2 + 4 pt, never past `textRoom` (the room to the picture's right edge, at least 60 pt), where the words wrap. Before: the box was always the whole room wide. Text container width stays `textRoom`.
+- Turning: `EditorState.textAngle` (degrees, starts 0 per picture, not remembered). `turnText(by: ±1)` turns the selected text mark (`Mark.angle`, radians) one step, or sets `textAngle` for the next text when nothing is selected; an Info box beeps and stays straight. New text gets `textAngle` at commit (`commitText`). Typing is always straight; the turn shows once committed. Rule `TextTurn` (step 15, `snapped` to −165…180, `turned`, `label`) in QuickMarkCore.
+- Bar: Text options end with "Turn ↺ [  0°  ↻ ]" (`opt-turn-left`, `opt-turn-angle`, `opt-turn-right`; SF Symbols rotate.left / rotate.right, Text blue), hover tips. Keys `[` and `]` with the Text tool, also when typed with Option (Swedish ⌥8 / ⌥9); with a non-text mark selected they beep (selected text or next text).
+- Bar width: `BarWidth.top` room for the options grows 470 → 620 pt (bar with grey keys and all 12 tools: 927 → 1077 pt; without keys 969 pt), room for the "Selected" label too; Box, Bold, Size follows picture never squeeze to "B…".
+- Green turn handle: a text mark snaps to 15° steps; rectangles keep turning freely (small snap to 0 as before).
+- Test `RulesTests.testTextTurnsIn15DegreeStepsAndBoxStartsSmall`.
+- iPhone/iPad unchanged (stay 0.41 (54)).
+

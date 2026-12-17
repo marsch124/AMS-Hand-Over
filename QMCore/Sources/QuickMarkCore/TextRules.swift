@@ -35,3 +35,29 @@ public enum TextSizing {
         return size.basePoints * min(2.5, max(0.75, pictureWidth / 800))
     }
 }
+
+/// 0.42: text turns in 15° steps (his ask, 17 Dec 2026) — by the Turn buttons, the [ ] keys and the green handle.
+public enum TextTurn {
+    public static let step = 15.0
+    /// The nearest 15° step, kept between −180° and 180° (−180 shows as 180).
+    public static func snapped(_ degrees: Double) -> Double {
+        let s = (degrees / step).rounded() * step
+        var a = s.truncatingRemainder(dividingBy: 360)
+        if a > 180 { a -= 360 }
+        if a <= -180 { a += 360 }
+        return a == -0 ? 0 : a
+    }
+    /// One step further: +1 = clockwise, −1 = anticlockwise.
+    public static func turned(_ degrees: Double, by steps: Int) -> Double { snapped(snapped(degrees) + Double(steps) * step) }
+    public static func label(_ degrees: Double) -> String { "\(Int(snapped(degrees)))\u{00B0}" }
+}
+
+/// 0.42: the typing box for new text starts small and grows with the words (was the whole rest of the picture wide).
+public enum TextBoxWidth {
+    /// Empty box: about two letters wide. Grows to fit the words, never past the room to the picture's right edge.
+    public static func width(textWidth: Double, fontSize: Double, pad: Double, room: Double) -> Double {
+        let minimum = fontSize * 1.2 + pad * 2
+        let wanted = max(minimum, textWidth + pad * 2 + 4)   // + 4: room for the blinking line
+        return min(max(minimum, room), wanted)
+    }
+}

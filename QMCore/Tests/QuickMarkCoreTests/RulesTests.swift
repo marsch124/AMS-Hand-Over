@@ -269,4 +269,18 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(StartTool.name(counterOnBar: true), "counter")
         XCTAssertEqual(StartTool.name(counterOnBar: false), "arrow")
     }
+
+    /// 0.42: text turns in 15° steps; the empty typing box is small and grows with the words.
+    func testTextTurnsIn15DegreeStepsAndBoxStartsSmall() {
+        XCTAssertEqual(TextTurn.snapped(22), 15)
+        XCTAssertEqual(TextTurn.snapped(23), 30)
+        XCTAssertEqual(TextTurn.turned(0, by: 1), 15)
+        XCTAssertEqual(TextTurn.turned(0, by: -1), -15)
+        XCTAssertEqual(TextTurn.turned(180, by: 1), -165)
+        XCTAssertEqual(TextTurn.turned(-165, by: -1), 180)
+        XCTAssertEqual(TextTurn.label(-45), "-45\u{00B0}")
+        XCTAssertEqual(TextBoxWidth.width(textWidth: 0, fontSize: 18, pad: 0, room: 900), 21.6, accuracy: 0.01)
+        XCTAssertEqual(TextBoxWidth.width(textWidth: 100, fontSize: 18, pad: 4, room: 900), 112)
+        XCTAssertEqual(TextBoxWidth.width(textWidth: 2000, fontSize: 18, pad: 4, room: 300), 300)
+    }
 }

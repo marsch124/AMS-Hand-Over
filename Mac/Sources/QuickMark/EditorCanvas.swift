@@ -446,7 +446,9 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case (.rotate, _):
             let c = original.centre
             var a = atan2(p.x - c.x, -(p.y - c.y))
-            if abs(a) < 0.07 { a = 0 }
+            if case .text = original.kind {
+                a = CGFloat(TextTurn.snapped(Double(a) * 180 / .pi) * .pi / 180)   // 0.42: text turns in 15° steps
+            } else if abs(a) < 0.07 { a = 0 }
             m.angle = a
         case (.box(let ch), .rect(let r, let f, let ro)):
             // Work in the rectangle's own (unturned) frame, then keep the opposite corner where it was.
@@ -524,8 +526,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String, info: Bool = false, tip: CGPoint? = nil) {
         let pad = Mark.textPad(box: box)
+        // 0.42: the box starts about two letters wide and grows with the words (was the whole rest of the picture).
         let width = max(60, bounds.width - p.x - 4)
-        let tv = MarkTextView(frame: NSRect(x: p.x, y: p.y, width: width, height: size * 1.3 + pad * 2))
+        textRoom = width
+        let start = TextBoxWidth.width(textWidth: 0, fontSize: Double(size), pad: Double(pad), room: Double(width))
+        let tv = MarkTextView(frame: NSRect(x: p.x, y: p.y, width: CGFloat(start), height: size * 1.3 + pad * 2))
         tv.isRichText = false
         tv.allowsUndo = true
         tv.font = Mark.textFont(size: size, bold: bold)
@@ -554,14 +559,18 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         }
         needsDisplay = true
     }
+    /// Room to the picture's right edge for the open text box; the words wrap there.
+    private var textRoom: CGFloat = 60
     private var pendingText: (size: CGFloat, bold: Bool, box: Bool, colour: NSColor, info: Bool, tip: CGPoint?)?
 
     func textDidChange(_ notification: Notification) {
         guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
         lm.ensureLayout(for: tc)
         let pad = Mark.textPad(box: pendingText?.box ?? false)
-        let h = max(lm.usedRect(for: tc).height + pad * 2, (pendingText?.size ?? 18) * 1.3)
-        tv.setFrameSize(NSSize(width: tv.frame.width, height: h))
+        let used = lm.usedRect(for: tc)
+        let h = max(used.height + pad * 2, (pendingText?.size ?? 18) * 1.3)
+        let w = TextBoxWidth.width(textWidth: Double(used.width), fontSize: Double(pendingText?.size ?? 18), pad: Double(pad), room: Double(textRoom))
+        tv.setFrameSize(NSSize(width: CGFloat(w), height: h))
         needsDisplay = true
     }
 
@@ -593,6 +602,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if !s.isEmpty {
             var m = Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)
             m.info = pt.info; m.tip = pt.tip
+            if !pt.info { m.angle = CGFloat(state.textAngle * .pi / 180) }   // 0.42: the Turn choice
             state.add(m)
         }
         needsDisplay = true
@@ -712,6 +722,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
                 : event.keyCode == 125 ? CGSize(width: 0, height: step) : CGSize(width: 0, height: -step)
             state.editSelected { $0 = sel.moved(by: d) }
             return
+        }
+        // 0.42: [ and ] turn text 15° (the selected text, or the next one with the Text tool). On a Swedish or German
+        // keyboard they are typed with Option (⌥8, ⌥9 / ⌥⇧8), so the typed character counts, Option allowed.
+        if mods.subtracting(.option).isEmpty, state.barTool == .text, let ch = event.characters, ch == "[" || ch == "]" {
+            state.turnText(by: ch == "]" ? 1 : -1); return
         }
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
             let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide, "i": .info]

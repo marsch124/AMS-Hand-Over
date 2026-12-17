@@ -55,6 +55,8 @@ enum QMGuideData {
             "Every capture is copied at once: press Esc and paste with \u{2318}V \u{2014} Esc copies your marks too.",
             "A new picture opens with Counter (numbers) picked; after one mark the tool stays; Esc goes back to Select.",
             "Settings, Quick Mark, The marking bar chooses which tools show; a tool you switch off still works with its key.",
+            "Text (T): click and type; the box starts small and grows with your words.",
+            "Turn \u{21BA} \u{21BB} in the Text options, or keys [ and ], turn text in 15\u{00B0} steps \u{2014} the selected text or the next one.",
         ]),
         QMGuidePart(title: "Hide what is private", symbol: "eye.slash", colour: QMPalette.hide, picture: "guide-hide", lines: [
             "Hide (B, brown): drag over a name, a number or a face.",
@@ -137,7 +139,8 @@ enum QMGuideData {
         QMGuideSign(sample: .symbol("sparkles", QMPalette.app), meaning: "Sparkles: Beautify; with a green frame it is on, and the copied picture gets a background, rounded corners and a shadow."),
         QMGuideSign(sample: .frame(QMPalette.app), meaning: "A frame round a symbol in the bar: chosen or switched on (the chosen tool keeps its own colour; Beautify is green)."),
         QMGuideSign(sample: .square(.blue), meaning: "Square handle: drag to resize. Round handle: drag an end point, or the size of text and counters."),
-        QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it."),
+        QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it; text turns in 15\u{00B0} steps."),
+        QMGuideSign(sample: .symbol("arrow.clockwise", QMPalette.text), meaning: "Turn arrows in the Text options: turn text 15\u{00B0} left or right; the number between them is the turn now."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("cursorarrow.click", QMPalette.arrow), meaning: "\u{201C}Selected\u{201D} next to the tool name: the settings in the framed box change the mark you clicked."),
         QMGuideSign(sample: .frame(QMPalette.app), meaning: "Green see-through tab on top of the marking bar: the app\u{2019}s name, AMS Hand Over app + Quick Mark. It does nothing when pressed."),

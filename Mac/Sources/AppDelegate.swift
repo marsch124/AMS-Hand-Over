@@ -117,6 +117,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     }
                 }
             }
+            // -qmTextTurn (0.42): the demo text turned 30°, the Text tool with Turn 15°, and an empty typing box opened by a click.
+            if CommandLine.arguments.contains("-qmTextTurn") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    guard let ed = self.quickMark.editor else { return }
+                    var t = Mark(kind: .text(origin: CGPoint(x: 250, y: 130), "Most sold", size: 16, bold: true, box: true), colour: MarkColour.blue.ns, width: 4)
+                    t.angle = -.pi / 12   // −15°
+                    ed.state.marks.append(t)
+                    ed.state.select(.text)
+                    ed.state.turnText(by: 1)
+                    let c = ed.canvas, w = ed.window
+                    func ev(_ t: NSEvent.EventType, _ p: NSPoint) -> NSEvent { NSEvent.mouseEvent(with: t, location: c.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)! }
+                    c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 90, y: 60)))
+                    c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 90, y: 60)))
+                }
+            }
             // -qmDemoHide: one Hide mark (mosaic) over the account number of the invented invoice picture, for the guide picture.
             if CommandLine.arguments.contains("-qmDemoHide") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
