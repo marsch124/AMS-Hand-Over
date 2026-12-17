@@ -709,3 +709,14 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Bar: `BarWidth.top` options room 620 → 700 pt (bar with keys and all 13 tools: 1077 → 1192 pt).
 - DEBUG hook `-qmExtras` (+ `-qmNoSpot`) shows one of each on the invented Orders page with a turned, filled typing box.
 
+## 0.44 (57) — Magnifier beside its spot, two fixes (17 Dec 2026), Mac only
+- His ask: the Magnifier always covered the spot it showed; he wants it beside the spot with a line.
+- Rule `LensRule` (QuickMarkCore/MarkingExtras.swift): drag from spot `a` to `b`, distance d. d ≤ `besideRadius` (60 pt): lens centred on the spot, radius max(30, d), no line (a click = 60 pt lens, as before). d > 60: lens radius 60 centred at `b`, `Mark.tip` = the spot. `lineStart` = point on the ring facing the spot; nil when the spot lies under the lens (then no line). Test `testLensBesideItsSpot`.
+- Drawing (`MarkDrawing.drawLens(_:spot:…)`): the source square (lens diameter / 2) is centred on the spot (or the lens middle without one); line width max(1.5, ring / 2) in the mark's colour with a 2 pt white edge, dot radius line × 2.2, drawn under the lens. Hide marks near the spot's square are redrawn inside the lens at the same scale (unchanged rule, now around the spot).
+- Select: `Mark.moved(by:)` keeps a magnifier's `tip` (drag, arrow keys, Option-drag copy, Duplicate); the spot gets a round `.end(1)` handle; clicking the line selects the lens. Box handles still resize the lens.
+- History: `MarkRecord.extra["spot"] = "x,y"` (`LensRule.spotText` / `spot(from:)`); records without it load as a lens over its own spot; 0.43 ignores the key.
+- Fix: `EditorState.turnText` calls `onTextAngle` after turning a selected text; `EditorCanvas.followTextAngle` no longer needs `editingID == nil` — while editing it takes the edited mark's own angle (new text: `textAngle`).
+- Fix: `EditorState.markerB` on a selected stroke changes only `marker` and width (× 4 / ÷ 4); the colour stays the stroke's own both ways (before: Marker colour / Pen colour). New strokes still use the Pen colour or the Marker colour.
+- Reviewer fixes: every other non-Focus mark (not only Hide) is redrawn inside the lens at 2× round the spot, so whatever covers the spot covers it in the lens; `flatten` with a crop sets `lensLimit` so a lens never shows picture from outside the crop (empty lens part instead); `LensRule.place(…, picture:)` keeps a beside lens on the picture (centred when the picture is smaller than 120 pt), `LensRule.onPicture` keeps the spot handle on it; the spot handle is checked before the box handles.
+- Known: while a text box is open, [ and ] type brackets (the bar's Turn arrows turn it); Esc after Turn keeps the turn (it is its own undo step).
+- Bar option text: "Drag from a spot to where the lens goes, or click the spot." (about the old length, fits the 700 pt options room).

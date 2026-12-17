@@ -34,6 +34,49 @@ public enum FocusKind: String, CaseIterable {
     public static let smallestLens = 60.0
 }
 
+/// 0.44: where a new Magnifier sits. The drag runs from the spot to where the lens should be (like the Info box).
+/// A click or a short drag (up to `besideRadius`) puts the lens over the spot, as wide as the drag, as before;
+/// a longer drag puts a lens of `besideRadius` at the drag's end, beside the spot, with a thin line to it.
+public enum LensRule {
+    /// The radius of a lens put beside its spot (points): it shows a spot 60 points across, twice as big.
+    public static let besideRadius = 60.0
+    public struct Placement: Equatable {
+        public let centre: (x: Double, y: Double), radius: Double, beside: Bool
+        public static func == (a: Placement, b: Placement) -> Bool {
+            a.centre.x == b.centre.x && a.centre.y == b.centre.y && a.radius == b.radius && a.beside == b.beside
+        }
+    }
+    /// `picture` (width, height): a lens beside its spot is kept on the picture (in the middle when the picture is too small for it).
+    public static func place(spot: (x: Double, y: Double), end: (x: Double, y: Double), picture: (w: Double, h: Double)? = nil) -> Placement {
+        let d = ((end.x - spot.x) * (end.x - spot.x) + (end.y - spot.y) * (end.y - spot.y)).squareRoot()
+        if d <= besideRadius { return Placement(centre: spot, radius: max(FocusKind.smallestLens / 2, d), beside: false) }
+        var c = end
+        if let p = picture {
+            let r = besideRadius
+            c.x = p.w < 2 * r ? p.w / 2 : min(max(c.x, r), p.w - r)
+            c.y = p.h < 2 * r ? p.h / 2 : min(max(c.y, r), p.h - r)
+        }
+        return Placement(centre: c, radius: besideRadius, beside: true)
+    }
+    /// The spot is always on the picture (a drag or handle beyond the edge stops at it).
+    public static func onPicture(_ p: (x: Double, y: Double), picture: (w: Double, h: Double)) -> (x: Double, y: Double) {
+        (min(max(p.x, 0), picture.w), min(max(p.y, 0), picture.h))
+    }
+    /// The spot as saved in history ("x,y"); a record without it (before 0.44) is a lens over its own spot.
+    public static func spotText(x: Double, y: Double) -> String { "\(x),\(y)" }
+    public static func spot(from s: String) -> (x: Double, y: Double)? {
+        let p = s.split(separator: ",").compactMap { Double($0) }
+        guard p.count == 2, p.allSatisfy(\.isFinite) else { return nil }
+        return (p[0], p[1])
+    }
+    /// Where the line leaves the lens toward the spot: on the ring, facing it. Nil when the spot is under the lens (no line).
+    public static func lineStart(centre: (x: Double, y: Double), radius: Double, spot: (x: Double, y: Double)) -> (x: Double, y: Double)? {
+        let dx = spot.x - centre.x, dy = spot.y - centre.y, d = (dx * dx + dy * dy).squareRoot()
+        guard d > radius else { return nil }
+        return (centre.x + dx / d * radius, centre.y + dy / d * radius)
+    }
+}
+
 /// Counter can also put a tick or a cross instead of the next number.
 public enum StampKind: String, CaseIterable {
     case numbers, letters, tick, cross

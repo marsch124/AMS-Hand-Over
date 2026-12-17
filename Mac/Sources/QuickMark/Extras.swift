@@ -32,6 +32,7 @@ struct MarkRecord: Codable {
         var e: [String: String] = [:]
         if m.outline { e["outline"] = "1" }; if m.marker { e["marker"] = "1" }
         if let f = m.focus { e["focus"] = f.rawValue }; if m.hideStyle != .mosaic { e["hide"] = m.hideStyle.rawValue }
+        if m.focus == .magnifier, let t = m.tip { e["spot"] = LensRule.spotText(x: Double(t.x), y: Double(t.y)) }   // 0.44
         extra = e.isEmpty ? nil : e
         switch m.kind {
         case .arrow(let a, let b, let k): kind = "arrow"; points = pts([a, b]); number = Double(k)
@@ -67,6 +68,7 @@ struct MarkRecord: Codable {
         if let e = extra {
             m.outline = e["outline"] == "1"; m.marker = e["marker"] == "1"
             m.focus = e["focus"].flatMap(FocusKind.init(rawValue:)); m.hideStyle = e["hide"].flatMap(HideStyle.init(rawValue:)) ?? .mosaic
+            if m.focus == .magnifier, let s = e["spot"].flatMap(LensRule.spot(from:)) { m.tip = CGPoint(x: s.x, y: s.y) }   // 0.44
         }
         if info == true { m.info = true; if let t = tip, t.count == 2 { m.tip = CGPoint(x: t[0], y: t[1]) } }
         return m

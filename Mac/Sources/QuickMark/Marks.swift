@@ -66,7 +66,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return "Each click puts the next numbered circle."
         case .crop: return "Drag over the part of the picture to keep."
         case .hide: return "Drag over what should not be readable."
-        case .focus: return "Spotlight: drag a frame, the rest gets darker. Magnifier: drag from a spot outward for a round lens that shows it twice as big."
+        case .focus: return "Spotlight: drag a frame, the rest gets darker. Magnifier: drag from a spot to where the lens goes \u{2014} it shows the spot twice as big, with a thin line to it. A click puts the lens on the spot."
         }
     }
     /// Tools that draw a mark have a colour of their own.
@@ -131,6 +131,7 @@ struct Mark: Identifiable {
     /// 0.30: an Info box — a text mark drawn as a see-through tinted box with a thin edge (his sketch, 11 Dec 2026).
     var info = false
     /// 0.30: where the Info box's thin line points (picture points); nil = a box without a line.
+    /// 0.44: on a Magnifier, the spot it shows (the lens may sit beside it, with a thin line); nil = the spot under its middle.
     var tip: CGPoint?
     /// 0.43: text with an edge round its letters (white, or dark round light colours) instead of a box.
     var outline = false
@@ -191,7 +192,7 @@ struct Mark: Identifiable {
         case .counter(let c, let l, let r): m.kind = .counter(centre: mv(c), label: l, radius: r)
         case .hide(let r): m.kind = .hide(r.offsetBy(dx: d.width, dy: d.height))
         }
-        if let t = tip { m.tip = mv(t) }
+        if let t = tip, focus != .magnifier { m.tip = mv(t) }   // 0.44: moving a lens keeps the spot it shows
         return m
     }
 
@@ -227,6 +228,11 @@ struct Mark: Identifiable {
         let q = InfoBoxRule.lineStart(box: (Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)), tip: (Double(p.x), Double(p.y)))
         return CGPoint(x: q.x, y: q.y)
     }
+    /// 0.44: where a Magnifier's line leaves its ring toward the spot; nil when the spot lies under the lens.
+    static func lensLineStart(_ r: CGRect, toward p: CGPoint) -> CGPoint? {
+        LensRule.lineStart(centre: (Double(r.midX), Double(r.midY)), radius: Double(min(r.width, r.height) / 2), spot: (Double(p.x), Double(p.y)))
+            .map { CGPoint(x: $0.x, y: $0.y) }
+    }
     static func box(_ pts: [CGPoint]) -> CGRect {
         guard let f = pts.first else { return .zero }
         var minX = f.x, maxX = f.x, minY = f.y, maxY = f.y
@@ -256,7 +262,12 @@ struct Mark: Identifiable {
             let e = t + 6   // its edge is not drawn: a wider band along it catches the click
             return r.insetBy(dx: -e, dy: -e).contains(p) && !r.insetBy(dx: e, dy: e).contains(p)
         case .rect(let r, let filled, _):
-            if filled || focus == .magnifier { return r.insetBy(dx: -t, dy: -t).contains(p) }
+            if focus == .magnifier {
+                if r.insetBy(dx: -t, dy: -t).contains(p) { return true }
+                if let tp = tip, let a = Self.lensLineStart(r, toward: tp) { return near(tp, a) }   // 0.44: its line too
+                return false
+            }
+            if filled { return r.insetBy(dx: -t, dy: -t).contains(p) }
             return r.insetBy(dx: -(t + width / 2), dy: -(t + width / 2)).contains(p) && !r.insetBy(dx: t + width / 2, dy: t + width / 2).contains(p)
         case .pen(let pts):
             if pts.count == 1 { return near(pts[0], pts[0]) }
@@ -340,7 +351,8 @@ enum MarkDrawing {
             let w = mark.width
             switch mark.kind {
             case .rect(let r, _, _) where mark.focus == .magnifier:
-                drawLens(r, colour: mark.colour, base: base, pointSize: pointSize, hides: marks.filter { if case .hide = $0.kind { return true }; return false })
+                // 0.44: every other mark (not only Hide) is drawn again inside the lens, so whatever covers the spot covers it there too.
+                drawLens(r, spot: mark.tip, colour: mark.colour, base: base, pointSize: pointSize, hides: marks.filter { $0.focus == nil })
             case .rect(let r, let filled, let rounded):
                 let radius: CGFloat = rounded ? min(mark.corner, min(r.width, r.height) / 2) : 0
                 let p = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
@@ -521,20 +533,48 @@ enum MarkDrawing {
         if let b = blurCache[key] { put(b.image, in: b.rect) }
     }
     /// A round lens over `r` showing the spot under its middle twice as big, with a ring in the mark's colour.
+    /// 0.44: with `spot`, it shows that spot instead, and a thin line with a small dot runs from the ring to it.
     /// Hide marks are drawn again inside the lens, made bigger the same way, so a lens never shows what was hidden.
-    static func drawLens(_ r: CGRect, colour: NSColor, base: CGImage?, pointSize: CGSize, hides: [Mark] = []) {
+    /// 0.44: set while a cropped picture is made: the lens takes nothing from outside it.
+    private static var lensLimit: CGRect?
+    static func drawLens(_ r: CGRect, spot: CGPoint? = nil, colour: NSColor, base: CGImage?, pointSize: CGSize, hides: [Mark] = []) {
         let d = min(r.width, r.height)
         let lens = CGRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d)
         let ring = NSBezierPath(ovalIn: lens)
+        let ringWidth = max(3, d / 40)
+        if let t = spot, let a = Mark.lensLineStart(r, toward: t) {
+            // The line under the lens, white-edged like the ring so it shows on dark and light pictures.
+            let w = max(1.5, ringWidth / 2), dot = w * 2.2
+            let l = NSBezierPath(); l.lineCapStyle = .round; l.move(to: a); l.line(to: t)
+            let o = NSBezierPath(ovalIn: CGRect(x: t.x - dot, y: t.y - dot, width: dot * 2, height: dot * 2))
+            NSColor.white.withAlphaComponent(0.9).setStroke(); l.lineWidth = w + 2; l.stroke(); o.lineWidth = 2; o.stroke()
+            colour.setStroke(); l.lineWidth = w; l.stroke(); colour.setFill(); o.fill()
+        }
         if let base, pointSize.width > 0 {
             let z = CGFloat(FocusKind.zoom), s = d / z
-            var src = CGRect(x: lens.midX - s / 2, y: lens.midY - s / 2, width: s, height: s)
+            let c = spot ?? CGPoint(x: lens.midX, y: lens.midY)
+            var src = CGRect(x: c.x - s / 2, y: c.y - s / 2, width: s, height: s)
             src.origin.x = min(max(0, src.minX), pointSize.width - s); src.origin.y = min(max(0, src.minY), pointSize.height - s)
-            if let (img, got) = piece(src, of: base, pointSize: pointSize) {
+            // 0.44: a saved or copied crop never shows, in a lens, what the crop cut away.
+            if let lim = lensLimit, !lim.contains(src) {
+                // Part of the spot was cut away: that part of the lens is plain grey, and nothing from it is drawn.
+                NSGraphicsContext.saveGraphicsState(); ring.addClip()
+                NSColor(white: 0.85, alpha: 1).setFill(); lens.fill()
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            if let (img, got) = piece(lensLimit.map { src.intersection($0) } ?? src, of: base, pointSize: pointSize) {
                 NSGraphicsContext.saveGraphicsState()
                 ring.addClip()
+                if let lim = lensLimit {
+                    let k = src.intersection(lim)
+                    NSBezierPath(rect: CGRect(x: lens.minX + (k.minX - src.minX) * z, y: lens.minY + (k.minY - src.minY) * z, width: k.width * z, height: k.height * z)).addClip()
+                }
                 put(img, in: CGRect(x: lens.minX + (got.minX - src.minX) * z, y: lens.minY + (got.minY - src.minY) * z, width: got.width * z, height: got.height * z))
-                let near = hides.filter { $0.frame.intersects(src.insetBy(dx: -2, dy: -2)) }
+                let near = hides.filter { m in
+                    // A turned mark can reach further than its unturned frame: test a square round it as wide as its diagonal.
+                    let f = m.frame, g = m.angle == 0 ? f : { let d = hypot(f.width, f.height); return CGRect(x: f.midX - d / 2, y: f.midY - d / 2, width: d, height: d) }()
+                    return g.intersects(src.insetBy(dx: -2, dy: -2))
+                }
                 if !near.isEmpty {
                     let t = NSAffineTransform()
                     t.translateX(by: lens.minX - src.minX * z, yBy: lens.minY - src.minY * z); t.scale(by: z)
@@ -544,7 +584,7 @@ enum MarkDrawing {
                 NSGraphicsContext.restoreGraphicsState()
             }
         }
-        ring.lineWidth = max(3, d / 40)
+        ring.lineWidth = ringWidth
         NSColor.white.withAlphaComponent(0.9).setStroke(); ring.lineWidth += 2; ring.stroke()
         ring.lineWidth -= 2; colour.setStroke(); ring.stroke()
     }
@@ -596,7 +636,9 @@ enum MarkDrawing {
         ctx.setShouldAntialias(true)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+        lensLimit = crop == nil ? nil : cropPt
         draw(marks, base: base, pointSize: pointSize)
+        lensLimit = nil
         NSGraphicsContext.restoreGraphicsState()
         guard let out = ctx.makeImage() else { return nil }
         return border ? withBorderAndShadow(out, scale: sx) : out

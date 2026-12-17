@@ -155,6 +155,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 140, y: 30)))
                 }
             }
+            // -qmLens (0.44): a blurred card number, a Magnifier dragged beside it (the real drag path), then Select on the lens.
+            // + -qmEditTurn: a text is double-clicked for changing and turned two steps while its box is open.
+            if CommandLine.arguments.contains("-qmLens") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    guard let ed = self.quickMark.editor else { return }
+                    let st = ed.state, c = ed.canvas, w = ed.window
+                    func ev(_ t: NSEvent.EventType, _ p: NSPoint, clicks: Int = 1) -> NSEvent { NSEvent.mouseEvent(with: t, location: c.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)! }
+                    var blur = Mark(kind: .hide(CGRect(x: 280, y: 50, width: 118, height: 18)), colour: .clear, width: 0); blur.hideStyle = .blur
+                    let words = Mark(kind: .text(origin: CGPoint(x: 20, y: 170), "Check this", size: 16, bold: true, box: false), colour: MarkColour.blue.ns)
+                    st.marks = [blur, words]
+                    st.focusKind = .magnifier; st.select(.focus)
+                    c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 320, y: 60)))
+                    c.mouseDragged(with: ev(.leftMouseDragged, NSPoint(x: 260, y: 100)))
+                    c.mouseDragged(with: ev(.leftMouseDragged, NSPoint(x: 200, y: 128)))
+                    c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 200, y: 128)))
+                    st.select(.select)
+                    if CommandLine.arguments.contains("-qmEditTurn") {
+                        c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 40, y: 178), clicks: 2))
+                        st.turnText(by: 2)
+                    } else {
+                        c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 200, y: 128)))
+                        c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 200, y: 128)))
+                    }
+                }
+            }
             // -qmDemoHide: one Hide mark (mosaic) over the account number of the invented invoice picture, for the guide picture.
             if CommandLine.arguments.contains("-qmDemoHide") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

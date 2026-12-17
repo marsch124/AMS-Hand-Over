@@ -61,6 +61,7 @@ enum QMGuideData {
             "Pen (P): Pen or Marker \u{2014} Marker is a wide see-through stroke, like a highlighter, yellow at first.",
             "Counter (N): 1 2 3, A B C, Tick (green) or Cross (red).",
             "Focus (F): Spotlight darkens all but a frame; Magnifier shows a spot twice as big in a round lens.",
+            "Magnifier: drag from the spot to where the lens goes; a thin line joins them. A click or a short drag puts the lens on the spot.",
         ]),
         QMGuidePart(title: "Hide what is private", symbol: "eye.slash", colour: QMPalette.hide, picture: "guide-hide", lines: [
             "Hide (B, brown): drag over a name, a number or a face.",
@@ -72,7 +73,8 @@ enum QMGuideData {
             "Select (Esc or V): click a mark, drag to move, handles resize and turn it.",
             "While you move a mark, a thin blue line shows when it lines up with another; hold \u{2318} to move freely.",
             "Delete removes the mark; a colour in the bar changes it.",
-            "Double-click a text to change its words; \u{2318}Return finishes, Esc leaves it.",
+            "Double-click a text to change its words; \u{2318}Return finishes, Esc leaves it; Turn turns it at once.",
+            "A magnifier beside its spot: drag the lens and the spot stays; drag the round handle at the line\u{2019}s end to pick another spot.",
             "Crop (C), or drag the picture's edges inward; ⌘Z undoes, ⇧⌘Z redoes.",
         ]),
         QMGuidePart(title: "Zoom and pan", symbol: "plus.magnifyingglass", colour: QMPalette.news, picture: "guide-zoom", lines: [
@@ -148,7 +150,7 @@ enum QMGuideData {
         QMGuideSign(sample: .dot(Color.green), meaning: "Green round handle above a mark: drag to turn it; text and boxes turn in 15\u{00B0} steps."),
         QMGuideSign(sample: .symbol("ruler", Color.blue), meaning: "Thin blue line across the picture while you move a mark: it lines up with another mark there."),
         QMGuideSign(sample: .symbol("checkmark.circle.fill", QMPalette.ok), meaning: "Green circle with a tick, red circle with a cross: stamps from Counter, for right and wrong."),
-        QMGuideSign(sample: .symbol("scope", QMPalette.focus), meaning: "Darker picture round a bright frame: a Spotlight. A ringed circle: a Magnifier, showing the spot under it twice as big."),
+        QMGuideSign(sample: .symbol("scope", QMPalette.focus), meaning: "Darker picture round a bright frame: a Spotlight. A ringed circle: a Magnifier, showing a spot twice as big \u{2014} the spot under it, or the one its thin line and dot point to."),
         QMGuideSign(sample: .symbol("arrow.clockwise", QMPalette.text), meaning: "Turn arrows in the Text options: turn text 15\u{00B0} left or right; the number between them is the turn now."),
         QMGuideSign(sample: .frame(.white), meaning: "A white frame with darker picture outside: the crop; what is darker will be cut away."),
         QMGuideSign(sample: .symbol("cursorarrow.click", QMPalette.arrow), meaning: "\u{201C}Selected\u{201D} next to the tool name: the settings in the framed box change the mark you clicked."),

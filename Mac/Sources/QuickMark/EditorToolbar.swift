@@ -285,7 +285,7 @@ struct ToolbarView: View {
             case .focus:
                 Picker("", selection: state.focusB) { ForEach(FocusKind.allCases, id: \.self) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-focus")
-                Text(state.focusB.wrappedValue == .spotlight ? "Drag a frame; the rest gets darker." : "Drag from a spot outward; the lens shows it twice as big.").foregroundStyle(.secondary)
+                Text(state.focusB.wrappedValue == .spotlight ? "Drag a frame; the rest gets darker." : "Drag from a spot to where the lens goes, or click the spot.").foregroundStyle(.secondary)
             case .info:
                 Text("Drag from the thing to the box\u{2019}s place, then type.").foregroundStyle(.secondary)
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }

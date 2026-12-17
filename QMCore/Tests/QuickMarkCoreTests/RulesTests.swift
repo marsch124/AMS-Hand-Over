@@ -305,4 +305,22 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(g?.shift, 3); XCTAssertEqual(g?.at, 93)
         XCTAssertNil(AlignGuide.snap(moving: [10, 50, 90], others: [[200, 240, 280]], tolerance: 4))
     }
+
+    /// 0.44: a Magnifier beside its spot — a click or short drag puts it over the spot; a longer drag beside it, with a line.
+    func testLensBesideItsSpot() {
+        XCTAssertEqual(LensRule.place(spot: (100, 100), end: (100, 100)), .init(centre: (100, 100), radius: 30, beside: false))
+        XCTAssertEqual(LensRule.place(spot: (100, 100), end: (140, 100)), .init(centre: (100, 100), radius: 40, beside: false))
+        XCTAssertEqual(LensRule.place(spot: (100, 100), end: (300, 100)), .init(centre: (300, 100), radius: 60, beside: true))
+        let a = LensRule.lineStart(centre: (300, 100), radius: 60, spot: (100, 100))
+        XCTAssertEqual(a?.x, 240); XCTAssertEqual(a?.y, 100)
+        XCTAssertNil(LensRule.lineStart(centre: (300, 100), radius: 60, spot: (280, 110)))
+        let s = LensRule.spot(from: LensRule.spotText(x: 12.5, y: -3))
+        XCTAssertEqual(s?.x, 12.5); XCTAssertEqual(s?.y, -3)
+        XCTAssertNil(LensRule.spot(from: "nan,4")); XCTAssertNil(LensRule.spot(from: "7"))
+        // Kept on the picture: a drag past the edge, and a picture too small for the lens.
+        XCTAssertEqual(LensRule.place(spot: (100, 100), end: (390, -20), picture: (400, 300)).centre.x, 340)
+        XCTAssertEqual(LensRule.place(spot: (100, 100), end: (390, -20), picture: (400, 300)).centre.y, 60)
+        XCTAssertEqual(LensRule.place(spot: (10, 10), end: (90, 50), picture: (100, 80)).centre.x, 50)
+        XCTAssertEqual(LensRule.onPicture((-5, 900), picture: (400, 300)).x, 0); XCTAssertEqual(LensRule.onPicture((-5, 900), picture: (400, 300)).y, 300)
+    }
 }

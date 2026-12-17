@@ -59,6 +59,17 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.44", date: "17 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Magnifier beside the spot: drag from the spot to where the lens should sit. The lens shows the spot twice as big, and a thin line with a small dot runs from the lens to the spot, so the lens no longer covers what it shows. Before: the lens always sat on top of the spot.",
+                "A click, or a drag shorter than about 60 points, still puts the lens on the spot, as wide as the drag (at least 60 points across).",
+                "With Select, moving such a lens keeps its spot where it is; drag the round handle at the line\u{2019}s end to pick another spot. A hidden spot stays hidden inside the lens, and anything drawn over the spot shows there too. A cropped copy never shows, in the lens, what the crop cut away.",
+            ]),
+            ("Fixed", [
+                "The Turn arrows in the bar, while you change the words of a text (double-click) now turns the open box at once. Before: it turned only after you finished.",
+                "A selected stroke switched between Pen and Marker keeps its own colour, both ways. Before: Marker turned it yellow (the Marker colour) and Pen turned it back to Pen\u{2019}s colour.",
+            ]),
+        ]),
         Release(version: "0.43", date: "17 December 2026", sections: [
             ("New in Quick Mark", [
                 "Focus tool (F, plum): Spotlight \u{2014} drag a frame and the rest of the picture gets darker. Magnifier \u{2014} drag from a spot outward (or click) for a round lens that shows it twice as big.",

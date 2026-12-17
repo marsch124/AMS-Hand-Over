@@ -83,8 +83,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         state.onTextAngle = { [weak self] in self?.followTextAngle() }
     }
     private func followTextAngle() {
-        guard textView != nil, editingID == nil, pendingText?.info == false else { return }
-        typingAngle = CGFloat(state.textAngle * .pi / 180); turnTypingBox(); needsDisplay = true
+        guard textView != nil, pendingText?.info == false else { return }
+        // 0.44: while changing the words of a text already there, its own turn (Turn now changes it live); a new text: the Turn choice.
+        if let id = editingID { typingAngle = state.marks.first { $0.id == id }?.angle ?? typingAngle }
+        else { typingAngle = CGFloat(state.textAngle * .pi / 180) }
+        turnTypingBox(); needsDisplay = true
     }
     /// 0.43: thin lines showing what a moved mark lines up with (picture points), and the box's turn while typing.
     private var guideX: CGFloat?
@@ -277,6 +280,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .rect(let r, _, _):
             var out: [(HandleKind, CGPoint)] = CropHandle.allCases.map { (.box($0), turn(handlePoint($0, in: r), m)) }
             if m.canRotate { out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m))) }   // 0.43: never on a spotlight or lens
+            if m.focus == .magnifier, let t = m.tip { out.insert((.end(1), t), at: 0) }   // 0.44: the spot a lens beside it shows (first, so it wins over a box handle)
             return out
         case .text where m.info:
             let f = m.frame
@@ -395,17 +399,22 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             m.hideStyle = state.hideStyle
             return m
         case .focus:
-            // Spotlight: the frame dragged. Magnifier: a circle round the first spot, as wide as the drag (a click: the smallest lens).
+            // Spotlight: the frame dragged. Magnifier (0.44): the drag runs from the spot to where the lens goes —
+            // a click or a short drag puts it over the spot, as wide as the drag; a longer one beside it, with a line to the spot.
             let rect: CGRect
+            var spot: CGPoint?
             if state.focusKind == .magnifier {
-                let rad = max(CGFloat(FocusKind.smallestLens) / 2, hypot(b.x - a.x, b.y - a.y))
-                rect = CGRect(x: a.x - rad, y: a.y - rad, width: rad * 2, height: rad * 2)
+                let l = LensRule.place(spot: (Double(a.x), Double(a.y)), end: (Double(b.x), Double(b.y)), picture: (Double(bounds.width), Double(bounds.height)))
+                let rad = CGFloat(l.radius)
+                rect = CGRect(x: CGFloat(l.centre.x) - rad, y: CGFloat(l.centre.y) - rad, width: rad * 2, height: rad * 2)
+                if l.beside { spot = a }
             } else {
                 let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
                 rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
             }
             var m = Mark(kind: .rect(rect, filled: false, rounded: true), colour: state.colours[.focus]?.ns ?? MarkColour.black.ns, width: 3)
             m.focus = state.focusKind
+            m.tip = spot
             return m
         case .rectangle:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
@@ -554,6 +563,9 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             let no = CGPoint(x: c.x - newFrame.width / 2, y: c.y - newFrame.height / 2)
             m.kind = .text(origin: no, s, size: newSize, bold: b, box: bx)
         case (.end(1), .text) where original.info: m.tip = p
+        case (.end(1), .rect) where original.focus == .magnifier:
+            let q = LensRule.onPicture((Double(p.x), Double(p.y)), picture: (Double(bounds.width), Double(bounds.height)))
+            m.tip = CGPoint(x: q.x, y: q.y)
         case (.scale, .counter(let c, let l, _)): m.kind = .counter(centre: c, label: l, radius: max(6, hypot(p.x - c.x, p.y - c.y) - 4))
         default: break
         }

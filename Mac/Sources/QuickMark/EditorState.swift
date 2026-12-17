@@ -310,6 +310,7 @@ final class EditorState: ObservableObject {
             guard m.canRotate else { NSSound.beep(); return }   // an Info box keeps straight so its line meets it
             let a = TextTurn.turned(Double(m.angle) * 180 / .pi, by: steps)
             editSelected { $0.angle = CGFloat(a * .pi / 180) }
+            onTextAngle?()   // 0.44: a text being changed in place turns its open box at once
         } else if selection == nil {
             textAngle = TextTurn.turned(textAngle, by: steps)
             onTextAngle?()
@@ -331,7 +332,7 @@ final class EditorState: ObservableObject {
                 guard case .pen = m.kind, m.marker != v else { return }
                 m.marker = v
                 m.width = v ? CGFloat(MarkerRule.width(penPoints: Double(m.width))) : m.width / CGFloat(MarkerRule.width(penPoints: 1))
-                if v { m.colour = self.markerColour.ns } else { m.colour = (self.colours[.pen] ?? Tool.pen.defaultColour).ns }
+                // 0.44: the stroke keeps its own colour both ways (before, Marker took the Marker colour and Pen took Pen's).
             } })
     }
     /// 0.43: Spotlight or Magnifier for the next Focus mark, or the selected one.
