@@ -272,10 +272,14 @@ struct ToolbarView: View {
                     .disabled(state.boxB.wrappedValue)
                     .hoverTip("Outline", "An edge round the letters, so the words read on any picture without a box.", id: "opt-outline")
                 Toggle("Bold", isOn: state.boldB).fixedSize().accessibilityIdentifier("opt-bold")
-                Toggle("Size follows picture", isOn: $state.textFollows).fixedSize().accessibilityIdentifier("opt-follow")
-                    .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
-                Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-textsize")
+                // 0.44.1: these two set the size of the NEXT text only (a selected text is resized with its handle), so they hide
+                // while a text is selected — the bar then fits with "Selected", Turn and Recent (before: Recent was cut off).
+                if state.selection == nil {
+                    Toggle("Size follows picture", isOn: $state.textFollows).fixedSize().accessibilityIdentifier("opt-follow")
+                        .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
+                    Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
+                        .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-textsize")
+                }
                 turnButtons
                 recentButton
             case .pen:

@@ -600,6 +600,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         let size = CGFloat(TextSizing.points(state.textSize, followsPicture: state.textFollows, pictureWidth: Double(bounds.width)))
         let words = state.armedWords ?? ""
         state.armedWords = nil
+        state.selection = nil   // 0.44.1: a new text is not the one changed before (its sizes and Turn are the next text's again)
         openTextBox(at: p, size: size, bold: state.textBold, box: state.textBox, colour: state.colour.ns, words: words,
                     angle: CGFloat(state.textAngle * .pi / 180))
     }
@@ -693,6 +694,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if let id = editingID {
             // Changing the words of a mark that is already there: one undo step; empty words remove the mark.
             editingID = nil
+            if state.tool != .select { state.selection = nil }   // 0.44.1: with the Text tool, done = nothing selected (bar back to the next text's choices)
             if let i = state.marks.firstIndex(where: { $0.id == id }), case .text(let o, let old, let size, let bold, let box) = state.marks[i].kind {
                 switch TextEditRule.outcome(old: old, typed: tv.string) {
                 case .unchanged: break
@@ -719,6 +721,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
 
     func dropText() {
+        if editingID != nil, state.tool != .select { state.selection = nil }   // 0.44.1: as when finishing
         editingID = nil
         typingAngle = 0
         textView?.removeFromSuperview()

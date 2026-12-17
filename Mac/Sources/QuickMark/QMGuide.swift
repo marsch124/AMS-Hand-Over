@@ -74,6 +74,7 @@ enum QMGuideData {
             "While you move a mark, a thin blue line shows when it lines up with another; hold \u{2318} to move freely.",
             "Delete removes the mark; a colour in the bar changes it.",
             "Double-click a text to change its words; \u{2318}Return finishes, Esc leaves it; Turn turns it at once.",
+            "With a text selected, the sizes hide from the bar: its round handle makes it bigger or smaller.",
             "A magnifier beside its spot: drag the lens and the spot stays; drag the round handle at the line\u{2019}s end to pick another spot.",
             "Crop (C), or drag the picture's edges inward; ⌘Z undoes, ⇧⌘Z redoes.",
         ]),

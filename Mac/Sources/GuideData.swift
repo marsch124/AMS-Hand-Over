@@ -59,6 +59,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.44.1", date: "17 December 2026", sections: [
+            ("Fixed", [
+                "With a text selected, the Text options fit the bar again: Size follows picture and the sizes XXS\u{2013}L hide while a text is selected, because they only set the size of the next text (a selected text is resized with its round handle). Before: the options ran past the bar\u{2019}s right edge and Recent was cut off.",
+            ]),
+        ]),
         Release(version: "0.44", date: "17 December 2026", sections: [
             ("New in Quick Mark", [
                 "Magnifier beside the spot: drag from the spot to where the lens should sit. The lens shows the spot twice as big, and a thin line with a small dot runs from the lens to the spot, so the lens no longer covers what it shows. Before: the lens always sat on top of the spot.",

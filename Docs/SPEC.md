@@ -720,3 +720,8 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Reviewer fixes: every other non-Focus mark (not only Hide) is redrawn inside the lens at 2× round the spot, so whatever covers the spot covers it in the lens; `flatten` with a crop sets `lensLimit` so a lens never shows picture from outside the crop (empty lens part instead); `LensRule.place(…, picture:)` keeps a beside lens on the picture (centred when the picture is smaller than 120 pt), `LensRule.onPicture` keeps the spot handle on it; the spot handle is checked before the box handles.
 - Known: while a text box is open, [ and ] type brackets (the bar's Turn arrows turn it); Esc after Turn keeps the turn (it is its own undo step).
 - Bar option text: "Drag from a spot to where the lens goes, or click the spot." (about the old length, fits the 700 pt options room).
+
+## 0.44.1 (58) — Text options fit when a text is selected (17 Dec 2026), Mac only
+- Found in the 0.44 picture round: Text options with "Selected" + colour + Box/Outline/Bold + Size follows picture + XXS–L + Turn + Recent were wider than the 700 pt options room; Recent was cut off (since 0.43).
+- `EditorToolbar` Text case: "Size follows picture" and the size picker show only when nothing is selected (they bind to `textFollows` / `textSize`, the next text's size, never the selected mark's). With a text selected: Box, Outline, Bold, Turn, Recent.
+- Reviewer fix: with the Text tool, a text changed by double-click stayed selected after it was finished, so the sizes would have stayed hidden (and Turn kept aiming at the old text). Now `commitText` clears the selection unless the Select tool is on, and `beginText` clears it for every new text.
