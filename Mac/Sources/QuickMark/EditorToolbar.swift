@@ -98,11 +98,12 @@ struct ToolbarView: View {
     @AppStorage("barTool.counter") private var tCounter = true
     @AppStorage("barTool.crop") private var tCrop = true
     @AppStorage("barTool.hide") private var tHide = true
+    @AppStorage("barTool.focus") private var tFocus = true
 
     /// The tools that show in the top row: Select always, the others when their switch in Settings is on.
     private var shownTools: [Tool] {
         let on: [Tool: Bool] = [.pan: tPan, .zoom: tZoom, .arrow: tArrow, .rectangle: tRectangle, .line: tLine, .pen: tPen,
-                                .text: tText, .info: tInfo, .counter: tCounter, .crop: tCrop, .hide: tHide]
+                                .text: tText, .info: tInfo, .counter: tCounter, .crop: tCrop, .hide: tHide, .focus: tFocus]
         return Tool.allCases.filter { $0 == .select || on[$0] == true }
     }
     /// The bottom-row buttons that show, with the length of each one's grey key (for the width of the bar).
@@ -239,7 +240,7 @@ struct ToolbarView: View {
                     .accessibilityIdentifier("tool-selected")
                     .hoverTip("Selected", "These settings now change the mark you clicked. Click an empty spot to set them for the next mark again.", id: "tool-selected")
             }
-            if t.hasColour { colourMenu }
+            if t.hasColour && !state.stampInUse { colourMenu }   // 0.43: a tick is always green, a cross always red
             if t.hasThickness || t == .counter { thicknessMenu }
             switch t {
             case .rectangle:
@@ -267,24 +268,41 @@ struct ToolbarView: View {
             case .text:
                 Toggle("Box", isOn: state.boxB).fixedSize().accessibilityIdentifier("opt-box")
                     .hoverTip("Background box", "A coloured box behind the text, so it reads on any picture.", id: "opt-box")
+                Toggle("Outline", isOn: state.outlineB).fixedSize().accessibilityIdentifier("opt-outline")
+                    .disabled(state.boxB.wrappedValue)
+                    .hoverTip("Outline", "An edge round the letters, so the words read on any picture without a box.", id: "opt-outline")
                 Toggle("Bold", isOn: state.boldB).fixedSize().accessibilityIdentifier("opt-bold")
                 Toggle("Size follows picture", isOn: $state.textFollows).fixedSize().accessibilityIdentifier("opt-follow")
                     .hoverTip("Size follows picture", "Text gets bigger on a big picture and smaller on a small one.", id: "opt-follow")
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-textsize")
                 turnButtons
+                recentButton
+            case .pen:
+                Picker("", selection: state.markerB) { Text("Pen").tag(false); Text("Marker").tag(true) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 120).accessibilityIdentifier("opt-marker")
+                    .hoverTip("Pen or Marker", "Marker draws a wide see-through stroke over words, like a highlighter. It has its own colour.", id: "opt-marker")
+            case .focus:
+                Picker("", selection: state.focusB) { ForEach(FocusKind.allCases, id: \.self) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-focus")
+                Text(state.focusB.wrappedValue == .spotlight ? "Drag a frame; the rest gets darker." : "Drag from a spot outward; the lens shows it twice as big.").foregroundStyle(.secondary)
             case .info:
                 Text("Drag from the thing to the box\u{2019}s place, then type.").foregroundStyle(.secondary)
                 Picker("", selection: $state.textSize) { ForEach(TextSize.allCases, id: \.self) { Text($0.letter).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 170).accessibilityIdentifier("opt-info-size")
             case .counter:
-                Picker("", selection: Binding(get: { state.counter.style }, set: { state.counter.style = $0 })) {
-                    Text("1 2 3").tag(CounterStyle.numbers); Text("A B C").tag(CounterStyle.letters)
+                if state.selection == nil { Picker("", selection: Binding(get: { state.stamp }, set: { v in
+                    state.stamp = v
+                    if v == .numbers { state.counter.style = .numbers }; if v == .letters { state.counter.style = .letters }
+                })) {
+                    Text("1 2 3").tag(StampKind.numbers); Text("A B C").tag(StampKind.letters)
+                    Text("\u{2713} Tick").tag(StampKind.tick); Text("\u{2715} Cross").tag(StampKind.cross)
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 100).accessibilityIdentifier("opt-counterstyle")
-                Stepper("Next: \(CounterSequence.label(state.counter.next, style: state.counter.style))",
+                .pickerStyle(.segmented).labelsHidden().frame(width: 230).accessibilityIdentifier("opt-counterstyle")
+                .hoverTip("Numbers or a stamp", "Tick puts a green tick, Cross a red cross, with each click; the numbers wait.", id: "opt-counterstyle") }
+                if !state.stamp.isStamp { Stepper("Next: \(CounterSequence.label(state.counter.next, style: state.counter.style))",
                         value: Binding(get: { state.counter.next }, set: { state.counter.setStart($0) }), in: 1...999)
-                    .accessibilityIdentifier("opt-counternext")
+                    .accessibilityIdentifier("opt-counternext") }
             case .crop:
                 Text("Drag on the picture; drag the edges to adjust.").foregroundStyle(.secondary)
                 if state.crop != nil { Button("Reset crop") { state.checkpoint(); state.crop = nil }.accessibilityIdentifier("crop-reset") }
@@ -298,6 +316,9 @@ struct ToolbarView: View {
             case .select:
                 Text("Click a mark; drag moves it; double-click a text to change it.").foregroundStyle(.secondary)
             case .hide:
+                Picker("", selection: state.hideB) { ForEach(HideStyle.allCases, id: \.self) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 180).accessibilityIdentifier("opt-hide-style")
+                    .hoverTip("How to hide", "Mosaic: coarse blocks. Blur: soft and smooth. Solid: a black bar. Works on the selected spot too.", id: "opt-hide-style")
                 Text("Drag over what should not be readable.").foregroundStyle(.secondary)
             case .pan:
                 Text("Drag to move the picture (at normal size: the whole window). Space + drag works with every tool.").foregroundStyle(.secondary)
@@ -328,6 +349,22 @@ struct ToolbarView: View {
         }
         .foregroundStyle(QMPalette.text)
         .fixedSize()
+    }
+
+    /// 0.43: Recent — words typed before; one press puts them in the open box, or at the next click.
+    private var recentButton: some View {
+        Button {
+            let list = state.recentWords
+            var entries = list.map { w in BarMenu.Entry(title: w.replacingOccurrences(of: "\n", with: " \u{00B7} "), key: "", image: NSImage(systemSymbolName: "text.quote", accessibilityDescription: nil) ?? NSImage(), on: false) { state.useRecent(w) } }
+            if list.isEmpty { entries = [BarMenu.Entry(title: "Nothing typed yet", key: "", image: NSImage(), on: false) {}] }
+            else { entries.append(BarMenu.Entry(title: "Remove all", key: "", image: NSImage(systemSymbolName: "xmark.circle", accessibilityDescription: nil) ?? NSImage(), on: false) { state.recentWords = [] }) }
+            BarMenu.pop(entries)
+        } label: {
+            HStack(spacing: 2) { Image(systemName: "clock.arrow.circlepath"); Text(state.armedWords == nil ? "Recent" : "Click to place") }
+        }
+        .buttonStyle(.borderless).fixedSize().foregroundStyle(QMPalette.text)
+        .accessibilityIdentifier("opt-recent")
+        .hoverTip("Recent words", "Words you typed before. Pick one: it goes into the open text box, or where you click next.", id: "opt-recent")
     }
 
     private var styleMenu: some View {

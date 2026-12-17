@@ -695,3 +695,17 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Test `RulesTests.testTextTurnsIn15DegreeStepsAndBoxStartsSmall`.
 - iPhone/iPad unchanged (stay 0.41 (54)).
 
+## 0.43 (56) — eleven Quick Mark picks (17 Dec 2026), Mac only
+- His picks: both 0.42 ideas (turn while typing; 15° for boxes) + 10 new ideas, all ticked; "Option-drag copy" already existed (Select, since 0.21) — told him, not rebuilt.
+- Rules in `QuickMarkCore/MarkingExtras.swift`: `MarkerRule` (width = pen points × 4, opacity 0.4), `HideStyle` (mosaic/blur/solid, blur sigma = max(14, spot px height / 3, picture px width / 60); blurred pieces cached per picture (held strongly) and per spot), `FocusKind` (spotlight/magnifier, dim 0.5, zoom 2, smallest lens 60 pt), `StampKind` (numbers/letters/tick ✓/cross ✕), `TextChoices` (UserDefaults `text.choices`: box, bold, follows, outline, size), `RecentWords` (`text.recent`, 8 newest, no repeats ignoring case, ≤ 60 characters), `AlignGuide.snap` (nearest of left/middle/right × others within tolerance). Test `RulesTests.testMarkingExtras`.
+- `Mark` new fields: `outline`, `marker`, `focus: FocusKind?` (a `.rect` that is a Focus mark → `Mark.tool == .focus`, never turns), `hideStyle`. Saved in history as `MarkRecord.extra` ([String: String], optional, old records read as before).
+- Turn while typing: `MarkTextView.turn` sets the layer's affine transform round the box middle, re-applied in setFrameSize/layout/draw (AppKit resets it otherwise — seen 17 Dec); the dashed edge is drawn turned. Box rotation handle snaps `.rect` and `.text` to 15° (`TextTurn.snapped`); keys [ ] act on any selected turnable mark.
+- Focus tool `Tool.focus` (key F, `scope`, `QMPalette.focus` plum day 0.60/0.22/0.52 night 0.88/0.56/0.80, bar switch `barTool.focus`, options Spotlight | Magnifier, `focus.kind` remembered). Spotlights are drawn first as one dark layer with rounded holes (transparency layer + clear blend). Magnifier: circle of min(width, height), clips the base picture piece × 2 (clamped inside the picture), then draws every Hide mark again under the same scale, white + colour ring.
+- Pen options Pen | Marker (`pen.marker`), Marker colour separate (`marker.colour`, default yellow); drawn with multiply blend at 0.4 in one transparency layer.
+- Counter options 1 2 3 | A B C | ✓ Tick | ✕ Cross (`EditorState.stamp`, not remembered); stamps are counter marks with label ✓ (green) / ✕ (red), the sequence does not move; Next stepper hidden while a stamp is chosen.
+- Hide options Mosaic | Blur | Solid (`hide.style`, and the selected mark). Blur: CoreImage gaussian on the cropped piece, last one cached.
+- Text options: Outline toggle (off while Box is on; stroke 30 % of font size, contrast colour, round joins), Recent button (NSMenu via `BarMenu.pop`; "Remove all"; label "Click to place" while armed). Choices saved through `TextChoices`.
+- Line-up guides while moving with Select: `AlignGuide` on x and y separately (spotlights ignored), tolerance 4 pt / zoom, ⌘ held = off; thin blue lines across the picture.
+- Bar: `BarWidth.top` options room 620 → 700 pt (bar with keys and all 13 tools: 1077 → 1192 pt).
+- DEBUG hook `-qmExtras` (+ `-qmNoSpot`) shows one of each on the invented Orders page with a turned, filled typing box.
+

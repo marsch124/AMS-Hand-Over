@@ -7,6 +7,19 @@ import QuickMarkCore
 final class MarkTextView: NSTextView {
     var onCommit: () -> Void = {}
     var onDrop: () -> Void = {}
+    /// 0.43: the turn while typing (radians). AppKit can reset a layer's turn when it lays the view out, so it is put back each time.
+    var turn: CGFloat = 0 { didSet { applyTurn() } }
+    func applyTurn() {
+        guard let layer else { return }
+        let w = bounds.width, h = bounds.height
+        let ax = layer.anchorPoint.x * w, ay = layer.anchorPoint.y * h
+        let t = CGAffineTransform(translationX: w / 2 - ax, y: h / 2 - ay).rotated(by: turn).translatedBy(x: -(w / 2 - ax), y: -(h / 2 - ay))
+        if layer.affineTransform() != t { layer.setAffineTransform(t) }
+    }
+    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); applyTurn() }
+    override func layout() { super.layout(); applyTurn() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); DispatchQueue.main.async { [weak self] in self?.applyTurn() } }
+    override func draw(_ dirtyRect: NSRect) { applyTurn(); super.draw(dirtyRect) }
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 { onDrop(); return }
         if (event.keyCode == 36 || event.keyCode == 76), event.modifierFlags.contains(.command) { onCommit(); return }
@@ -60,7 +73,23 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         self.state = state
         super.init(frame: NSRect(origin: .zero, size: size))
         sink = state.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.needsDisplay = true; self?.window?.invalidateCursorRects(for: self!) } }
+        // 0.43: a word picked from Recent goes into the open text box.
+        state.onInsertWords = { [weak self] w in
+            guard let self, let tv = self.textView else { return false }
+            tv.insertText(w, replacementRange: tv.selectedRange())
+            self.window?.makeFirstResponder(tv)
+            return true
+        }
+        state.onTextAngle = { [weak self] in self?.followTextAngle() }
     }
+    private func followTextAngle() {
+        guard textView != nil, editingID == nil, pendingText?.info == false else { return }
+        typingAngle = CGFloat(state.textAngle * .pi / 180); turnTypingBox(); needsDisplay = true
+    }
+    /// 0.43: thin lines showing what a moved mark lines up with (picture points), and the box's turn while typing.
+    private var guideX: CGFloat?
+    private var guideY: CGFloat?
+    private var typingAngle: CGFloat = 0
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
@@ -101,9 +130,21 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if let tv = textView {
             NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
             let p = NSBezierPath(rect: tv.frame.insetBy(dx: -3, dy: -2))
+            if typingAngle != 0 {
+                let c = CGPoint(x: tv.frame.midX, y: tv.frame.midY), t = NSAffineTransform()
+                t.translateX(by: c.x, yBy: c.y); t.rotate(byRadians: typingAngle); t.translateX(by: -c.x, yBy: -c.y)
+                p.transform(using: t as AffineTransform)
+            }
             p.lineWidth = 1
             p.setLineDash([3, 2], count: 2, phase: 0)
             p.stroke()
+        }
+        if guideX != nil || guideY != nil {
+            NSColor.systemBlue.withAlphaComponent(0.9).setStroke()
+            let g = NSBezierPath(); g.lineWidth = 1 / zoom
+            if let x = guideX { g.move(to: CGPoint(x: x, y: 0)); g.line(to: CGPoint(x: x, y: bounds.height)) }
+            if let y = guideY { g.move(to: CGPoint(x: 0, y: y)); g.line(to: CGPoint(x: bounds.width, y: y)) }
+            g.stroke()
         }
         drawCrop()
         if let m = state.selectedMark, state.tool == .select, m.id != editingID { drawSelection(m) }
@@ -235,7 +276,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .line(let a, let b, _, _): return [(.end(0), a), (.end(1), b)]
         case .rect(let r, _, _):
             var out: [(HandleKind, CGPoint)] = CropHandle.allCases.map { (.box($0), turn(handlePoint($0, in: r), m)) }
-            out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m)))
+            if m.canRotate { out.append((.rotate, turn(CGPoint(x: r.midX, y: r.minY - 24), m))) }   // 0.43: never on a spotlight or lens
             return out
         case .text where m.info:
             let f = m.frame
@@ -328,10 +369,15 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .info: drag = .infoNew; infoLine = nil
         case .counter:
             state.checkpoint()
-            let label = state.counter.take()
             let radius = CGFloat(CounterSize.radius(Thickness.allCases.firstIndex(of: state.thickness) ?? 1))
-            state.marks.append(Mark(kind: .counter(centre: p, label: label, radius: radius), colour: state.colour.ns))
-        case .arrow, .rectangle, .line, .pen, .hide:
+            if let stamp = state.stamp.label {   // 0.43: a green tick or a red cross; the numbers do not move on
+                let c = state.stamp == .tick ? MarkColour.green.ns : MarkColour.red.ns
+                state.marks.append(Mark(kind: .counter(centre: p, label: stamp, radius: radius), colour: c))
+            } else {
+                let label = state.counter.take()
+                state.marks.append(Mark(kind: .counter(centre: p, label: label, radius: radius), colour: state.colour.ns))
+            }
+        case .arrow, .rectangle, .line, .pen, .hide, .focus:
             drag = .draw
             draft = makeDraft(from: p, to: p)
         }
@@ -345,7 +391,22 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .line: return Mark(kind: .line(a, b, dashed: state.lineDashed, cap: state.lineCap), colour: c, width: w)
         case .hide:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
-            return Mark(kind: .hide(CGRect(x: r.x, y: r.y, width: r.width, height: r.height)), colour: .clear, width: 0)
+            var m = Mark(kind: .hide(CGRect(x: r.x, y: r.y, width: r.width, height: r.height)), colour: .clear, width: 0)
+            m.hideStyle = state.hideStyle
+            return m
+        case .focus:
+            // Spotlight: the frame dragged. Magnifier: a circle round the first spot, as wide as the drag (a click: the smallest lens).
+            let rect: CGRect
+            if state.focusKind == .magnifier {
+                let rad = max(CGFloat(FocusKind.smallestLens) / 2, hypot(b.x - a.x, b.y - a.y))
+                rect = CGRect(x: a.x - rad, y: a.y - rad, width: rad * 2, height: rad * 2)
+            } else {
+                let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
+                rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+            }
+            var m = Mark(kind: .rect(rect, filled: false, rounded: true), colour: state.colours[.focus]?.ns ?? MarkColour.black.ns, width: 3)
+            m.focus = state.focusKind
+            return m
         case .rectangle:
             let r = Geometry.box(from: MarkPoint(Double(a.x), Double(a.y)), to: MarkPoint(Double(b.x), Double(b.y)))
             var m = Mark(kind: .rect(CGRect(x: r.x, y: r.y, width: r.width, height: r.height), filled: state.rectFilled, rounded: state.rectRounded), colour: c, width: w)
@@ -356,6 +417,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             var pts: [CGPoint] = []
             if case .pen(let old)? = draft?.kind { pts = old }
             if let last = pts.last { if hypot(last.x - b.x, last.y - b.y) >= 1.5 { pts.append(b) } } else { pts = [a] }
+            if state.penMarker {   // 0.43: Marker
+                var m = Mark(kind: .pen(pts), colour: c, width: CGFloat(MarkerRule.width(penPoints: Double(w))))
+                m.marker = true
+                return m
+            }
             return Mark(kind: .pen(pts), colour: c, width: w)
         }
     }
@@ -378,7 +444,21 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case .move(let s, let original):
             guard abs(p.x - s.x) + abs(p.y - s.y) > 2 || didCheckpoint else { return }
             once()
-            replace(original.moved(by: CGSize(width: p.x - s.x, height: p.y - s.y)))
+            var d = CGSize(width: p.x - s.x, height: p.y - s.y)
+            // 0.43: line-up guides — left, middle or right (top, middle, bottom) lock onto another mark's within 4 points.
+            guideX = nil; guideY = nil
+            if !event.modifierFlags.contains(.command) {   // ⌘ while moving: no locking
+                let f = original.moved(by: d).frame
+                let others = state.marks.filter { $0.id != original.id && $0.focus != .spotlight }.map(\.frame)
+                let tol = Double(4 / zoom)
+                if let g = AlignGuide.snap(moving: [f.minX, f.midX, f.maxX].map(Double.init), others: others.map { [$0.minX, $0.midX, $0.maxX].map(Double.init) }, tolerance: tol) {
+                    d.width += CGFloat(g.shift); guideX = CGFloat(g.at)
+                }
+                if let g = AlignGuide.snap(moving: [f.minY, f.midY, f.maxY].map(Double.init), others: others.map { [$0.minY, $0.midY, $0.maxY].map(Double.init) }, tolerance: tol) {
+                    d.height += CGFloat(g.shift); guideY = CGFloat(g.at)
+                }
+            }
+            replace(original.moved(by: d))
         case .handle(let h, let original, _):
             once()
             var q = p
@@ -407,7 +487,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     /// 0.25.2: a drag or text box still open — the picture is not finished changing yet.
     var isBusy: Bool { drag != nil || draft != nil || cropDraft != nil }
     override func mouseUp(with event: NSEvent) {
-        defer { drag = nil; draft = nil; cropDraft = nil; zoomDraft = nil; needsDisplay = true; window?.invalidateCursorRects(for: self) }
+        defer { drag = nil; draft = nil; cropDraft = nil; zoomDraft = nil; guideX = nil; guideY = nil; needsDisplay = true; window?.invalidateCursorRects(for: self) }
         let p = viewPoint(event)
         switch drag {
         case .zoomFrame?:
@@ -417,6 +497,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
             guard let d = draft else { return }
             if state.tool == .pen {
                 if case .pen(let pts) = d.kind, pts.count >= 2 { state.add(d) }
+            } else if d.focus == .magnifier {
+                state.add(d)
             } else if Geometry.isRealDrag(from: MarkPoint(Double(start.x), Double(start.y)), to: MarkPoint(Double(p.x), Double(p.y))) {
                 state.add(d)
             }
@@ -446,9 +528,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         case (.rotate, _):
             let c = original.centre
             var a = atan2(p.x - c.x, -(p.y - c.y))
-            if case .text = original.kind {
-                a = CGFloat(TextTurn.snapped(Double(a) * 180 / .pi) * .pi / 180)   // 0.42: text turns in 15° steps
-            } else if abs(a) < 0.07 { a = 0 }
+            a = CGFloat(TextTurn.snapped(Double(a) * 180 / .pi) * .pi / 180)   // 0.42: text, 0.43: boxes too, turn in 15° steps
             m.angle = a
         case (.box(let ch), .rect(let r, let f, let ro)):
             // Work in the rectangle's own (unturned) frame, then keep the opposite corner where it was.
@@ -506,7 +586,10 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     private func beginText(at p: CGPoint) {
         let size = CGFloat(TextSizing.points(state.textSize, followsPicture: state.textFollows, pictureWidth: Double(bounds.width)))
-        openTextBox(at: p, size: size, bold: state.textBold, box: state.textBox, colour: state.colour.ns, words: "")
+        let words = state.armedWords ?? ""
+        state.armedWords = nil
+        openTextBox(at: p, size: size, bold: state.textBold, box: state.textBox, colour: state.colour.ns, words: words,
+                    angle: CGFloat(state.textAngle * .pi / 180))
     }
 
     /// 0.30: an Info box opens for typing; its line (if any) points at `tip`.
@@ -521,10 +604,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         guard case .text(let o, let s, let size, let bold, let box) = m.kind else { return }
         state.selection = m.id
         editingID = m.id
-        openTextBox(at: o, size: size, bold: bold, box: box, colour: m.colour, words: s, info: m.info, tip: m.tip)
+        openTextBox(at: o, size: size, bold: bold, box: box, colour: m.colour, words: s, info: m.info, tip: m.tip, angle: m.angle)
     }
 
-    private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String, info: Bool = false, tip: CGPoint? = nil) {
+    private func openTextBox(at p: CGPoint, size: CGFloat, bold: Bool, box: Bool, colour c: NSColor, words: String, info: Bool = false, tip: CGPoint? = nil, angle: CGFloat = 0) {
+        typingAngle = info ? 0 : angle   // 0.43: the box is turned while you type, as the text will be
         let pad = Mark.textPad(box: box)
         // 0.42: the box starts about two letters wide and grows with the words (was the whole rest of the picture).
         let width = max(60, bounds.width - p.x - 4)
@@ -548,6 +632,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         tv.onCommit = { [weak self] in self?.commitText() }
         tv.onDrop = { [weak self] in self?.dropText() }
         tv.setAccessibilityIdentifier("text-edit")
+        tv.wantsLayer = true
         pendingText = (size, bold, box, c, info, tip)
         addSubview(tv)
         textView = tv
@@ -555,8 +640,8 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if !words.isEmpty {
             tv.string = words
             tv.setSelectedRange(NSRange(location: (words as NSString).length, length: 0))
-            textDidChange(Notification(name: NSText.didChangeNotification))
         }
+        textDidChange(Notification(name: NSText.didChangeNotification))
         needsDisplay = true
     }
     /// Room to the picture's right edge for the open text box; the words wrap there.
@@ -571,13 +656,25 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         let h = max(used.height + pad * 2, (pendingText?.size ?? 18) * 1.3)
         let w = TextBoxWidth.width(textWidth: Double(used.width), fontSize: Double(pendingText?.size ?? 18), pad: Double(pad), room: Double(textRoom))
         tv.setFrameSize(NSSize(width: CGFloat(w), height: h))
+        turnTypingBox()
         needsDisplay = true
+    }
+
+    /// 0.43: turns the open text box round its middle by `typingAngle` (its layer only; the frame stays the unturned box).
+    private func turnTypingBox() {
+        textView?.turn = typingAngle * TypingTurn.sign
+        DispatchQueue.main.async { [weak self] in self?.textView?.applyTurn() }
     }
 
     func commitText() {
         guard let tv = textView, let pt = pendingText else { return }
         let s = tv.string.trimmingCharacters(in: .whitespacesAndNewlines)
         let origin = tv.frame.origin
+        typingAngle = 0
+        let oldWords: String? = editingID.flatMap { id in state.marks.first { $0.id == id } }.flatMap { if case .text(_, let w, _, _, _) = $0.kind { return w }; return nil }
+        if !s.isEmpty, !pt.info, oldWords.map({ TextEditRule.outcome(old: $0, typed: tv.string) != .unchanged }) ?? true {
+            state.recentWords = RecentWords.adding(s, to: state.recentWords)   // 0.43: Recent (never Info boxes)
+        }
         tv.removeFromSuperview()
         textView = nil
         window?.makeFirstResponder(self)
@@ -602,6 +699,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         if !s.isEmpty {
             var m = Mark(kind: .text(origin: origin, s, size: pt.size, bold: pt.bold, box: pt.box), colour: pt.colour)
             m.info = pt.info; m.tip = pt.tip
+            if !pt.info { m.outline = state.textOutline && !pt.box }
             if !pt.info { m.angle = CGFloat(state.textAngle * .pi / 180) }   // 0.42: the Turn choice
             state.add(m)
         }
@@ -610,6 +708,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
 
     func dropText() {
         editingID = nil
+        typingAngle = 0
         textView?.removeFromSuperview()
         textView = nil
         window?.makeFirstResponder(self)
@@ -704,6 +803,7 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     /// Esc, step by step: drop a text being typed; leave the tool; let go of the mark; then close.
     func escape() {
         if isEditingText { dropText(); return }
+        if state.armedWords != nil { state.armedWords = nil; return }
         if state.finished { state.onCancel(); return }
         if state.tool != .select { state.select(.select); return }
         if state.selection != nil { state.selection = nil; return }
@@ -725,11 +825,11 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
         }
         // 0.42: [ and ] turn text 15° (the selected text, or the next one with the Text tool). On a Swedish or German
         // keyboard they are typed with Option (⌥8, ⌥9 / ⌥⇧8), so the typed character counts, Option allowed.
-        if mods.subtracting(.option).isEmpty, state.barTool == .text, let ch = event.characters, ch == "[" || ch == "]" {
+        if mods.subtracting(.option).isEmpty, state.barTool == .text || state.selectedMark?.canRotate == true, let ch = event.characters, ch == "[" || ch == "]" {
             state.turnText(by: ch == "]" ? 1 : -1); return
         }
         if mods.isEmpty, let c = event.charactersIgnoringModifiers?.lowercased() {
-            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide, "i": .info]
+            let map: [String: Tool] = ["a": .arrow, "r": .rectangle, "t": .text, "n": .counter, "p": .pen, "l": .line, "c": .crop, "v": .select, "h": .pan, "z": .zoom, "b": .hide, "i": .info, "f": .focus]
             if let t = map[c] { state.select(t); return }
             // 1–6: the six colours, 7 8 9: thin, medium, thick — for the tool in use or the selected mark.
             if let n = Int(c), (1...9).contains(n) {
@@ -755,3 +855,6 @@ private extension CGRect {
     /// A rectangle from this one's top left corner to the given bottom right corner.
     func with(maxX: CGFloat, maxY: CGFloat) -> CGRect { CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY) }
 }
+
+/// 0.43: which way the typing box's layer turns so it matches the finished text (checked on screen, 17 Dec 2026).
+enum TypingTurn { static let sign: CGFloat = 1 }

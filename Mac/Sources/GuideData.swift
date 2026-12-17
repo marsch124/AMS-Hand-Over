@@ -59,6 +59,27 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.43", date: "17 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Focus tool (F, plum): Spotlight \u{2014} drag a frame and the rest of the picture gets darker. Magnifier \u{2014} drag from a spot outward (or click) for a round lens that shows it twice as big.",
+                "Pen has Pen or Marker: Marker draws a wide see-through stroke over words, like a highlighter. It keeps its own colour, yellow at first.",
+                "Counter has Tick and Cross next to 1 2 3 and A B C: each click puts a green tick or a red cross; the numbers wait.",
+                "Hide has Mosaic, Blur and Solid: blocks as before, a soft blur, or a black bar. It works on the selected spot too.",
+                "Text has Outline: an edge round the letters (white, or dark round yellow), so words read on any picture without a box.",
+                "Text has Recent: the last 8 words you typed. Pick one and it goes into the open text box, or where you click next. Remove all clears the list.",
+                "Line-up guides: while you move a mark, its left, middle or right (top, middle or bottom) locks onto another mark\u{2019}s within 4 points, and a thin blue line shows it. Hold \u{2318} to move freely.",
+            ]),
+            ("Changed", [
+                "Text turned with Turn now shows turned while you type, with its dashed edge. Before: it stayed straight until you finished.",
+                "Boxes turn in 15\u{00B0} steps too, with the green handle or [ and ] on a selected box. Before: boxes turned freely.",
+                "The Text choices (Box, Outline, Bold, Size follows picture, size XXS\u{2013}L) stay as you left them, for the next picture and after a restart. Before: every picture began with M, Bold, no box.",
+                "A magnifier over a hidden spot shows it hidden too, never the picture under it.",
+                "The marking bar is wider for the new choices: about 1 190 points with grey keys (was 1 080).",
+            ]),
+            ("Already there", [
+                "Option-drag a mark with Select makes a copy and leaves the original where it was (since 0.21).",
+            ]),
+        ]),
         Release(version: "0.42", date: "17 December 2026", sections: [
             ("Changed", [
                 "Text: the typing box is small when you click, about two letters wide, and grows as you type. Before: an empty box as wide as the whole rest of the picture.",

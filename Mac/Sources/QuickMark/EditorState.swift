@@ -7,7 +7,7 @@ extension Mark {
     var tool: Tool {
         switch kind {
         case .arrow: return .arrow
-        case .rect: return .rectangle
+        case .rect: return focus != nil ? .focus : .rectangle
         case .line: return .line
         case .pen: return .pen
         case .text: return info ? .info : .text
@@ -46,10 +46,52 @@ final class EditorState: ObservableObject {
     private var lastCornerEdit: (id: UUID, at: Date)?
     @Published var lineDashed = false
     @Published var lineCap: LineCap = .none
-    @Published var textBox = false
-    @Published var textBold = true
-    @Published var textFollows = false
-    @Published var textSize: TextSize = .medium
+    // 0.43: the Text choices are kept for the next picture and after a restart (before: every picture began with M, Bold, no box).
+    private static let savedText = TextChoices.load(from: .standard)
+    @Published var textBox = savedText.box { didSet { saveText() } }
+    @Published var textBold = savedText.bold { didSet { saveText() } }
+    @Published var textFollows = savedText.follows { didSet { saveText() } }
+    @Published var textSize: TextSize = TextSize(rawValue: savedText.size) ?? .medium { didSet { saveText() } }
+    @Published var textOutline = savedText.outline { didSet { saveText() } }
+    private func saveText() {
+        var c = TextChoices(); c.box = textBox; c.bold = textBold; c.follows = textFollows; c.size = textSize.rawValue; c.outline = textOutline
+        c.save(to: .standard)
+    }
+    /// 0.43: words typed before, newest first (Recent in the Text options).
+    @Published var recentWords: [String] = UserDefaults.standard.stringArray(forKey: RecentWords.key) ?? [] {
+        didSet { UserDefaults.standard.set(recentWords, forKey: RecentWords.key) }
+    }
+    /// 0.43: words picked from Recent while no text box is open: the next click with Text puts them there.
+    @Published var armedWords: String?
+    /// Set by the picture: puts words into the open text box; false when none is open.
+    var onInsertWords: ((String) -> Bool)?
+    /// Set by the picture: the turn for new text changed (the open box follows).
+    var onTextAngle: (() -> Void)?
+    func useRecent(_ w: String) {
+        if onInsertWords?(w) == true { return }
+        if tool != .text { select(.text) }
+        selection = nil
+        armedWords = w
+    }
+    /// 0.43: Pen draws a see-through Marker when this is on; the Marker keeps its own colour (yellow at first).
+    @Published var penMarker = UserDefaults.standard.bool(forKey: "pen.marker") { didSet { UserDefaults.standard.set(penMarker, forKey: "pen.marker") } }
+    @Published var markerColour: MarkColour = MarkColour(rawValue: UserDefaults.standard.string(forKey: "marker.colour") ?? "") ?? .yellow {
+        didSet { UserDefaults.standard.set(markerColour.rawValue, forKey: "marker.colour") }
+    }
+    /// 0.43: how Hide works (mosaic, blur, solid) and what Focus does (spotlight, magnifier); both remembered.
+    @Published var hideStyle: HideStyle = HideStyle(rawValue: UserDefaults.standard.string(forKey: "hide.style") ?? "") ?? .mosaic {
+        didSet { UserDefaults.standard.set(hideStyle.rawValue, forKey: "hide.style") }
+    }
+    @Published var focusKind: FocusKind = FocusKind(rawValue: UserDefaults.standard.string(forKey: "focus.kind") ?? "") ?? .spotlight {
+        didSet { UserDefaults.standard.set(focusKind.rawValue, forKey: "focus.kind") }
+    }
+    /// 0.43: Counter puts a tick or a cross instead of the next number (not remembered: numbers again each picture).
+    @Published var stamp: StampKind = .numbers
+    /// The Counter is putting ticks or crosses, or a tick or cross is selected: no colour choice then.
+    var stampInUse: Bool {
+        if let m = selectedMark, case .counter(_, let l, _) = m.kind { return l == StampKind.tick.label || l == StampKind.cross.label }
+        return selection == nil && barTool == .counter && stamp.isStamp
+    }
     /// 0.42: how far new text is turned, in degrees (15° steps); starts straight with every picture.
     @Published var textAngle: Double = 0
     @Published var counter = CounterSequence()
@@ -94,6 +136,7 @@ final class EditorState: ObservableObject {
 
     func select(_ t: Tool) {
         selection = nil
+        if t != .text { armedWords = nil }
         tool = t
         onToolChange()
     }
@@ -168,16 +211,22 @@ final class EditorState: ObservableObject {
     /// The tool whose options the bar shows: the selected mark's, or the current tool's.
     var barTool: Tool { tool == .select ? (selectedMark?.tool ?? .select) : tool }
 
-    var colour: MarkColour { colours[tool] ?? tool.defaultColour }
+    var colour: MarkColour {
+        if tool == .pen && penMarker { return markerColour }
+        return colours[tool] ?? tool.defaultColour
+    }
 
     func chosenColour(for t: Tool) -> NSColor? {
         if tool == .select, let m = selectedMark { return m.colour }
+        if t == .pen && penMarker { return markerColour.ns }
         return (colours[t] ?? t.defaultColour).ns
     }
 
     func setColour(_ c: MarkColour) {
         if tool == .select {
             if selection != nil { editSelected { $0.colour = c.ns } }
+        } else if tool == .pen && penMarker {
+            markerColour = c
         } else {
             colours[tool] = c
             AppSettings.setColour(c, for: tool)
@@ -190,12 +239,16 @@ final class EditorState: ObservableObject {
         editSelected {
             // 0.33: for a numbered circle the size is its radius, not a line width.
             if case .counter(let c, let l, _) = $0.kind { $0.kind = .counter(centre: c, label: l, radius: CGFloat(CounterSize.radius(i))) }
+            else if $0.marker { $0.width = CGFloat(MarkerRule.width(penPoints: t.points)) }   // 0.43: a Marker is 4 × as wide
             else { $0.width = CGFloat(t.points) }
         }
     }
     var shownThickness: Thickness {
         if tool == .select, let m = selectedMark, case .counter(_, _, let r) = m.kind { return Thickness.allCases[CounterSize.nearestIndex(radius: Double(r))] }
-        if tool == .select, let m = selectedMark { return Thickness.allCases.min { abs($0.points - Double(m.width)) < abs($1.points - Double(m.width)) } ?? .medium }
+        if tool == .select, let m = selectedMark {
+            let w = Double(m.width) / (m.marker ? MarkerRule.width(penPoints: 1) : 1)
+            return Thickness.allCases.min { abs($0.points - w) < abs($1.points - w) } ?? .medium
+        }
         return thickness
     }
 
@@ -248,20 +301,50 @@ final class EditorState: ObservableObject {
     }
     /// 0.42: the turn shown in the bar — the selected text's, or the one for the next text.
     var shownTextAngle: Double {
-        if let m = selectedMark, case .text = m.kind { return TextTurn.snapped(Double(m.angle) * 180 / .pi) }
+        if let m = selectedMark, m.canRotate { return TextTurn.snapped(Double(m.angle) * 180 / .pi) }
         return textAngle
     }
     /// 0.42: turns the selected text (or the next text) one 15° step; +1 = clockwise.
     func turnText(by steps: Int) {
-        if let m = selectedMark, case .text = m.kind {
-            guard !m.info else { NSSound.beep(); return }   // an Info box keeps straight so its line meets it
+        if let m = selectedMark, m.canRotate || m.info {   // 0.43: boxes too
+            guard m.canRotate else { NSSound.beep(); return }   // an Info box keeps straight so its line meets it
             let a = TextTurn.turned(Double(m.angle) * 180 / .pi, by: steps)
             editSelected { $0.angle = CGFloat(a * .pi / 180) }
         } else if selection == nil {
             textAngle = TextTurn.turned(textAngle, by: steps)
+            onTextAngle?()
         } else {
             NSSound.beep()   // a mark that is not text is selected: nothing to turn
         }
+    }
+    /// 0.43: Outline for the next text, or the selected one.
+    var outlineB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .text = m.kind { return m.outline }; return self.textOutline }, { v in
+            if self.selection == nil { self.textOutline = v }
+            self.editSelected { if case .text = $0.kind { $0.outline = v } } })
+    }
+    /// 0.43: Pen or Marker for the next stroke, or the selected one (its width follows: × 4 or ÷ 4).
+    var markerB: Binding<Bool> {
+        b({ if let m = self.selectedMark, case .pen = m.kind { return m.marker }; return self.penMarker }, { v in
+            if self.selection == nil { self.penMarker = v; return }
+            self.editSelected { m in
+                guard case .pen = m.kind, m.marker != v else { return }
+                m.marker = v
+                m.width = v ? CGFloat(MarkerRule.width(penPoints: Double(m.width))) : m.width / CGFloat(MarkerRule.width(penPoints: 1))
+                if v { m.colour = self.markerColour.ns } else { m.colour = (self.colours[.pen] ?? Tool.pen.defaultColour).ns }
+            } })
+    }
+    /// 0.43: Spotlight or Magnifier for the next Focus mark, or the selected one.
+    var focusB: Binding<FocusKind> {
+        b({ if let m = self.selectedMark, let f = m.focus { return f }; return self.focusKind }, { v in
+            if self.selection == nil { self.focusKind = v }
+            self.editSelected { if $0.focus != nil { $0.focus = v } } })
+    }
+    /// 0.43: Mosaic, Blur or Solid for the next Hide, or the selected one.
+    var hideB: Binding<HideStyle> {
+        b({ if let m = self.selectedMark, case .hide = m.kind { return m.hideStyle }; return self.hideStyle }, { v in
+            if self.selection == nil { self.hideStyle = v }
+            self.editSelected { if case .hide = $0.kind { $0.hideStyle = v } } })
     }
     var boldB: Binding<Bool> {
         b({ if let m = self.selectedMark, case .text(_, _, _, let bo, _) = m.kind { return bo }; return self.textBold }, { v in

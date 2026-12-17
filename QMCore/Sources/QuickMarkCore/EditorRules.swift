@@ -47,7 +47,7 @@ public enum PinRule {
 public enum BarWidth {
     /// Top row: handle and edges, the shown tools, the divider, and room for the longest choices of a tool (Text, Select's hint).
     public static func top(showKeys: Bool, toolCount: Int) -> Double {
-        37 + Double(toolCount) * (26 + (showKeys ? 9 : 0)) + 620   // 0.42: 470 → 620 for Text's Turn buttons
+        37 + Double(toolCount) * (26 + (showKeys ? 9 : 0)) + 700   // 0.42: 470 → 620; 0.43: → 700 (Outline, Recent) for Text's Turn buttons
     }
     /// Bottom row: each shown button (its grey key's length in characters; 0 = no key), the zoom slider, Undo, Redo, Copy and Close.
     public static func bottom(showKeys: Bool, buttonKeyChars: [Int]) -> Double {

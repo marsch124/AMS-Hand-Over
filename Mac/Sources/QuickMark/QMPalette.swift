@@ -35,6 +35,8 @@ enum QMPalette {
     static let crop = dynamic(day: (0.30, 0.30, 0.60), night: (0.62, 0.62, 0.95))
     /// The Hide tool: brown (never teal).
     static let hide = dynamic(day: (0.59, 0.39, 0.24), night: (0.78, 0.59, 0.41))   // same as the iPhone's Palette.brown
+    /// 0.43: the Focus tool (spotlight, magnifier): plum — not Pen's violet, not Counter's pink.
+    static let focus = dynamic(day: (0.60, 0.22, 0.52), night: (0.88, 0.56, 0.80))
     static let undo = dynamic(day: (0.55, 0.25, 0.85), night: (0.78, 0.50, 1.0))
 
     /// The heading colour of each Settings page.

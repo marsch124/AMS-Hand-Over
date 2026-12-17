@@ -1,9 +1,10 @@
 import AppKit
 import SwiftUI
+import CoreImage
 import QuickMarkCore
 
 enum Tool: String, CaseIterable, Identifiable {
-    case select, pan, zoom, arrow, rectangle, line, pen, text, info, counter, crop, hide
+    case select, pan, zoom, arrow, rectangle, line, pen, text, info, counter, crop, hide, focus
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -11,6 +12,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pan: return "Pan"
         case .hide: return "Hide"
         case .info: return "Info box"
+        case .focus: return "Focus"
         default: return rawValue.capitalized
         }
     }
@@ -29,6 +31,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return "N"
         case .crop: return "C"
         case .hide: return "B"
+        case .focus: return "F"
         }
     }
     var symbol: String {
@@ -45,6 +48,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return "1.circle"
         case .crop: return "crop"
         case .hide: return "eye.slash"
+        case .focus: return "scope"
         }
     }
     /// One plain line for the label that shows while the pointer rests on the tool's symbol.
@@ -62,10 +66,11 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return "Each click puts the next numbered circle."
         case .crop: return "Drag over the part of the picture to keep."
         case .hide: return "Drag over what should not be readable."
+        case .focus: return "Spotlight: drag a frame, the rest gets darker. Magnifier: drag from a spot outward for a round lens that shows it twice as big."
         }
     }
     /// Tools that draw a mark have a colour of their own.
-    var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom && self != .hide }
+    var hasColour: Bool { self != .select && self != .crop && self != .pan && self != .zoom && self != .hide && self != .focus }
     /// Every tool but Select can be switched off in the bar's top row (Settings); its key still works.
     var hasBarSwitch: Bool { self != .select }
     var hasThickness: Bool { [.arrow, .rectangle, .line, .pen].contains(self) }
@@ -92,6 +97,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .counter: return QMPalette.counter
         case .crop: return QMPalette.crop
         case .hide: return QMPalette.hide
+        case .focus: return QMPalette.focus
         case .select: return Color.primary
         case .pan: return QMPalette.guide
         case .zoom: return QMPalette.news
@@ -126,6 +132,14 @@ struct Mark: Identifiable {
     var info = false
     /// 0.30: where the Info box's thin line points (picture points); nil = a box without a line.
     var tip: CGPoint?
+    /// 0.43: text with an edge round its letters (white, or dark round light colours) instead of a box.
+    var outline = false
+    /// 0.43: a pen stroke drawn as a see-through Marker.
+    var marker = false
+    /// 0.43: a rectangle that is a Focus mark (spotlight or magnifier), not a box.
+    var focus: FocusKind?
+    /// 0.43: how a Hide mark makes its spot unreadable.
+    var hideStyle: HideStyle = .mosaic
 
     // MARK: Shape facts
 
@@ -161,7 +175,7 @@ struct Mark: Identifiable {
     }
     var centre: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
     var canRotate: Bool {
-        if info { return false }   // the line would no longer meet the box
+        if info || focus != nil { return false }   // the line would no longer meet the box; a spotlight or lens stays straight
         switch kind { case .rect, .text: return true; default: return false }
     }
 
@@ -238,8 +252,11 @@ struct Mark: Identifiable {
             for i in 1..<pts.count where near(pts[i - 1], pts[i]) { return true }
             return false
         case .line(let a, let b, _, _): return near(a, b)
+        case .rect(let r, let filled, _) where focus == .spotlight:
+            let e = t + 6   // its edge is not drawn: a wider band along it catches the click
+            return r.insetBy(dx: -e, dy: -e).contains(p) && !r.insetBy(dx: e, dy: e).contains(p)
         case .rect(let r, let filled, _):
-            if filled { return r.insetBy(dx: -t, dy: -t).contains(p) }
+            if filled || focus == .magnifier { return r.insetBy(dx: -t, dy: -t).contains(p) }
             return r.insetBy(dx: -(t + width / 2), dy: -(t + width / 2)).contains(p) && !r.insetBy(dx: t + width / 2, dy: t + width / 2).contains(p)
         case .pen(let pts):
             if pts.count == 1 { return near(pts[0], pts[0]) }
@@ -299,7 +316,19 @@ enum MarkDrawing {
 
     /// Draws marks into the current graphics context, which must be flipped (origin top left).
     static func draw(_ marks: [Mark], base: CGImage? = nil, pointSize: CGSize = .zero) {
-        for mark in marks {
+        // 0.43: spotlights first — one dark layer over the whole picture with a hole for each, so other marks stay bright.
+        let spots = marks.compactMap { m -> CGRect? in if m.focus == .spotlight, case .rect(let r, _, _) = m.kind { return r }; return nil }
+        if !spots.isEmpty, pointSize.width > 0, let cg = NSGraphicsContext.current?.cgContext {
+            cg.saveGState()
+            cg.beginTransparencyLayer(auxiliaryInfo: nil)
+            NSColor.black.withAlphaComponent(CGFloat(FocusKind.dim)).setFill()
+            CGRect(origin: .zero, size: pointSize).fill()
+            cg.setBlendMode(.clear)
+            for r in spots { NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).fill() }
+            cg.endTransparencyLayer()
+            cg.restoreGState()
+        }
+        for mark in marks where mark.focus != .spotlight {
             NSGraphicsContext.saveGraphicsState()
             if mark.angle != 0 {
                 let c = mark.centre
@@ -310,6 +339,8 @@ enum MarkDrawing {
             mark.colour.set()
             let w = mark.width
             switch mark.kind {
+            case .rect(let r, _, _) where mark.focus == .magnifier:
+                drawLens(r, colour: mark.colour, base: base, pointSize: pointSize, hides: marks.filter { if case .hide = $0.kind { return true }; return false })
             case .rect(let r, let filled, let rounded):
                 let radius: CGFloat = rounded ? min(mark.corner, min(r.width, r.height) / 2) : 0
                 let p = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
@@ -342,6 +373,15 @@ enum MarkDrawing {
                 strokeLine(a, b, width: w, dashed: dashed)
                 drawCap(cap, end: b, other: a, width: w)
                 drawCap(cap, end: a, other: b, width: w)
+            case .pen(let pts) where mark.marker:
+                // 0.43: a see-through Marker, multiplied onto the picture so the words under it stay dark.
+                let p = penPath(pts)
+                p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round
+                let cg = NSGraphicsContext.current?.cgContext
+                cg?.setBlendMode(.multiply); cg?.setAlpha(CGFloat(MarkerRule.opacity))
+                cg?.beginTransparencyLayer(auxiliaryInfo: nil)   // the stroke as one layer: crossings do not get darker
+                mark.colour.setStroke(); p.stroke()
+                cg?.endTransparencyLayer()
             case .pen(let pts):
                 let p = penPath(pts)
                 p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round
@@ -360,10 +400,19 @@ enum MarkDrawing {
                     mark.colour.setFill()
                     NSBezierPath(roundedRect: CGRect(origin: o, size: sz), xRadius: 4, yRadius: 4).fill()
                     fg = contrast(mark.colour)
+                } else if mark.outline {
+                    // 0.43: an edge round the letters, so the words read on any picture without a box.
+                    NSGraphicsContext.current?.cgContext.setLineJoin(.round)
+                    (s as NSString).draw(at: CGPoint(x: o.x + pad, y: o.y + pad), withAttributes: [.font: Mark.textFont(size: size, bold: bold),
+                        .strokeColor: contrast(mark.colour), .strokeWidth: 30, .foregroundColor: contrast(mark.colour)])
                 }
                 (s as NSString).draw(at: CGPoint(x: o.x + pad, y: o.y + pad), withAttributes: [.font: Mark.textFont(size: size, bold: bold), .foregroundColor: fg])
             case .hide(let r):
-                if let base, pointSize.width > 0 { drawMosaic(r, base: base, pointSize: pointSize) }
+                switch mark.hideStyle {
+                case .mosaic: if let base, pointSize.width > 0 { drawMosaic(r, base: base, pointSize: pointSize) }
+                case .blur: if let base, pointSize.width > 0 { drawBlur(r, base: base, pointSize: pointSize) }
+                case .solid: NSColor.black.setFill(); NSBezierPath(roundedRect: r, xRadius: 2, yRadius: 2).fill()
+                }
             case .counter(let c, let label, let r):
                 NSBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
                 let font = NSFont.systemFont(ofSize: r * (label.count > 1 ? 0.95 : 1.15), weight: .bold)
@@ -438,6 +487,67 @@ enum MarkDrawing {
         }
     }
     private static var mosaicCache: MosaicGrid?
+
+    // MARK: 0.43 Blur and Magnifier
+
+    /// A part of the picture (points, top left origin) as its own image, or nil when it is off the picture.
+    private static func piece(_ r: CGRect, of base: CGImage, pointSize: CGSize) -> (CGImage, CGRect)? {
+        let sx = CGFloat(base.width) / pointSize.width, sy = CGFloat(base.height) / pointSize.height
+        let px = CGRect(x: r.minX * sx, y: r.minY * sy, width: r.width * sx, height: r.height * sy).integral
+            .intersection(CGRect(x: 0, y: 0, width: base.width, height: base.height))
+        guard px.width >= 1, px.height >= 1, let img = base.cropping(to: px) else { return nil }
+        return (img, CGRect(x: px.minX / sx, y: px.minY / sy, width: px.width / sx, height: px.height / sy))
+    }
+    private static func put(_ img: CGImage, in r: CGRect) {
+        NSImage(cgImage: img, size: r.size).draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+    }
+    private static let ci = CIContext(options: [.cacheIntermediates: false])
+    /// Blurred pieces, kept per picture (held, so a new picture can never get an old picture's blur) and per spot.
+    private static var blurBase: CGImage?
+    private static var blurCache: [String: (image: CGImage, rect: CGRect)] = [:]
+    /// A strong soft blur over `r`: the picture under it, blurred so words cannot be read.
+    private static func drawBlur(_ r: CGRect, base: CGImage, pointSize: CGSize) {
+        if blurBase !== base { blurBase = base; blurCache = [:] }
+        let key = "\(r.integral)"
+        if blurCache[key] == nil {
+            guard let (img, got) = piece(r, of: base, pointSize: pointSize) else { return }
+            if blurCache.count > 24 { blurCache = [:] }
+            let radius = HideStyle.blurRadius(pictureWidth: base.width, spotHeight: img.height)
+            let input = CIImage(cgImage: img)
+            let out = input.clampedToExtent().applyingGaussianBlur(sigma: radius).cropped(to: input.extent)
+            guard let cg = ci.createCGImage(out, from: input.extent) else { return }
+            blurCache[key] = (cg, got)
+        }
+        if let b = blurCache[key] { put(b.image, in: b.rect) }
+    }
+    /// A round lens over `r` showing the spot under its middle twice as big, with a ring in the mark's colour.
+    /// Hide marks are drawn again inside the lens, made bigger the same way, so a lens never shows what was hidden.
+    static func drawLens(_ r: CGRect, colour: NSColor, base: CGImage?, pointSize: CGSize, hides: [Mark] = []) {
+        let d = min(r.width, r.height)
+        let lens = CGRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d)
+        let ring = NSBezierPath(ovalIn: lens)
+        if let base, pointSize.width > 0 {
+            let z = CGFloat(FocusKind.zoom), s = d / z
+            var src = CGRect(x: lens.midX - s / 2, y: lens.midY - s / 2, width: s, height: s)
+            src.origin.x = min(max(0, src.minX), pointSize.width - s); src.origin.y = min(max(0, src.minY), pointSize.height - s)
+            if let (img, got) = piece(src, of: base, pointSize: pointSize) {
+                NSGraphicsContext.saveGraphicsState()
+                ring.addClip()
+                put(img, in: CGRect(x: lens.minX + (got.minX - src.minX) * z, y: lens.minY + (got.minY - src.minY) * z, width: got.width * z, height: got.height * z))
+                let near = hides.filter { $0.frame.intersects(src.insetBy(dx: -2, dy: -2)) }
+                if !near.isEmpty {
+                    let t = NSAffineTransform()
+                    t.translateX(by: lens.minX - src.minX * z, yBy: lens.minY - src.minY * z); t.scale(by: z)
+                    t.concat()
+                    draw(near, base: base, pointSize: pointSize)
+                }
+                NSGraphicsContext.restoreGraphicsState()
+            }
+        }
+        ring.lineWidth = max(3, d / 40)
+        NSColor.white.withAlphaComponent(0.9).setStroke(); ring.lineWidth += 2; ring.stroke()
+        ring.lineWidth -= 2; colour.setStroke(); ring.stroke()
+    }
 
     /// Draws the blocks over `r` (points): the picture's pixel grid is cut into squares, each one a single colour.
     private static func drawMosaic(_ r: CGRect, base: CGImage, pointSize: CGSize) {

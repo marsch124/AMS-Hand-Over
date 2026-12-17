@@ -132,6 +132,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 90, y: 60)))
                 }
             }
+            // -qmExtras (0.43): one of each new mark on the invented Orders page, and a turned typing box with words.
+            if CommandLine.arguments.contains("-qmExtras") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                    guard let ed = self.quickMark.editor else { return }
+                    let st = ed.state
+                    var marker = Mark(kind: .pen([CGPoint(x: 15, y: 60), CGPoint(x: 60, y: 61)]), colour: MarkColour.yellow.ns, width: 16); marker.marker = true
+                    var blur = Mark(kind: .hide(CGRect(x: 255, y: 50, width: 60, height: 18)), colour: .clear, width: 0); blur.hideStyle = .blur
+                    var solid = Mark(kind: .hide(CGRect(x: 255, y: 80, width: 60, height: 18)), colour: .clear, width: 0); solid.hideStyle = .solid
+                    var spot = Mark(kind: .rect(CGRect(x: 10, y: 105, width: 320, height: 26), filled: false, rounded: true), colour: .black, width: 3); spot.focus = .spotlight
+                    var lens = Mark(kind: .rect(CGRect(x: 245, y: 50, width: 80, height: 80), filled: false, rounded: true), colour: .black, width: 3); lens.focus = .magnifier
+                    let tick = Mark(kind: .counter(centre: CGPoint(x: 340, y: 60), label: "\u{2713}", radius: 9), colour: MarkColour.green.ns)
+                    let cross = Mark(kind: .counter(centre: CGPoint(x: 340, y: 89), label: "\u{2715}", radius: 9), colour: MarkColour.red.ns)
+                    var outl = Mark(kind: .text(origin: CGPoint(x: 120, y: 150), "Outlined", size: 18, bold: true, box: false), colour: MarkColour.blue.ns); outl.outline = true; outl.angle = -.pi / 12
+                    st.marks = CommandLine.arguments.contains("-qmNoSpot") ? [marker, blur, solid, tick, cross, outl] : [marker, blur, solid, spot, lens, tick, cross, outl]
+                    st.select(.text)
+                    st.textAngle = 30
+                    st.armedWords = "Turned box"
+                    let c = ed.canvas, w = ed.window
+                    func ev(_ t: NSEvent.EventType, _ p: NSPoint) -> NSEvent { NSEvent.mouseEvent(with: t, location: c.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)! }
+                    c.mouseDown(with: ev(.leftMouseDown, NSPoint(x: 140, y: 30)))
+                    c.mouseUp(with: ev(.leftMouseUp, NSPoint(x: 140, y: 30)))
+                }
+            }
             // -qmDemoHide: one Hide mark (mosaic) over the account number of the invented invoice picture, for the guide picture.
             if CommandLine.arguments.contains("-qmDemoHide") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {

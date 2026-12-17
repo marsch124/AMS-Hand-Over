@@ -283,4 +283,26 @@ final class EditorLaneRulesTests: XCTestCase {
         XCTAssertEqual(TextBoxWidth.width(textWidth: 100, fontSize: 18, pad: 4, room: 900), 112)
         XCTAssertEqual(TextBoxWidth.width(textWidth: 2000, fontSize: 18, pad: 4, room: 300), 300)
     }
+
+    /// 0.43: marker width, hide styles, focus, stamps, remembered text choices, recent words, line-up guides.
+    func testMarkingExtras() {
+        XCTAssertEqual(MarkerRule.width(penPoints: 4), 16)
+        XCTAssertEqual(HideStyle.allCases.map(\.title), ["Mosaic", "Blur", "Solid"])
+        XCTAssertEqual(HideStyle.blurRadius(pictureWidth: 400, spotHeight: 20), 14)
+        XCTAssertEqual(HideStyle.blurRadius(pictureWidth: 600, spotHeight: 90), 30)
+        XCTAssertEqual(HideStyle.blurRadius(pictureWidth: 2400, spotHeight: 20), 40)
+        XCTAssertEqual(FocusKind.allCases.map(\.title), ["Spotlight", "Magnifier"])
+        XCTAssertEqual(StampKind.tick.label, "\u{2713}"); XCTAssertNil(StampKind.letters.label)
+        let d = UserDefaults(suiteName: "qm-test-\(UUID().uuidString)")!
+        XCTAssertEqual(TextChoices.load(from: d), TextChoices())
+        var c = TextChoices(); c.box = true; c.size = "xsmall"; c.outline = true; c.save(to: d)
+        XCTAssertEqual(TextChoices.load(from: d), c)
+        var r = RecentWords.adding("Click here", to: [])
+        r = RecentWords.adding("Wrong", to: r); r = RecentWords.adding("click HERE", to: r); r = RecentWords.adding("  ", to: r)
+        XCTAssertEqual(r, ["click HERE", "Wrong"])
+        XCTAssertEqual((1...12).reduce([String]()) { RecentWords.adding("w\($1)", to: $0) }.count, 8)
+        let g = AlignGuide.snap(moving: [10, 50, 90], others: [[200, 240, 280], [93, 120, 147]], tolerance: 4)
+        XCTAssertEqual(g?.shift, 3); XCTAssertEqual(g?.at, 93)
+        XCTAssertNil(AlignGuide.snap(moving: [10, 50, 90], others: [[200, 240, 280]], tolerance: 4))
+    }
 }
