@@ -721,6 +721,10 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Known: while a text box is open, [ and ] type brackets (the bar's Turn arrows turn it); Esc after Turn keeps the turn (it is its own undo step).
 - Bar option text: "Drag from a spot to where the lens goes, or click the spot." (about the old length, fits the 700 pt options room).
 
+## 0.44.2 (59) — bar labels show all their words (17 Dec 2026), Mac only
+- `TipView` (HoverTip.swift) had `.frame(maxWidth: 380).fixedSize()`: the outer fixedSize measured the line text at its one-line height, so a long tip (Focus) was clipped top and bottom.
+- Now `TipWidth.width(tip)` = longest of title(+key) and line, measured with the callout-semibold / caption fonts, at most 380 pt; the label gets that fixed width and `.fixedSize(horizontal: false, vertical: true)`, so it grows as tall as the wrapped words.
+
 ## 0.44.1 (58) — Text options fit when a text is selected (17 Dec 2026), Mac only
 - Found in the 0.44 picture round: Text options with "Selected" + colour + Box/Outline/Bold + Size follows picture + XXS–L + Turn + Recent were wider than the 700 pt options room; Recent was cut off (since 0.43).
 - `EditorToolbar` Text case: "Size follows picture" and the size picker show only when nothing is selected (they bind to `textFollows` / `textSize`, the next text's size, never the selected mark's). With a text selected: Box, Outline, Bold, Turn, Recent.

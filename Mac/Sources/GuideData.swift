@@ -59,6 +59,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.44.2", date: "17 December 2026", sections: [
+            ("Fixed", [
+                "The label that appears when you rest the pointer on a bar symbol now shows all its words. Long labels (Focus, for example) wrap onto as many lines as they need, up to 380 points wide. Before: the label was only as tall as one line, so its name was cut at the top and its last line at the bottom.",
+            ]),
+        ]),
         Release(version: "0.44.1", date: "17 December 2026", sections: [
             ("Fixed", [
                 "With a text selected, the Text options fit the bar again: Size follows picture and the sizes XXS\u{2013}L hide while a text is selected, because they only set the size of the next text (a selected text is resized with its round handle). Before: the options ran past the bar\u{2019}s right edge and Recent was cut off.",

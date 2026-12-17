@@ -74,6 +74,20 @@ final class TipCenter {
     }
 }
 
+/// How wide a tip label is: as wide as its longest line, at most 380 pt.
+enum TipWidth {
+    static let maxWidth: CGFloat = 380
+    static func width(_ tip: TipText) -> CGFloat {
+        func w(_ s: String, _ f: NSFont) -> CGFloat { ceil((s as NSString).size(withAttributes: [.font: f]).width) + 2 }
+        let caption = NSFont.preferredFont(forTextStyle: .caption1)
+        let bold = NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .semibold)
+        var head = w(tip.title, bold)
+        if let k = tip.key { head += 6 + w(k, caption) }
+        let line = tip.line.map { w($0, caption) } ?? 0
+        return min(maxWidth, max(head, line))
+    }
+}
+
 private struct TipView: View {
     let tip: TipText
     var body: some View {
@@ -84,8 +98,10 @@ private struct TipView: View {
             }
             if let l = tip.line { Text(l).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
         }
-        .frame(maxWidth: 380, alignment: .leading)
-        .fixedSize()
+        // A fixed width worked out from the words, so a long line wraps and the label grows
+        // as tall as it needs (before: the height came from one line and long tips were cut).
+        .frame(width: TipWidth.width(tip), alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 9).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .windowBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.2), lineWidth: 1))
