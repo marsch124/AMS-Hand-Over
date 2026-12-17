@@ -51,7 +51,9 @@ final class TipCenter {
         x = min(max(x, vis.minX + 4), vis.maxX - size.width - 4)
         var y = win.frame.minY - size.height - 4          // under the bar
         if y < vis.minY + 2 { y = win.frame.maxY + 4 }      // no room: over it
+        y = min(max(y, vis.minY + 2), vis.maxY - size.height - 2)   // never off the screen's top or bottom
         p.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+        p.invalidateShadow()   // the shadow follows this label's size, not the last one's
         p.orderFront(nil)
         // A click or a key puts the label away (a list may be opening right where it sits).
         if monitor == nil {
@@ -78,7 +80,7 @@ final class TipCenter {
 enum TipWidth {
     static let maxWidth: CGFloat = 380
     static func width(_ tip: TipText) -> CGFloat {
-        func w(_ s: String, _ f: NSFont) -> CGFloat { ceil((s as NSString).size(withAttributes: [.font: f]).width) + 2 }
+        func w(_ s: String, _ f: NSFont) -> CGFloat { ceil((s as NSString).size(withAttributes: [.font: f]).width) + 4 }
         let caption = NSFont.preferredFont(forTextStyle: .caption1)
         let bold = NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .callout).pointSize, weight: .semibold)
         var head = w(tip.title, bold)
