@@ -59,6 +59,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.44.3", date: "18 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Settings, Quick Mark page, \u{201C}Save (\u{2318}S) puts pictures in\u{201D}: a new button Show in Finder, beside Choose\u{2026} and Default, opens the Save folder in the Finder, so you no longer need to remember where your pictures went. If nothing was saved yet, the folder is made first. Before: the row only showed the folder\u{2019}s path.",
+            ]),
+        ]),
         Release(version: "0.44.2", date: "17 December 2026", sections: [
             ("Fixed", [
                 "The label that appears when you rest the pointer on a bar symbol now shows all its words. Long labels (Focus, for example) wrap onto as many lines as they need, up to 380 points wide. Before: the label was only as tall as one line, so its name was cut at the top and its last line at the bottom.",

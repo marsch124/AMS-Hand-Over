@@ -38,8 +38,11 @@ struct QMGeneralPage: View {
                         UserDefaults.standard.removeObject(forKey: AppSettings.saveFolderBookmarkKey)
                         saveFolder = AppSettings.defaultFolder.path
                     }.accessibilityIdentifier("set-save-folder-default")
+                    Button { AppSettings.showFolderInFinder() } label: { Label("Show in Finder", systemImage: "folder") }
+                        .help("Opens the Save folder in the Finder")
+                        .accessibilityIdentifier("set-save-folder-show")
                 }
-                Text("\u{2318}S (or the Save symbol beside Copy) saves the picture as a PNG here. Default: Downloads, Quick Mark.").font(.caption).foregroundStyle(.secondary)
+                Text("\u{2318}S (or the Save symbol beside Copy) saves the picture as a PNG here. Default: Downloads, Quick Mark. Show in Finder opens this folder.").font(.caption).foregroundStyle(.secondary)
             } header: { Label("Save (\u{2318}S) puts pictures in", systemImage: "folder").foregroundStyle(QMPalette.app) }
             Section {
                 Toggle("Show the grey keys beside the symbols", isOn: $barKeys).accessibilityIdentifier("set-bar-keys")

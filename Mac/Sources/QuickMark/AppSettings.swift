@@ -73,6 +73,17 @@ enum AppSettings {
         return u
     }
     static var folder: URL { chosenFolder ?? defaultFolder }
+
+    /// 0.44.3: opens the Save folder in the Finder (made first if nothing was saved yet).
+    static func showFolderInFinder() {
+        let f = folder
+        try? FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: f.path) {
+            NSWorkspace.shared.open(f)
+        } else {
+            NSWorkspace.shared.activateFileViewerSelecting([f.deletingLastPathComponent()])
+        }
+    }
     /// Short name for notes: "Downloads, Quick Mark" or the chosen folder's name.
     static var folderName: String { chosenFolder?.lastPathComponent ?? SaveRules.defaultFolderName }
 

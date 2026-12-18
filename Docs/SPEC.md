@@ -458,7 +458,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 
 - Settings window: the version line (e.g. "Version 0.27.2 (37)") sits at the bottom left under the page list (id `settings.version`), since 0.27.3.
 
-- Save folder (0.27.4): Settings › Quick Mark › "Save (⌘S) puts pictures in" — path, Choose… (NSOpenPanel, security-scoped bookmark in UserDefaults `saveFolderBookmark`), Default (removes it → ~/Downloads/Quick Mark since 0.29; was ~/Pictures/Quick Mark). Used by ⌘S and by "Also save a PNG". The tick note says "Saved in <folder name>".
+- Save folder (0.27.4): Settings › Quick Mark › "Save (⌘S) puts pictures in" — path, Choose… (NSOpenPanel, security-scoped bookmark in UserDefaults `saveFolderBookmark`), Default (removes it → ~/Downloads/Quick Mark since 0.29; was ~/Pictures/Quick Mark). Used by ⌘S and by "Also save a PNG". The tick note says "Saved in <folder name>". Show in Finder (0.44.3, symbol folder, id `set-save-folder-show`): `AppSettings.showFolderInFinder()` makes the folder if missing, then opens it in the Finder (falls back to showing its parent).
 
 ## Drag out of Last received (0.28)
 - Each received FILE in the menu is a custom row (`DragFileRow`, AppDelegate.swift): 20-pt picture (the file itself, else its Finder icon), name (truncated in the middle), "Copy" button at the right.
