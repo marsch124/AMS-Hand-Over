@@ -730,3 +730,9 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 - Found in the 0.44 picture round: Text options with "Selected" + colour + Box/Outline/Bold + Size follows picture + XXS–L + Turn + Recent were wider than the 700 pt options room; Recent was cut off (since 0.43).
 - `EditorToolbar` Text case: "Size follows picture" and the size picker show only when nothing is selected (they bind to `textFollows` / `textSize`, the next text's size, never the selected mark's). With a text selected: Box, Outline, Bold, Turn, Recent.
 - Reviewer fix: with the Text tool, a text changed by double-click stayed selected after it was finished, so the sizes would have stayed hidden (and Turn kept aiming at the old text). Now `commitText` clears the selection unless the Select tool is on, and `beginText` clears it for every new text.
+
+
+## 0.45 (19 Dec 2026) — capture pointers
+`CaptureCursor.for(mode)` (Capture.swift) builds one cached 56×56 pt NSCursor per CaptureMode, hot spot in the centre. Text and Area: crosshair 18 pt (white 3 pt under black 1.2 pt) + badge below right: SF Symbol `character.cursor.ibeam` (text) / `rectangle.dashed` (area), 12 pt semibold white on an app-green rounded pill with a white edge. Window: `macwindow` 18 pt on the pill, centred, no cross. Used by resetCursorRects and setCursor (mouseMoved/mouseDown). Before: crosshair for area + text, pointingHand for window.
+
+Esc while typing (0.45): MarkTextView.keyDown 53 → onCommit, EditorCanvas.escape() → commitText() (was dropText). ⌘Z while typing still drops the open text.

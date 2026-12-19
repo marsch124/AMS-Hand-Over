@@ -33,7 +33,7 @@ final class OverlayView: NSView {
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: mode == .window ? .pointingHand : .crosshair) }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: CaptureCursor.for(mode)) }
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
@@ -129,7 +129,7 @@ final class OverlayView: NSView {
     private func windowAt(_ global: NSPoint) -> PickableWindow? { windows.first { $0.rect.contains(global) } }
 
     /// Cursor areas work only for the app in front, and Hand Over stays behind: set the cursor by hand.
-    private func setCursor() { (mode == .window ? NSCursor.pointingHand : NSCursor.crosshair).set() }
+    private func setCursor() { CaptureCursor.for(mode).set() }
 
     override func mouseMoved(with event: NSEvent) {
         setCursor()
@@ -461,5 +461,43 @@ final class CaptureController {
                 await MainActor.run { completion(nil) }
             }
         }
+    }
+}
+
+
+/// Capture cursors: a thin crosshair (exact spot) with a small badge that says what is taken —
+/// a text sign, a window, or a dashed area. Window mode is the badge alone, centred.
+enum CaptureCursor {
+    private static var cache: [String: NSCursor] = [:]
+    static func `for`(_ mode: CaptureMode) -> NSCursor {
+        let key = "\(mode)"
+        if let c = cache[key] { return c }
+        let symbol: String
+        switch mode { case .area: symbol = "rectangle.dashed"; case .window: symbol = "macwindow"; case .text: symbol = "character.cursor.ibeam" }
+        let side: CGFloat = 56, mid = side / 2
+        let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            func stroke(_ path: NSBezierPath, _ c: NSColor, _ w: CGFloat) { c.setStroke(); path.lineWidth = w; path.lineCapStyle = .round; path.stroke() }
+            let cfg = NSImage.SymbolConfiguration(pointSize: mode == .window ? 18 : 12, weight: .semibold).applying(.init(paletteColors: [.white]))
+            let sym = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
+            if mode != .window || sym == nil {
+                let cross = NSBezierPath()
+                cross.move(to: NSPoint(x: mid, y: mid - 9)); cross.line(to: NSPoint(x: mid, y: mid + 9))
+                cross.move(to: NSPoint(x: mid - 9, y: mid)); cross.line(to: NSPoint(x: mid + 9, y: mid))
+                stroke(cross, .white, 3); stroke(cross, .black, 1.2)
+            }
+            if let sym {
+                let sz = sym.size
+                let origin = mode == .window ? NSPoint(x: mid - sz.width / 2, y: mid - sz.height / 2)
+                                             : NSPoint(x: mid + 3, y: mid - 4 - sz.height)
+                let r = NSRect(origin: origin, size: sz)
+                let pill = NSBezierPath(roundedRect: r.insetBy(dx: -3, dy: -2), xRadius: 5, yRadius: 5)
+                NSColor(srgbRed: 0.16, green: 0.62, blue: 0.33, alpha: 1).setFill(); pill.fill()   // fixed green: the cursor is cached, so no day/night colour; stroke(pill, .white, 1)
+                sym.draw(in: r)
+            }
+            return true
+        }
+        let c = NSCursor(image: img, hotSpot: NSPoint(x: mid, y: mid))
+        cache[key] = c
+        return c
     }
 }

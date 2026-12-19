@@ -21,7 +21,7 @@ final class MarkTextView: NSTextView {
     override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); DispatchQueue.main.async { [weak self] in self?.applyTurn() } }
     override func draw(_ dirtyRect: NSRect) { applyTurn(); super.draw(dirtyRect) }
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { onDrop(); return }
+        if event.keyCode == 53, !hasMarkedText() { onCommit(); return }   // 0.45: Esc = done, the words stay
         if (event.keyCode == 36 || event.keyCode == 76), event.modifierFlags.contains(.command) { onCommit(); return }
         super.keyDown(with: event)
     }
@@ -815,9 +815,9 @@ final class EditorCanvas: NSView, NSTextViewDelegate {
     }
     func redoLast() { if !isEditingText { state.redo() } }
 
-    /// Esc, step by step: drop a text being typed; leave the tool; let go of the mark; then close.
+    /// Esc, step by step: finish a text being typed (0.45: keeps the words); leave the tool; let go of the mark; then close.
     func escape() {
-        if isEditingText { dropText(); return }
+        if isEditingText { commitText(); return }
         if state.armedWords != nil { state.armedWords = nil; return }
         if state.finished { state.onCancel(); return }
         if state.tool != .select { state.select(.select); return }

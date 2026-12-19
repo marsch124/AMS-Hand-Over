@@ -59,6 +59,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.45", date: "19 December 2026", sections: [
+            ("New in Quick Mark", [
+                "While capturing, the pointer now shows what you are about to take. Read text: a thin cross with a small green text sign (A and a text cursor). Capture area: the cross with a small green dashed frame. Capture window: a green window sign in the middle. Before: Read text and Capture area both had the same plain cross, and Capture window showed the pointing hand.",
+                "The cross stays thin with a white edge, so you still hit the exact spot, on light and dark screens.",
+                "Signs in this app explains the three pointers.",
+            ]),
+            ("Changed", [
+                "Esc while typing a text or an Info box now means \u{201C}done\u{201D}: the words stay on the picture, as with \u{2318} Return or clicking elsewhere. Before: Esc threw away everything you had typed. To take a text away, use \u{2318}Z or select it and press Delete.",
+            ]),
+        ]),
         Release(version: "0.44.3", date: "18 December 2026", sections: [
             ("New in Quick Mark", [
                 "Settings, Quick Mark page, \u{201C}Save (\u{2318}S) puts pictures in\u{201D}: a new button Show in Finder, beside Choose\u{2026} and Default, opens the Save folder in the Finder, so you no longer need to remember where your pictures went. If nothing was saved yet, the folder is made first. Before: the row only showed the folder\u{2019}s path.",
