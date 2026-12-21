@@ -59,6 +59,13 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.48", date: "21 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Text capture: a third button, Translate to German (greyed out when the words are already German). The box is wider (540 pt, was 380) to fit three buttons.",
+                "Text capture: after you press Copy the original instead, the same button becomes Copy the translation again, so you can swap the clipboard back and forth. Before: no way back to the translation.",
+                "Settings, Quick Mark, Capture pointer: a small preview of the pointer, with its green sign, redrawn as you move the slider.",
+            ]),
+        ]),
         Release(version: "0.47", date: "21 December 2026", sections: [
             ("New in Quick Mark", [
                 "Settings, Quick Mark page, new \u{201C}Capture pointer\u{201D}: a slider (0.5 to 4 cm, steps of 0.5) sets how far the green sign sits from the cross. Before: fixed at about 2 cm; the start value is still 2 cm.",

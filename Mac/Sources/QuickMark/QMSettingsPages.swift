@@ -80,6 +80,12 @@ struct QMGeneralPage: View {
             Section {
                 HStack { Text("Distance from the cross"); Slider(value: $pointerCm, in: 0.5...4, step: 0.5); Text(String(format: "%.1f cm", pointerCm)).monospacedDigit().frame(width: 56, alignment: .trailing) }
                     .accessibilityIdentifier("set-pointer-cm")
+                HStack(spacing: 10) {
+                    Text("Preview").foregroundStyle(.secondary)
+                    Image(nsImage: { _ = pointerCm; return CaptureCursor.for(.area).image }())
+                        .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.18)))
+                        .accessibilityIdentifier("set-pointer-preview")
+                }
                 Text("The green sign on the capture pointer sits this far down and to the right of the cross. It shows at the next capture.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("Capture pointer").foregroundStyle(QMPalette.app) }
             Section {

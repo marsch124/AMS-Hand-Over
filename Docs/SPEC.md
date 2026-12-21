@@ -745,3 +745,6 @@ TextResultView: Copy button removed (copy still runs on open and after a transla
 
 ## 0.47 (21 Dec 2026)
 `CaptureCursor.pointerCm` (UserDefaults `pointer.cm`, 0.5–4, default 2) sets the badge distance (diagonal = cm × 28.35 / √2 pt per axis); cache key includes it; Settings slider `set-pointer-cm`. Tool defaults: `resetAll()` removes colour.*, size.*, text.choices, rect*, line.*, pen.marker, marker.colour. TextResultView: after a translation "Copy the original instead" (text-copy-original).
+
+## 0.48 (21 Dec 2026)
+TextResultView: translate(to:) takes en/sv/de (text-translate-de), box width 540; `originalOnClipboard` toggles the one button text-copy-original between original and translation (reset to false after each translation). Settings: `set-pointer-preview` draws CaptureCursor.for(.area).image.

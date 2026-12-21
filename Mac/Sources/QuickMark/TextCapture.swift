@@ -53,8 +53,9 @@ struct TextResultView: View {
 
     @State private var target = "en"
     @State private var shownTarget = "en"
+    @State private var originalOnClipboard = false
     private var detected: String { TextReader.detectedLanguage(of: original) ?? "" }
-    private var targetName: String { target == "sv" ? "Swedish" : "English" }
+    private var targetName: String { target == "sv" ? "Swedish" : target == "de" ? "German" : "English" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -64,7 +65,7 @@ struct TextResultView: View {
                 Label("QR code copied to the clipboard", systemImage: "checkmark.circle")
                     .font(.subheadline).foregroundStyle(QMPalette.ok)
             } else {
-                Label(translated ? "Translated to \(shownTarget == "sv" ? "Swedish" : "English")" : "Copied to the clipboard", systemImage: translated ? "globe" : "checkmark.circle")
+                Label(translated ? "Translated to \(shownTarget == "sv" ? "Swedish" : shownTarget == "de" ? "German" : "English")" : "Copied to the clipboard", systemImage: translated ? "globe" : "checkmark.circle")
                     .font(.subheadline).foregroundStyle(translated ? QMPalette.guide : QMPalette.ok)
                 ScrollView {
                     Text(shown).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -91,8 +92,12 @@ struct TextResultView: View {
                 }
             }
             if translated {
-                // 0.47: the translation is on the clipboard; this puts the original words back there.
-                Button { let pb = NSPasteboard.general; pb.clearContents(); pb.setString(original, forType: .string); note = "The original words are on the clipboard." } label: { Label("Copy the original instead", systemImage: "doc.on.doc") }
+                // 0.47/0.48: swap what is on the clipboard between the original words and the translation.
+                Button {
+                    originalOnClipboard.toggle()
+                    let pb = NSPasteboard.general; pb.clearContents(); pb.setString(originalOnClipboard ? original : shown, forType: .string)
+                    note = originalOnClipboard ? "The original words are on the clipboard." : "The translation is on the clipboard."
+                } label: { Label(originalOnClipboard ? "Copy the translation again" : "Copy the original instead", systemImage: "doc.on.doc") }
                     .accessibilityIdentifier("text-copy-original")
             }
             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(QMPalette.amber) }
@@ -102,6 +107,9 @@ struct TextResultView: View {
                     Button { translate(to: "en") } label: { Label("Translate to English", systemImage: "globe") }
                         .buttonStyle(MainButtonStyle()).disabled(original.isEmpty || detected.hasPrefix("en"))
                         .accessibilityIdentifier("text-translate-en")
+                    Button { translate(to: "de") } label: { Label("Translate to German", systemImage: "globe") }
+                        .disabled(original.isEmpty || detected.hasPrefix("de"))
+                        .accessibilityIdentifier("text-translate-de")
                     Button { translate(to: "sv") } label: { Label("Translate to Swedish", systemImage: "globe") }
                         .disabled(original.isEmpty || detected.hasPrefix("sv"))
                         .accessibilityIdentifier("text-translate-sv")
@@ -111,11 +119,11 @@ struct TextResultView: View {
             }
         }
         .padding(12)
-        .frame(width: 380)
+        .frame(width: 540)
         .translationTask(config) { session in
             do {
                 let r = try await session.translate(original)
-                await MainActor.run { shown = r.targetText; translated = true; shownTarget = target; note = ""; copy() }
+                await MainActor.run { shown = r.targetText; translated = true; shownTarget = target; note = ""; originalOnClipboard = false; copy() }
             } catch {
                 await MainActor.run { note = "The Mac could not translate this. Check Settings, General, Language & Region, Translation Languages." }
             }
