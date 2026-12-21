@@ -748,3 +748,6 @@ TextResultView: Copy button removed (copy still runs on open and after a transla
 
 ## 0.48 (21 Dec 2026)
 TextResultView: translate(to:) takes en/sv/de (text-translate-de), box width 540; `originalOnClipboard` toggles the one button text-copy-original between original and translation (reset to false after each translation). Settings: `set-pointer-preview` draws CaptureCursor.for(.area).image.
+
+## 0.48.1 (21 Dec 2026)
+TextResultView button row: caption "Translate:", buttons English/German/Swedish with `.fixedSize()` (ids text-translate-en/de/sv unchanged); each is also disabled when `translated && shownTarget` equals its code.

@@ -103,15 +103,16 @@ struct TextResultView: View {
             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(QMPalette.amber) }
             HStack {
                 if !original.isEmpty || codes.isEmpty {
+                    Text("Translate:").font(.subheadline).foregroundStyle(.secondary)
                     // 0.46: no Copy button (the words are copied already); Translate to English is always offered, Swedish beside it.
-                    Button { translate(to: "en") } label: { Label("Translate to English", systemImage: "globe") }
-                        .buttonStyle(MainButtonStyle()).disabled(original.isEmpty || detected.hasPrefix("en"))
+                    Button { translate(to: "en") } label: { Label("English", systemImage: "globe") }.fixedSize()
+                        .buttonStyle(MainButtonStyle()).disabled(original.isEmpty || detected.hasPrefix("en") || (translated && shownTarget == "en"))
                         .accessibilityIdentifier("text-translate-en")
-                    Button { translate(to: "de") } label: { Label("Translate to German", systemImage: "globe") }
-                        .disabled(original.isEmpty || detected.hasPrefix("de"))
+                    Button { translate(to: "de") } label: { Label("German", systemImage: "globe") }.fixedSize()
+                        .disabled(original.isEmpty || detected.hasPrefix("de") || (translated && shownTarget == "de"))
                         .accessibilityIdentifier("text-translate-de")
-                    Button { translate(to: "sv") } label: { Label("Translate to Swedish", systemImage: "globe") }
-                        .disabled(original.isEmpty || detected.hasPrefix("sv"))
+                    Button { translate(to: "sv") } label: { Label("Swedish", systemImage: "globe") }.fixedSize()
+                        .disabled(original.isEmpty || detected.hasPrefix("sv") || (translated && shownTarget == "sv"))
                         .accessibilityIdentifier("text-translate-sv")
                 }
                 Spacer()

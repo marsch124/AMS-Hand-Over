@@ -59,6 +59,12 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.48.1", date: "21 December 2026", sections: [
+            ("Fixed in Quick Mark", [
+                "Text capture: the three translate buttons were cut off (\"Translate to E…\", \"Ger…\", \"Swed…\"). Now they read English, German and Swedish after a small \"Translate:\" caption, and always fit.",
+                "Text capture: the English button stayed bright green even when the words were already English. Now the button for the language you are looking at (or the words' own language) is greyed out.",
+            ]),
+        ]),
         Release(version: "0.48", date: "21 December 2026", sections: [
             ("New in Quick Mark", [
                 "Text capture: a third button, Translate to German (greyed out when the words are already German). The box is wider (540 pt, was 380) to fit three buttons.",
