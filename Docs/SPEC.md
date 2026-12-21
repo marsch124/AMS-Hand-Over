@@ -742,3 +742,6 @@ Esc while typing (0.45): MarkTextView.keyDown 53 → onCommit, EditorCanvas.esca
 Settings › Tool defaults (`QMToolDefaultsPage`, SettingsPage.tools): writes the keys the editor already remembers — `colour.<tool>` (AppSettings), `size.<tool>` (ToolSize), `text.choices` (TextChoices), `rectFilled`/`rectRounded`/`rectFillPercent`, `pen.marker`/`marker.colour`; new keys `line.dashed`, `line.cap` (EditorState now loads/saves them; before always plain). EditorState is made per picture, so open pictures keep their choices.
 `CaptureCursor`: image 110 pt, cross at (24,24) = hot spot, green badge centred 40 pt right and 40 pt down (≈ 56 pt ≈ 2 cm); window mode now has the cross too.
 TextResultView: Copy button removed (copy still runs on open and after a translation); `translate(to:)` with explicit `en` / `sv` buttons (text-translate-en / text-translate-sv); `TextCaptureRule.translationTarget` no longer used by the box (rule + test kept).
+
+## 0.47 (21 Dec 2026)
+`CaptureCursor.pointerCm` (UserDefaults `pointer.cm`, 0.5–4, default 2) sets the badge distance (diagonal = cm × 28.35 / √2 pt per axis); cache key includes it; Settings slider `set-pointer-cm`. Tool defaults: `resetAll()` removes colour.*, size.*, text.choices, rect*, line.*, pen.marker, marker.colour. TextResultView: after a translation "Copy the original instead" (text-copy-original).

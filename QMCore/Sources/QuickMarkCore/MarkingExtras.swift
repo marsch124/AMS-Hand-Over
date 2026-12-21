@@ -90,6 +90,7 @@ public struct TextChoices: Equatable {
     public var size = "medium"
     public init() {}
     static let key = "text.choices"
+    public static var keyName: String { key }
     public static func load(from d: UserDefaults) -> TextChoices {
         var c = TextChoices()
         guard let v = d.dictionary(forKey: key) else { return c }

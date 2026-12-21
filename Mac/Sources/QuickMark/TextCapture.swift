@@ -90,6 +90,11 @@ struct TextResultView: View {
                     }
                 }
             }
+            if translated {
+                // 0.47: the translation is on the clipboard; this puts the original words back there.
+                Button { let pb = NSPasteboard.general; pb.clearContents(); pb.setString(original, forType: .string); note = "The original words are on the clipboard." } label: { Label("Copy the original instead", systemImage: "doc.on.doc") }
+                    .accessibilityIdentifier("text-copy-original")
+            }
             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(QMPalette.amber) }
             HStack {
                 if !original.isEmpty || codes.isEmpty {

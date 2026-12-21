@@ -59,6 +59,13 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.47", date: "21 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Settings, Quick Mark page, new \u{201C}Capture pointer\u{201D}: a slider (0.5 to 4 cm, steps of 0.5) sets how far the green sign sits from the cross. Before: fixed at about 2 cm; the start value is still 2 cm.",
+                "Settings, Tool defaults: a button puts every tool back to its first colour and size, and its choices (Text, Rectangle, Line, Pen) back to the start.",
+                "Text capture: after a translation, a button Copy the original instead puts the original words back on the clipboard (the translation is on it until you press this). Before: the translation replaced the original and there was no way back except capturing again.",
+            ]),
+        ]),
         Release(version: "0.46", date: "21 December 2026", sections: [
             ("New in Quick Mark", [
                 "Settings has a new page, Tool defaults. For every tool you set what it starts with: its colour; the thickness of Arrow, Rectangle, Line and Pen; the circle size of Numbers; the Text choices (size, bold, box, outline, size follows picture); Rectangle fill, rounded corners and fill strength; Line dashed and ends; Pen as Marker and the Marker colour. A new picture opens with them. Before: colours and sizes could only be changed in the marking bar (they were remembered, but there was no one place to see or set them), and Line dashed and ends started plain every time.",

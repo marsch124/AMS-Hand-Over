@@ -27,6 +27,15 @@ struct QMToolDefaultsPage: View {
         } label: { Text("\(t.title) size") }
         .pickerStyle(.segmented).accessibilityIdentifier("tooldef-size-\(t.rawValue)")
     }
+    private func resetAll() {
+        let d = UserDefaults.standard
+        for t in Tool.allCases { d.removeObject(forKey: "colour.\(t.rawValue)"); d.removeObject(forKey: ToolSize.key(t.rawValue)) }
+        for k in [TextChoices.keyName, "rectFilled", "rectRounded", "rectFillPercent", "line.dashed", "line.cap", "pen.marker", "marker.colour"] { d.removeObject(forKey: k) }
+        colours = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, AppSettings.colour(for: $0)) })
+        sizes = Dictionary(uniqueKeysWithValues: Tool.allCases.map { ($0, ToolSize.load($0.rawValue, from: d)) })
+        text = TextChoices.load(from: d)
+        rectFilled = false; rectRounded = true; fillPercent = 25; lineDashed = false; lineCap = LineCap.none.rawValue; penMarker = false; markerColour = MarkColour.yellow.rawValue
+    }
     private func saveText() { text.save(to: .standard) }
 
     var body: some View {
@@ -69,6 +78,8 @@ struct QMToolDefaultsPage: View {
                 }
             } header: { Text("Pen").foregroundStyle(QMPalette.pen) }
             Section {
+                Button("Put every tool back to its first colour and size") { resetAll() }
+                    .buttonStyle(MainButtonStyle()).accessibilityIdentifier("tooldef-reset")
                 Text("These are what a NEW picture starts with. A picture already open keeps its choices.").font(.caption).foregroundStyle(.secondary)
             }
         }

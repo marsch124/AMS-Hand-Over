@@ -468,14 +468,19 @@ final class CaptureController {
 /// Capture cursors: a thin crosshair (exact spot) with a small badge that says what is taken —
 /// a text sign, a window, or a dashed area. Window mode is the badge alone, centred.
 enum CaptureCursor {
+    /// 0.47: how far the green sign sits from the cross, in cm (Settings › Quick Mark); 0.5–4, default 2.
+    static let pointerKey = "pointer.cm"
+    static var pointerCm: Double { let v = UserDefaults.standard.double(forKey: pointerKey); return v >= 0.5 ? min(v, 4) : 2 }
     private static var cache: [String: NSCursor] = [:]
     static func `for`(_ mode: CaptureMode) -> NSCursor {
-        let key = "\(mode)"
+        let cm = pointerCm
+        let key = "\(mode)-\(cm)"
         if let c = cache[key] { return c }
         let symbol: String
         switch mode { case .area: symbol = "rectangle.dashed"; case .window: symbol = "macwindow"; case .text: symbol = "character.cursor.ibeam" }
         // 0.46: the green badge sits about 2 cm (56 pt) down and right of the exact spot, out of the way (his ask, 21 Dec 2026).
-        let side: CGFloat = 110, spot: CGFloat = 24, away: CGFloat = 40
+        let away = CGFloat(cm * 28.35 / 1.4142).rounded()   // diagonal distance in points (1 cm = 28.35 pt)
+        let spot: CGFloat = 24, side = spot + away + 30
         let cx = spot, cy = side - spot                       // the exact spot (image y runs upward)
         let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
             func stroke(_ path: NSBezierPath, _ c: NSColor, _ w: CGFloat) { c.setStroke(); path.lineWidth = w; path.lineCapStyle = .round; path.stroke() }

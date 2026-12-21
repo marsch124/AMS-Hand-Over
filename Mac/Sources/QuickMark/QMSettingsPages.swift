@@ -16,6 +16,7 @@ struct QMGeneralPage: View {
     @AppStorage(QuickSend.nameKey) private var qsName = "Anna"
     @AppStorage(QuickSend.addressKey) private var qsAddress = ""
     @AppStorage(AppSettings.barKeysKey) private var barKeys = true
+    @AppStorage(CaptureCursor.pointerKey) private var pointerCm = 2.0
     @State private var barMoved = AppSettings.barPlace != nil
     @State private var saveFolder = AppSettings.chosenFolder?.path ?? AppSettings.defaultFolder.path
 
@@ -76,6 +77,11 @@ struct QMGeneralPage: View {
                 Toggle("Crosshair lines", isOn: $aidCross).accessibilityIdentifier("set-aid-cross")
                 Toggle("Magnifier next to the pointer", isOn: $aidMagnifier).accessibilityIdentifier("set-aid-magnifier")
             } header: { Text("While you drag an area").foregroundStyle(QMPalette.arrow) }
+            Section {
+                HStack { Text("Distance from the cross"); Slider(value: $pointerCm, in: 0.5...4, step: 0.5); Text(String(format: "%.1f cm", pointerCm)).monospacedDigit().frame(width: 56, alignment: .trailing) }
+                    .accessibilityIdentifier("set-pointer-cm")
+                Text("The green sign on the capture pointer sits this far down and to the right of the cross. It shows at the next capture.").font(.caption).foregroundStyle(.secondary)
+            } header: { Text("Capture pointer").foregroundStyle(QMPalette.app) }
             Section {
                 Picker("Language of the text", selection: $language) {
                     ForEach(TextLanguage.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
