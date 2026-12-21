@@ -115,7 +115,7 @@ enum QMGuideData {
         QMGuidePart(title: "Read text", symbol: "text.viewfinder", colour: QMPalette.text, picture: "guide-text", lines: [
             "Press ⌃ ⌥ Ö and drag over words: they are read on this Mac.",
             "The words go on the clipboard and show in a small box.",
-            "Translate turns them into English (or Swedish); Esc closes the box.",
+            "Translate to English (or to Swedish) changes them; Esc closes the box.",
             "A QR code in the area is read too: its content shows with Copy, and Open link for a web address.",
         ]),
         QMGuidePart(title: "Copy, send, drag out", symbol: "doc.on.doc", colour: QMPalette.done, picture: "guide-after", lines: [
@@ -209,7 +209,7 @@ enum QMGuideData {
             ("New: capture", [
                 "Four keys that work in every app: Capture area (⌃ ⌥ Q), Capture window (⌃ ⌥ W), Capture full screen (⌃ ⌥ F) and Text capture (⌃ ⌥ Ö); plus Repeat last area (⌃ ⌥ R). You can change every one in Settings, Keys.",
                 "Window capture: click a window and it is taken whole, without its shadow.",
-                "Text capture: drag over words; they are read on this Mac (no internet), copied, and shown in a small box with Copy and Translate. Translation uses Apple's own translation to English, or to Swedish when the text is already English. Language: English, Swedish, German or Automatic.",
+                "Text capture: drag over words; they are read on this Mac (no internet), copied, and shown in a small box with Translate to English and Translate to Swedish (no Copy button: they are already copied). Translation uses Apple's own translation. Language: English, Swedish, German or Automatic.",
                 "Open picture… in the menu bar, or drop a picture on the menu bar icon, to mark a picture you already have.",
                 "While you drag an area: size in pixels, crosshair lines and a magnifier; each can be switched in Settings.",
                 "The last five pictures are in the menu; click one to open it again.",

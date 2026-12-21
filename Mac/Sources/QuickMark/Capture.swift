@@ -474,29 +474,27 @@ enum CaptureCursor {
         if let c = cache[key] { return c }
         let symbol: String
         switch mode { case .area: symbol = "rectangle.dashed"; case .window: symbol = "macwindow"; case .text: symbol = "character.cursor.ibeam" }
-        let side: CGFloat = 56, mid = side / 2
+        // 0.46: the green badge sits about 2 cm (56 pt) down and right of the exact spot, out of the way (his ask, 21 Dec 2026).
+        let side: CGFloat = 110, spot: CGFloat = 24, away: CGFloat = 40
+        let cx = spot, cy = side - spot                       // the exact spot (image y runs upward)
         let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
             func stroke(_ path: NSBezierPath, _ c: NSColor, _ w: CGFloat) { c.setStroke(); path.lineWidth = w; path.lineCapStyle = .round; path.stroke() }
-            let cfg = NSImage.SymbolConfiguration(pointSize: mode == .window ? 18 : 12, weight: .semibold).applying(.init(paletteColors: [.white]))
+            let cfg = NSImage.SymbolConfiguration(pointSize: mode == .window ? 18 : 14, weight: .semibold).applying(.init(paletteColors: [.white]))
             let sym = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
-            if mode != .window || sym == nil {
-                let cross = NSBezierPath()
-                cross.move(to: NSPoint(x: mid, y: mid - 9)); cross.line(to: NSPoint(x: mid, y: mid + 9))
-                cross.move(to: NSPoint(x: mid - 9, y: mid)); cross.line(to: NSPoint(x: mid + 9, y: mid))
-                stroke(cross, .white, 3); stroke(cross, .black, 1.2)
-            }
+            let cross = NSBezierPath()
+            cross.move(to: NSPoint(x: cx, y: cy - 9)); cross.line(to: NSPoint(x: cx, y: cy + 9))
+            cross.move(to: NSPoint(x: cx - 9, y: cy)); cross.line(to: NSPoint(x: cx + 9, y: cy))
+            stroke(cross, .white, 3); stroke(cross, .black, 1.2)
             if let sym {
                 let sz = sym.size
-                let origin = mode == .window ? NSPoint(x: mid - sz.width / 2, y: mid - sz.height / 2)
-                                             : NSPoint(x: mid + 3, y: mid - 4 - sz.height)
-                let r = NSRect(origin: origin, size: sz)
-                let pill = NSBezierPath(roundedRect: r.insetBy(dx: -3, dy: -2), xRadius: 5, yRadius: 5)
-                NSColor(srgbRed: 0.16, green: 0.62, blue: 0.33, alpha: 1).setFill(); pill.fill()   // fixed green: the cursor is cached, so no day/night colour; stroke(pill, .white, 1)
+                let r = NSRect(x: cx + away - sz.width / 2, y: cy - away - sz.height / 2, width: sz.width, height: sz.height)
+                let pill = NSBezierPath(roundedRect: r.insetBy(dx: -4, dy: -3), xRadius: 6, yRadius: 6)
+                NSColor(srgbRed: 0.16, green: 0.62, blue: 0.33, alpha: 1).setFill(); pill.fill()   // fixed green: the cursor is cached, so no day/night colour
                 sym.draw(in: r)
             }
             return true
         }
-        let c = NSCursor(image: img, hotSpot: NSPoint(x: mid, y: mid))
+        let c = NSCursor(image: img, hotSpot: NSPoint(x: spot, y: spot))
         cache[key] = c
         return c
     }

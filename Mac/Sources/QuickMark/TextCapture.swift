@@ -51,7 +51,9 @@ struct TextResultView: View {
         _shown = State(initialValue: text)
     }
 
-    private var target: String { TextCaptureRule.translationTarget(detected: TextReader.detectedLanguage(of: original)) }
+    @State private var target = "en"
+    @State private var shownTarget = "en"
+    private var detected: String { TextReader.detectedLanguage(of: original) ?? "" }
     private var targetName: String { target == "sv" ? "Swedish" : "English" }
 
     var body: some View {
@@ -62,7 +64,7 @@ struct TextResultView: View {
                 Label("QR code copied to the clipboard", systemImage: "checkmark.circle")
                     .font(.subheadline).foregroundStyle(QMPalette.ok)
             } else {
-                Label(translated ? "Translated to \(targetName)" : "Copied to the clipboard", systemImage: translated ? "globe" : "checkmark.circle")
+                Label(translated ? "Translated to \(shownTarget == "sv" ? "Swedish" : "English")" : "Copied to the clipboard", systemImage: translated ? "globe" : "checkmark.circle")
                     .font(.subheadline).foregroundStyle(translated ? QMPalette.guide : QMPalette.ok)
                 ScrollView {
                     Text(shown).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -91,12 +93,13 @@ struct TextResultView: View {
             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(QMPalette.amber) }
             HStack {
                 if !original.isEmpty || codes.isEmpty {
-                    Button { copy() } label: { Label("Copy", systemImage: "doc.on.doc") }
-                        .buttonStyle(MainButtonStyle()).disabled(original.isEmpty)
-                        .accessibilityIdentifier("text-copy")
-                    Button { translate() } label: { Label("Translate to \(targetName)", systemImage: "globe") }
-                        .disabled(original.isEmpty)
-                        .accessibilityIdentifier("text-translate")
+                    // 0.46: no Copy button (the words are copied already); Translate to English is always offered, Swedish beside it.
+                    Button { translate(to: "en") } label: { Label("Translate to English", systemImage: "globe") }
+                        .buttonStyle(MainButtonStyle()).disabled(original.isEmpty || detected.hasPrefix("en"))
+                        .accessibilityIdentifier("text-translate-en")
+                    Button { translate(to: "sv") } label: { Label("Translate to Swedish", systemImage: "globe") }
+                        .disabled(original.isEmpty || detected.hasPrefix("sv"))
+                        .accessibilityIdentifier("text-translate-sv")
                 }
                 Spacer()
                 Button("Close", action: close).keyboardShortcut(.cancelAction).accessibilityIdentifier("text-close")
@@ -107,7 +110,7 @@ struct TextResultView: View {
         .translationTask(config) { session in
             do {
                 let r = try await session.translate(original)
-                await MainActor.run { shown = r.targetText; translated = true; note = ""; copy() }
+                await MainActor.run { shown = r.targetText; translated = true; shownTarget = target; note = ""; copy() }
             } catch {
                 await MainActor.run { note = "The Mac could not translate this. Check Settings, General, Language & Region, Translation Languages." }
             }
@@ -120,8 +123,9 @@ struct TextResultView: View {
         pb.setString(shown, forType: .string)
     }
 
-    private func translate() {
+    private func translate(to code: String) {
         note = ""
+        target = code
         if config == nil {
             config = TranslationSession.Configuration(source: nil, target: Locale.Language(identifier: target))
         } else {

@@ -44,8 +44,9 @@ final class EditorState: ObservableObject {
         didSet { UserDefaults.standard.set(rectCorner, forKey: "rectCorner") }
     }
     private var lastCornerEdit: (id: UUID, at: Date)?
-    @Published var lineDashed = false
-    @Published var lineCap: LineCap = .none
+    /// 0.46: Line dashed + end caps are kept like the other choices (Settings › Tool defaults sets them too); before: every picture began plain.
+    @Published var lineDashed = UserDefaults.standard.bool(forKey: "line.dashed") { didSet { UserDefaults.standard.set(lineDashed, forKey: "line.dashed") } }
+    @Published var lineCap: LineCap = LineCap(rawValue: UserDefaults.standard.string(forKey: "line.cap") ?? "") ?? .none { didSet { UserDefaults.standard.set(lineCap.rawValue, forKey: "line.cap") } }
     // 0.43: the Text choices are kept for the next picture and after a restart (before: every picture began with M, Bold, no box).
     private static let savedText = TextChoices.load(from: .standard)
     @Published var textBox = savedText.box { didSet { saveText() } }

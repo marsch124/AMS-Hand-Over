@@ -4,11 +4,11 @@ import HandOverCore
 import QuickMarkCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case start, general, mark, keys, guide, news
+    case start, general, mark, tools, keys, guide, news
     var id: String { rawValue }
-    var title: String { switch self { case .start: "Start"; case .general: "General"; case .mark: "Quick Mark"; case .keys: "Keys"; case .guide: "How it works"; case .news: "What's new" } }
-    var symbol: String { switch self { case .start: "play.circle"; case .general: "gearshape"; case .mark: "viewfinder"; case .keys: "keyboard"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
-    var colour: Color { switch self { case .start: Palette.guide; case .general: Palette.folder; case .mark: QMPalette.app; case .keys: QMPalette.arrow; case .guide: Palette.guide; case .news: Palette.news } }
+    var title: String { switch self { case .start: "Start"; case .general: "General"; case .mark: "Quick Mark"; case .tools: "Tool defaults"; case .keys: "Keys"; case .guide: "How it works"; case .news: "What's new" } }
+    var symbol: String { switch self { case .start: "play.circle"; case .general: "gearshape"; case .mark: "viewfinder"; case .tools: "slider.horizontal.3"; case .keys: "keyboard"; case .guide: "questionmark.circle"; case .news: "sparkles" } }
+    var colour: Color { switch self { case .start: Palette.guide; case .general: Palette.folder; case .mark: QMPalette.app; case .tools: QMPalette.box; case .keys: QMPalette.arrow; case .guide: Palette.guide; case .news: Palette.news } }
 }
 
 struct FullColourStyle: ButtonStyle {
@@ -61,6 +61,7 @@ struct SettingsView: View {
                     case .start: start
                     case .general: general
                     case .mark: QMGeneralPage()
+                    case .tools: QMToolDefaultsPage()
                     case .keys: QMKeysPage()
                     case .guide: GuideSwitch()
                     case .news: WhatsNewView(releases: GuideData.releases + QMGuideData.releases.map { Release(version: "Quick Mark \($0.version)", date: $0.date, sections: $0.sections) })

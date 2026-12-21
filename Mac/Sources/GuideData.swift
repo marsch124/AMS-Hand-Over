@@ -59,6 +59,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.46", date: "21 December 2026", sections: [
+            ("New in Quick Mark", [
+                "Settings has a new page, Tool defaults. For every tool you set what it starts with: its colour; the thickness of Arrow, Rectangle, Line and Pen; the circle size of Numbers; the Text choices (size, bold, box, outline, size follows picture); Rectangle fill, rounded corners and fill strength; Line dashed and ends; Pen as Marker and the Marker colour. A new picture opens with them. Before: colours and sizes could only be changed in the marking bar (they were remembered, but there was no one place to see or set them), and Line dashed and ends started plain every time.",
+                "Text capture: the box has a button Translate to English (always) and Translate to Swedish beside it. Before: one Translate button that picked English or Swedish for you.",
+            ]),
+            ("Changed", [
+                "The green sign on the capture pointer (text, dashed frame, window) now sits about 2 cm down and to the right of the cross, so it no longer covers what you are aiming at. Before: it was right beside the cross; for Capture window it sat on the pointer itself. Capture window now also shows the thin cross.",
+                "Text capture box: the Copy button is gone. The words are already on the clipboard when the box opens, and after a translation. Before: Copy was the main button there. (Copy for a QR code stays.)",
+            ]),
+        ]),
         Release(version: "0.45", date: "19 December 2026", sections: [
             ("New in Quick Mark", [
                 "While capturing, the pointer now shows what you are about to take. Read text: a thin cross with a small green text sign (A and a text cursor). Capture area: the cross with a small green dashed frame. Capture window: a green window sign in the middle. Before: Read text and Capture area both had the same plain cross, and Capture window showed the pointing hand.",

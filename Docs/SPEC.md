@@ -736,3 +736,9 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 `CaptureCursor.for(mode)` (Capture.swift) builds one cached 56×56 pt NSCursor per CaptureMode, hot spot in the centre. Text and Area: crosshair 18 pt (white 3 pt under black 1.2 pt) + badge below right: SF Symbol `character.cursor.ibeam` (text) / `rectangle.dashed` (area), 12 pt semibold white on an app-green rounded pill with a white edge. Window: `macwindow` 18 pt on the pill, centred, no cross. Used by resetCursorRects and setCursor (mouseMoved/mouseDown). Before: crosshair for area + text, pointingHand for window.
 
 Esc while typing (0.45): MarkTextView.keyDown 53 → onCommit, EditorCanvas.escape() → commitText() (was dropText). ⌘Z while typing still drops the open text.
+
+
+## 0.46 (21 Dec 2026) — tool defaults, capture pointer offset, text capture buttons
+Settings › Tool defaults (`QMToolDefaultsPage`, SettingsPage.tools): writes the keys the editor already remembers — `colour.<tool>` (AppSettings), `size.<tool>` (ToolSize), `text.choices` (TextChoices), `rectFilled`/`rectRounded`/`rectFillPercent`, `pen.marker`/`marker.colour`; new keys `line.dashed`, `line.cap` (EditorState now loads/saves them; before always plain). EditorState is made per picture, so open pictures keep their choices.
+`CaptureCursor`: image 110 pt, cross at (24,24) = hot spot, green badge centred 40 pt right and 40 pt down (≈ 56 pt ≈ 2 cm); window mode now has the cross too.
+TextResultView: Copy button removed (copy still runs on open and after a translation); `translate(to:)` with explicit `en` / `sv` buttons (text-translate-en / text-translate-sv); `TextCaptureRule.translationTarget` no longer used by the box (rule + test kept).
