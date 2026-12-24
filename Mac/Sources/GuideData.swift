@@ -59,6 +59,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.48.2", date: "24 December 2026", sections: [
+            ("Changed", [
+                "The icon in the menu bar takes less room: its place is now as wide as the picture (18 points, was 22). The picture itself is the same size. Before: 2 empty points on each side, so the gap to the next icon looked too wide. Dropping files on the icon works as before.",
+            ]),
+            ("Fixed", [
+                "Open at login: only a copy in an Applications folder can put itself on the Mac's list of apps that open at login. Before, a test copy could do it too.",
+            ]),
+        ]),
         Release(version: "0.48.1", date: "21 December 2026", sections: [
             ("Fixed in Quick Mark", [
                 "Text capture: the three translate buttons were cut off (\"Translate to E…\", \"Ger…\", \"Swed…\"). Now they read English, German and Swedish after a small \"Translate:\" caption, and always fit.",

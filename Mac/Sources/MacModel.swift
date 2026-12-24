@@ -109,6 +109,9 @@ final class MacModel: ObservableObject {
     }
 
     func applyLogin() {
+        // 0.48.2: only a copy in an Applications folder (the Mac's or his own); a test copy must never put itself on (or take the real one off) the login list.
+        let path = Bundle.main.bundlePath
+        guard path.hasPrefix("/Applications/") || path.hasPrefix(NSHomeDirectoryForUser(NSUserName()).map { $0 + "/Applications/" } ?? "/Applications/") else { return }
         if settings.openAtLogin { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
     }
 

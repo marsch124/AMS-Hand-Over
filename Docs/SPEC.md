@@ -751,3 +751,6 @@ TextResultView: translate(to:) takes en/sv/de (text-translate-de), box width 540
 
 ## 0.48.1 (21 Dec 2026)
 TextResultView button row: caption "Translate:", buttons English/German/Swedish with `.fixedSize()` (ids text-translate-en/de/sv unchanged); each is also disabled when `translated && shownTarget` equals its code.
+
+## 0.48.2 (24 Dec 2026)
+Menu bar item length 18 (was `NSStatusItem.squareLength` = 22), the width of the 18-point picture; on screen plus the Mac's own spacing. `MacModel.applyLogin` does nothing unless the app sits in /Applications or ~/Applications (install.sh puts it in the second).

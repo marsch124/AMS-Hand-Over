@@ -217,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         let placeKey = "NSStatusItem Preferred Position handOver"
         if UserDefaults.standard.object(forKey: placeKey) == nil { UserDefaults.standard.set(190.0, forKey: placeKey) }
-        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item = NSStatusBar.system.statusItem(withLength: 18)   // 0.48.2: as wide as the picture; the square was 22, with 2 empty points on each side
         item.autosaveName = "handOver"
         setBarImage(arrived: false)
         let menu = NSMenu()
