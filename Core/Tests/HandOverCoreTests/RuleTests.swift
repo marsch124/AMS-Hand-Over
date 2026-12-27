@@ -290,4 +290,17 @@ final class Release021Tests: XCTestCase {
         XCTAssertTrue(UploadNote.line(uploaded: false, target: "iPad").contains("the iPad"))
         XCTAssertTrue(UploadNote.line(uploaded: true, target: "iPad and Mac").contains("the iPad and the Mac take it"))
     }
+
+    /// 0.49: the reason iCloud waits is named; a file already in iCloud never gets it.
+    func testICloudPauseSaysWhy() {
+        XCTAssertNil(ICloudPause.from(connected: true, lowData: false))
+        XCTAssertEqual(UploadNote.wait(nil), 20)
+        XCTAssertLessThan(UploadNote.wait(.offline), UploadNote.wait(.lowData))
+        XCTAssertEqual(ShareRule.doneNote(sent: 1, of: 1, target: "Mac", paused: true), "Waiting to go to Mac")
+        XCTAssertEqual(ICloudPause.from(connected: true, lowData: true), .lowData)
+        XCTAssertEqual(ICloudPause.from(connected: false, lowData: true), .offline)
+        XCTAssertTrue(UploadNote.line(uploaded: false, target: "Mac", pause: .lowData).contains("Low Data Mode is on"))
+        XCTAssertTrue(UploadNote.line(uploaded: false, target: "Mac", pause: .offline).contains("no internet"))
+        XCTAssertTrue(UploadNote.line(uploaded: true, target: "Mac", pause: .lowData).contains("in iCloud now"))
+    }
 }

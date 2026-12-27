@@ -233,8 +233,10 @@ public enum ShareRule {
     public static func sendingNote(_ target: String) -> String { "Sending to \(target)…" }
     /// While the share screen waits for iCloud to take the file off the device (0.22).
     public static let uploadingNote = "Putting it into iCloud…"
-    public static func doneNote(sent: Int, of total: Int, target: String) -> String {
-        total <= 1 || sent == total ? "Handed over to \(target)" : "Handed over \(sent) of \(total) to \(target)"
+    public static func doneNote(sent: Int, of total: Int, target: String, paused: Bool = false) -> String {
+        // 0.49: still on this device, so not "handed over" yet.
+        if paused { return "Waiting to go to \(target)" }
+        return total <= 1 || sent == total ? "Handed over to \(target)" : "Handed over \(sent) of \(total) to \(target)"
     }
 }
 

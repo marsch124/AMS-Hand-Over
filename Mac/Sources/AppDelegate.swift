@@ -258,6 +258,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
         if UserDefaults.standard.object(forKey: "settings") == nil { model.save(model.settings); model.applyLogin() }
 
+        ConnectionWatch.shared.start()
         Task { @MainActor in
             guard let r = await model.start(), let t = model.transport else { return }
             receiver = r
@@ -307,7 +308,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if let p = r.problems.first { model.problem = p }
             finished?(r.problems.isEmpty && !r.sent.isEmpty)
             if !r.sent.isEmpty {
-                post(title: "Sent to your iPhone", body: r.sent.count == 1 ? r.sent[0] : "\(r.sent.count) files", paths: [])
+                let pause = ConnectionWatch.shared.pause
+                post(title: pause == nil ? "Sent to your iPhone" : "Waiting to go to your iPhone",
+                     body: r.sent.count == 1 ? r.sent[0] : "\(r.sent.count) files", subtitle: pause?.line, paths: [])
             }
         }
     }
@@ -534,6 +537,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             menu.addItem(m)
             menu.addItem(.separator())
         }
+        if let pause = ConnectionWatch.shared.pause {
+            // 0.49: why nothing arrives or leaves; a click opens the Mac's network settings.
+            let m = NSMenuItem(title: pause.line + " – open settings", action: #selector(openNetworkSettings), keyEquivalent: "")
+            m.target = self
+            m.image = NSImage(systemSymbolName: "wifi.exclamationmark", accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [.systemOrange]))
+            m.toolTip = pause == .lowData
+                ? "Files wait until Low Data Mode is off: Wi-Fi, then Details beside your network."
+                : "Files wait until the internet is back."
+            menu.addItem(m)
+            menu.addItem(.separator())
+        }
         quickMark.largeMenuPictures = model.settings.largeMenuPictures
         quickMark.addMenuItems(to: menu)
         menu.addItem(.separator())
@@ -608,6 +623,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)])
     }
 
+    @objc private func openNetworkSettings() {
+        if let u = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension") { NSWorkspace.shared.open(u) }
+    }
     @objc private func openFolder() {
         let d = model.destination
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)

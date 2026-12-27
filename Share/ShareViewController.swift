@@ -13,6 +13,7 @@ final class ShareViewController: UIViewController {
         DeviceKind.current = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
         state.target = ShareRule.target(stored: UserDefaults.standard.string(forKey: ShareState.targetKey), device: DeviceKind.current)
         super.viewDidLoad()
+        ConnectionWatch.shared.start()
         let host = UIHostingController(rootView: ShareView(state: state, close: { [weak self] in self?.finish() },
                                                     sendNow: { [weak self] in self?.sendOffered() }, mark: { [weak self] in self?.startMark() }))
         host.view.backgroundColor = .clear
@@ -151,9 +152,9 @@ final class ShareViewController: UIViewController {
         }
         Task {
             await waitForUpload()
-            state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target)
+            state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target, paused: state.paused)
             state.phase = .done
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(paused: state.paused) * 1_000_000_000))
             finish()
         }
     }
@@ -203,14 +204,17 @@ final class ShareViewController: UIViewController {
         state.progress = 0
         state.phase = .sending
         state.uploading = true
-        let end = Date().addingTimeInterval(UploadNote.maxWait)
+        let began = Date()
         var done = false
-        while !done && Date() < end {
+        // Low Data Mode or no internet (0.49): iCloud will not move, so the wait is short and the note says why.
+        while !done && Date().timeIntervalSince(began) < UploadNote.wait(ConnectionWatch.shared.pause) {
             done = await Task.detached { urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) || CoordinatedFiles.isUploaded($0) } }.value
             if !done { try? await Task.sleep(nanoseconds: 500_000_000) }
         }
         state.uploading = false
-        state.doneSub = UploadNote.line(uploaded: done, target: state.target)
+        let pause = done ? nil : ConnectionWatch.shared.pause
+        state.paused = pause != nil
+        state.doneSub = UploadNote.line(uploaded: done, target: state.target, pause: pause)
     }
 
     private func send(_ files: [Staged]) async {
@@ -224,9 +228,9 @@ final class ShareViewController: UIViewController {
         }
         if errors.isEmpty {
             await waitForUpload()
-            state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target)
+            state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target, paused: state.paused)
             state.phase = .done
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(paused: state.paused) * 1_000_000_000))
             finish()
         } else { state.staged = failed; state.message = errors.joined(separator: "\n"); state.phase = .failed }
     }
@@ -310,6 +314,8 @@ final class ShareState: ObservableObject {
     @Published var doneSub = ""
     /// The files are written; waiting for iCloud to take them.
     @Published var uploading = false
+    /// The last note says why iCloud waits (0.49); it stays a little longer.
+    var paused = false
     /// Where it goes: "Mac" or the other device ("iPad" on the iPhone, "iPhone" on the iPad).
     @Published var target = "Mac"
     /// Which picture the marking round is on (0-based).
@@ -391,7 +397,8 @@ struct ShareView: View {
                 .controlSize(.large).frame(maxWidth: 320)
                 Button("Cancel", action: close).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("share.cancel")
             case .done:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(Palette.delivered)
+                Image(systemName: state.paused ? "clock" : "checkmark.circle.fill").font(.system(size: 40))
+                    .foregroundStyle(state.paused ? Palette.waiting : Palette.delivered)
                 Text(state.doneText).font(.headline)
                 Text(state.doneSub.isEmpty ? UploadNote.line(uploaded: true, target: state.target) : state.doneSub).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             case .failed:

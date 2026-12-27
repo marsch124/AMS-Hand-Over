@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import QuickMarkCore
+import HandOverCore
 
 /// Borderless windows must say they may take the keys, and may sit anywhere (also over the menu bar for a full-screen picture).
 final class EditorWindow: NSWindow {
@@ -276,7 +277,7 @@ final class EditorController {
         do { try png.write(to: url) } catch { canvas.showTick("Could not send"); return }
         QuickMarkController.sendHook(url)
         remember(png)
-        canvas.showTick(toPhotos ? "Sent to iPhone Photos" : "Sent to your iPhone")
+        canvas.showTick(ConnectionWatch.shared.pause != nil ? "Waiting to go to your iPhone" : toPhotos ? "Sent to iPhone Photos" : "Sent to your iPhone")
     }
 
     /// Opens Messages with the picture for the one quick-send person; he presses Send there.

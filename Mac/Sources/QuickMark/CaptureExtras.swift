@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import ScreenCaptureKit
+import HandOverCore
 
 // Timer capture, scrolling capture and area recording. New code; the normal capture path is untouched.
 
@@ -434,7 +435,8 @@ final class CaptureExtras: NSObject, SCStreamDelegate, SCRecordingOutputDelegate
         guard let url = recURL, FileManager.default.fileExists(atPath: url.path) else { say("Could not send", ok: false); return }
         say("Sending to iPhone…", ok: nil)
         QuickMarkController.sendHookDone(url) { [weak self] ok in   // the same send the marking window uses
-            self?.say(ok ? "Sent to iPhone" : "Could not send", ok: ok)
+            let waits = ok && ConnectionWatch.shared.pause != nil
+            self?.say(waits ? "Waiting to go to iPhone" : ok ? "Sent to iPhone" : "Could not send", ok: waits ? nil : ok)
         }
     }
     @objc private func savedClose() { closeSavedPanel() }

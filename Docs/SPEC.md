@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad 0.22, build 26; Mac 0.27, build 35, 10 December 2026)
+# AMS Hand Over - Specification (iPhone/iPad and Mac 0.49, build 68, 27 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -754,3 +754,12 @@ TextResultView button row: caption "Translate:", buttons English/German/Swedish 
 
 ## 0.48.2 (24 Dec 2026)
 Menu bar item length 18 (was `NSStatusItem.squareLength` = 22), the width of the 18-point picture; on screen plus the Mac's own spacing. `MacModel.applyLogin` does nothing unless the app sits in /Applications or ~/Applications (install.sh puts it in the second).
+
+## 0.49 (68) - says why iCloud waits (27 Dec 2026), Mac + iPhone/iPad
+Cause of the ask: the Mac sat on an iPhone hotspot with Low Data Mode on; iCloud Drive did not move and nothing said so.
+- Core `Connection.swift`: `ICloudPause` (`lowData`, `offline`; offline wins; `from(connected:lowData:)`), `ConnectionWatch.shared` (one `NWPathMonitor` on the main queue; connected = status is not `.unsatisfied`, lowData = `isConstrained`). It covers this device only. DEBUG argument `-hoPause lowData|offline|none`.
+- iPhone/iPad: row `icloud.paused` under the last-seen line (`wifi.exclamationmark`, Palette.waiting): the reason, then what to do.
+- Share sheet: `UploadNote.line(uploaded:target:pause:)`; the upload wait is `UploadNote.wait`: 20 s, Low Data Mode 8 s, offline 3 s. Still waiting: orange clock, "Waiting to go to Mac" (`doneNote(paused:)`), the reason, shown 5 s (else 2 s). A file that did upload always gets the ordinary line.
+- Mac: first line of the menu, with "open settings" (opens the network settings pane); the send notice reads "Waiting to go to your iPhone" with the reason as subtitle; the marking window and the recording panel say "Waiting to go to (your) iPhone".
+- Limit: a network that is connected but has no working internet behind it is not recognised as offline.
+- Test: `testICloudPauseSaysWhy`.

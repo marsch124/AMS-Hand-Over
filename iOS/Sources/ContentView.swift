@@ -7,6 +7,7 @@ import HandOverCore
 
 struct ContentView: View {
     @ObservedObject var model: PhoneModel
+    @ObservedObject private var connection = ConnectionWatch.shared
     @State private var choosing = false
     @State private var pickingFiles = false
     @State private var pickingPhotos = false
@@ -75,7 +76,7 @@ struct ContentView: View {
                 }
             }
         }
-        .task { await model.refresh() }
+        .task { connection.start(); await model.refresh() }
         #if DEBUG
         .task {
             guard GuideDemo.on else { return }
@@ -157,12 +158,27 @@ struct ContentView: View {
                     Image(systemName: model.macFresh ? "checkmark.circle.fill" : "clock.badge.exclamationmark")
                         .foregroundStyle(model.macFresh ? Palette.delivered : Palette.waiting)
                     Text(model.macText).font(.subheadline)
-                    if !model.macFresh { Text("· files wait in iCloud").font(.subheadline).foregroundStyle(.secondary) }
+                    if !model.macFresh && connection.pause == nil { Text("· files wait in iCloud").font(.subheadline).foregroundStyle(.secondary) }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("mac.line")
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 12))
+                if let pause = connection.pause {
+                    // 0.49: why nothing moves, instead of only waiting.
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "wifi.exclamationmark").foregroundStyle(Palette.waiting)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(pause.line).font(.subheadline)
+                            Text(pause.phoneHelp).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("icloud.paused")
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 12))
+                }
                 if let p = model.progress {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack { Text(model.sendingName).font(.subheadline).lineLimit(1); Spacer(); Text("\(Int(p * 100))%").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary) }

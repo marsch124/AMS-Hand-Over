@@ -92,6 +92,7 @@ enum GuideData {
             GuideLine(1, "Green tick: \u{201C}Mac last seen just now\u{201D}; an orange clock: that device is away."),
             GuideLine("The Mac says every minute that it is there; an iPad or iPhone counts while Hand Over is open on it."),
             GuideLine("If it is away, files wait safely in iCloud until it is back."),
+            GuideLine("\u{201C}iCloud is paused\u{201D} with an orange Wi-Fi mark: Low Data Mode or no internet holds the files on this device."),
         ]),
         GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, picture: "guide-settings",
                   marks: [GuideMark(1, 0.73, 0.26), GuideMark(2, 0.03, 0.373)], lines: [
@@ -106,9 +107,10 @@ enum GuideData {
         GuideSign(sample: .symbol("rectangle.dashed", .blue), meaning: "Dashed blue frame with handles: the selected mark."),
         GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
-        GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet."),
+        GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet. In the Share sheet: still on this device, because iCloud is paused."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago. In the Share sheet: \u{201C}Handed over to Mac\u{201D}, the file is in iCloud."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
+        GuideSign(sample: .symbol("wifi.exclamationmark", Palette.waiting), meaning: "Orange Wi-Fi mark at the top: iCloud is paused on this device, because Low Data Mode is on or there is no internet; files go on their own afterwards."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
         GuideSign(sample: .symbol("ipad", Palette.send), meaning: "Green iPad button on the Share sheet\u{2019}s Mark screen: send this picture to the iPad (on the iPad: an iPhone)."),
         GuideSign(sample: .symbol("desktopcomputer", Palette.send), meaning: "Green Mac button on the Share sheet\u{2019}s Mark screen: send this picture to the Mac."),
@@ -125,6 +127,17 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.49", date: "27 December 2026", sections: [
+            ("New", [
+                "Hand Over now says why files wait. Under the Send button: \u{201C}iCloud is paused: Low Data Mode is on\u{201D} or \u{201C}iCloud is paused: no internet\u{201D}, and what to do. The line goes by itself when the connection is fine. Before: files only showed as Waiting.",
+                "The Share sheet then shows an orange clock, \u{201C}Waiting to go to Mac\u{201D} and the reason. Before: a green tick and \u{201C}Handed over to Mac\u{201D}. It looks for at most 8 seconds in Low Data Mode and 3 without internet, before 20, and the note stays 5 seconds, before 2. With an ordinary connection nothing changes.",
+                "The reason is this device\u{2019}s own connection; it cannot see the other device\u{2019}s.",
+                "Signs in this app has a new sign: the orange Wi-Fi mark.",
+            ]),
+            ("Also on the Mac (its 0.49)", [
+                "The Mac\u{2019}s menu shows the same reason for the Mac.",
+            ]),
+        ]),
         Release(version: "0.41", date: "17 December 2026", sections: [
             ("Changed", [
                 "The Mark screen now opens with Number picked, so your first tap places the number 1. Before: Arrow was picked. Arrow is still one tap away.",
