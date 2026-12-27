@@ -92,7 +92,7 @@ enum GuideData {
             GuideLine(1, "Green tick: \u{201C}Mac last seen just now\u{201D}; an orange clock: that device is away."),
             GuideLine("The Mac says every minute that it is there; an iPad or iPhone counts while Hand Over is open on it."),
             GuideLine("If it is away, files wait safely in iCloud until it is back."),
-            GuideLine("\u{201C}iCloud is paused\u{201D} with an orange Wi-Fi mark: Low Data Mode or no internet holds the files on this device."),
+            GuideLine("An orange Wi-Fi mark: this device has no internet, or iCloud has not taken your files yet; keep Hand Over open then."),
         ]),
         GuidePart(title: "Tell me when something arrives", symbol: "bell.badge", colour: Palette.folder, picture: "guide-settings",
                   marks: [GuideMark(1, 0.73, 0.26), GuideMark(2, 0.03, 0.373)], lines: [
@@ -107,10 +107,10 @@ enum GuideData {
         GuideSign(sample: .symbol("rectangle.dashed", .blue), meaning: "Dashed blue frame with handles: the selected mark."),
         GuideSign(sample: .symbol("circle", .orange), meaning: "Orange round handle in the middle of an arrow: drag it to bend the arrow."),
         GuideSign(sample: .words("Saved to Photos", Palette.delivered), meaning: "Under a file from the Mac: it is already in your Photos."),
-        GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet. In the Share sheet: still on this device, because iCloud is paused."),
+        GuideSign(sample: .symbol("clock", Palette.waiting), meaning: "Orange clock in the Sent list: on its way, the Mac has not taken it yet. In the Share sheet: still on this device, because iCloud has not taken it yet."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in the Sent list: the Mac has the file. At the top: the Mac was seen a moment ago. In the Share sheet: \u{201C}Handed over to Mac\u{201D}, the file is in iCloud."),
         GuideSign(sample: .symbol("clock.badge.exclamationmark", Palette.waiting), meaning: "Orange clock at the top: the Mac has not been seen for a while; files wait in iCloud."),
-        GuideSign(sample: .symbol("wifi.exclamationmark", Palette.waiting), meaning: "Orange Wi-Fi mark at the top: iCloud is paused on this device, because Low Data Mode is on or there is no internet; files go on their own afterwards."),
+        GuideSign(sample: .symbol("wifi.exclamationmark", Palette.waiting), meaning: "Orange Wi-Fi mark at the top: files still wait on this device, because there is no internet or iCloud has not taken them yet."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: something went wrong; the file was not sent and is still where it was."),
         GuideSign(sample: .symbol("ipad", Palette.send), meaning: "Green iPad button on the Share sheet\u{2019}s Mark screen: send this picture to the iPad (on the iPad: an iPhone)."),
         GuideSign(sample: .symbol("desktopcomputer", Palette.send), meaning: "Green Mac button on the Share sheet\u{2019}s Mark screen: send this picture to the Mac."),
@@ -127,6 +127,20 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.50", date: "27 December 2026", sections: [
+            ("Fixed", [
+                "The message \u{201C}iCloud is paused: Low Data Mode is on\u{201D} from 0.49 was wrong and is gone: iCloud does move files in that mode. Hand Over now looks at your files themselves instead of guessing.",
+                "\u{201C}iCloud is slow: files still wait here\u{201D} appears under Send when iCloud has not taken a file a minute after you sent it. Keep Hand Over open until the line is gone.",
+                "Wi-Fi that is connected but has no working internet behind it now shows \u{201C}No internet: files wait here\u{201D}. Before, only a missing connection did.",
+                "The Share sheet shows the green tick only when the file really is in iCloud. If not, an orange clock says \u{201C}Waiting to go to Mac\u{201D}. Before, the green tick also came when iCloud was only slow.",
+            ]),
+            ("New", [
+                "When the Mac has not been seen for a while, the line under Send says what that can mean: it may be asleep, off or unable to reach iCloud. The iPhone cannot know which: the Mac\u{2019}s news travels through iCloud too.",
+            ]),
+            ("Also on the Mac (its 0.50)", [
+                "The Mac\u{2019}s menu says it when iCloud is not taking the Mac\u{2019}s files.",
+            ]),
+        ]),
         Release(version: "0.49", date: "27 December 2026", sections: [
             ("New", [
                 "Hand Over now says why files wait. Under the Send button: \u{201C}iCloud is paused: Low Data Mode is on\u{201D} or \u{201C}iCloud is paused: no internet\u{201D}, and what to do. The line goes by itself when the connection is fine. Before: files only showed as Waiting.",

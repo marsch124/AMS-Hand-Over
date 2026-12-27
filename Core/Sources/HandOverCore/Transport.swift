@@ -176,7 +176,7 @@ public final class FolderTransport: HandOverTransport, @unchecked Sendable {
     public func removeMeta(for inboxName: String) { CoordinatedFiles.remove(metaURL(inboxName)) }
 
     // Heartbeat
-    private var heartbeatURL: URL { root.appendingPathComponent("heartbeat.json") }
+    public var heartbeatURL: URL { root.appendingPathComponent("heartbeat.json") }
 
     public func writeHeartbeat(_ date: Date) {
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)

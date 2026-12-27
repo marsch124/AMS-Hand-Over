@@ -81,6 +81,11 @@ public enum Heartbeat {
         guard let d = lastSeen else { return false }
         return now.timeIntervalSince(d) <= freshSeconds
     }
+    /// What a missing sign of life can mean (0.50). The other device cannot say more: its news travels through iCloud too.
+    public static func away(name: String) -> String {
+        name == "Mac" ? "It may be asleep, off or unable to reach iCloud. Files wait until it is back."
+                      : "Files wait until Hand Over is opened on the \(name)."
+    }
     public static func text(lastSeen: Date?, now: Date, name: String = "Mac") -> String {
         guard let d = lastSeen else { return "\(name) not seen yet" }
         let s = max(0, now.timeIntervalSince(d))
@@ -233,9 +238,9 @@ public enum ShareRule {
     public static func sendingNote(_ target: String) -> String { "Sending to \(target)…" }
     /// While the share screen waits for iCloud to take the file off the device (0.22).
     public static let uploadingNote = "Putting it into iCloud…"
-    public static func doneNote(sent: Int, of total: Int, target: String, paused: Bool = false) -> String {
+    public static func doneNote(sent: Int, of total: Int, target: String, waiting: Bool = false) -> String {
         // 0.49: still on this device, so not "handed over" yet.
-        if paused { return "Waiting to go to \(target)" }
+        if waiting { return "Waiting to go to \(target)" }
         return total <= 1 || sent == total ? "Handed over to \(target)" : "Handed over \(sent) of \(total) to \(target)"
     }
 }

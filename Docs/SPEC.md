@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (iPhone/iPad and Mac 0.49, build 68, 27 December 2026)
+# AMS Hand Over - Specification (iPhone/iPad and Mac 0.50, build 69, 27 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -763,3 +763,13 @@ Cause of the ask: the Mac sat on an iPhone hotspot with Low Data Mode on; iCloud
 - Mac: first line of the menu, with "open settings" (opens the network settings pane); the send notice reads "Waiting to go to your iPhone" with the reason as subtitle; the marking window and the recording panel say "Waiting to go to (your) iPhone".
 - Limit: a network that is connected but has no working internet behind it is not recognised as offline.
 - Test: `testICloudPauseSaysWhy`.
+
+## 0.50 (69) - measured, not guessed (27 Dec 2026), Mac + iPhone/iPad. Replaces the Low Data Mode part of 0.49.
+0.49 was built on a wrong finding: on 27 Dec the Mac moved iCloud files all evening in Low Data Mode (a send at 19:09:21 arrived 19:09:37). The stuck files arrived within a minute of Hand Over being opened on the iPhone, so most likely they had not left the iPhone.
+- `ICloudPause`: `offline` (no path, or two Apple https addresses both fail in two rounds, asked together, at most 13 s; an answer from an earlier network is thrown away; needs `com.apple.security.network.client` on the Mac) and `stuck`. Low Data Mode is no longer looked at. DEBUG `-hoPause offline|stuck`, `-hoDemoAway`.
+- `ConnectionWatch.check()`: on a new network, on every phone refresh and every Mac beat; a good answer counts 5 minutes, a bad one is asked again at the next call.
+- iPhone/iPad `stuck`: a file this device sent, still in the inbox, not uploaded 60 s after Send (`PhoneModel.measureICloud`).
+- Mac `stuck`: `heartbeat.json` not uploaded at three beats in a row (counted in tries and reset on wake, so sleep is no false alarm).
+- Mac not seen: `Heartbeat.away` under the last-seen line. The Mac cannot tell the phone more, its news travels through iCloud too.
+- Share sheet: tick only when iCloud has the files; else orange clock, "Waiting to go to ...", 5 s. Longest wait 20 s, offline 3 s. A partly failed round says "2 of 3 on the way to ...".
+- Test: `testICloudPauseIsMeasured`.

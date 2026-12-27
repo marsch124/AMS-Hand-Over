@@ -265,6 +265,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             watcher = InboxWatcher(inbox: t.inbox, iCloud: t.isICloud) { [weak self] in self?.scan() }
             scan()
             beatOnce()
+            // Misses from short wake-ups in the night do not count once the Mac is really awake.
+            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                self.queue.async { self.missedBeats = 0; self.beaten = false }
+                ConnectionWatch.shared.setStuck(false)
+            }
             beat = Timer.scheduledTimer(withTimeInterval: Heartbeat.interval, repeats: true) { [weak self] _ in self?.beatOnce() }
             // Old day folders to the Bin (only with the switch on): at the start, then once a day.
             model.tidyOldFolders()
@@ -273,9 +279,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     /// The heartbeat: lets the phone show "Mac last seen 2 min ago".
+    private var missedBeats = 0, beaten = false   // only touched on `queue`
     private func beatOnce() {
         guard let t = model.transport else { return }
-        queue.async { t.writeHeartbeat(Date()) }
+        ConnectionWatch.shared.check()
+        queue.async { [self] in
+            // 0.50: did iCloud take the last sign of life? Three misses in a row = it is not taking this Mac's files.
+            if t.isICloud {
+                missedBeats = beaten && !CoordinatedFiles.isUploaded(t.heartbeatURL) ? missedBeats + 1 : 0
+                let stuck = missedBeats >= ICloudPause.macMisses
+                DispatchQueue.main.async { ConnectionWatch.shared.setStuck(stuck) }
+            }
+            t.writeHeartbeat(Date())
+            beaten = true
+        }
     }
 
     // MARK: Mac to iPhone
@@ -538,14 +555,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             menu.addItem(.separator())
         }
         if let pause = ConnectionWatch.shared.pause {
-            // 0.49: why nothing arrives or leaves; a click opens the Mac's network settings.
-            let m = NSMenuItem(title: pause.line + " – open settings", action: #selector(openNetworkSettings), keyEquivalent: "")
-            m.target = self
+            // 0.49: why nothing leaves; without internet a click opens the Mac's network settings.
+            let off = pause == .offline
+            let m = NSMenuItem(title: off ? "No internet: files wait – open settings" : "iCloud is not taking this Mac\u{2019}s files just now",
+                               action: off ? #selector(openNetworkSettings) : nil, keyEquivalent: "")
+            m.target = self; m.isEnabled = off
             m.image = NSImage(systemSymbolName: "wifi.exclamationmark", accessibilityDescription: nil)?
                 .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [.systemOrange]))
-            m.toolTip = pause == .lowData
-                ? "Files wait until Low Data Mode is off: Wi-Fi, then Details beside your network."
-                : "Files wait until the internet is back."
+            m.toolTip = off ? "Files go on their own when the internet is back." : "Nothing is lost; files go on their own when iCloud takes them again."
             menu.addItem(m)
             menu.addItem(.separator())
         }

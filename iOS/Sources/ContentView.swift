@@ -154,11 +154,16 @@ struct ContentView: View {
                 .accessibilityIdentifier("send.button")
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 4, trailing: 12))
                 .listRowBackground(Color.clear)
-                HStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: model.macFresh ? "checkmark.circle.fill" : "clock.badge.exclamationmark")
                         .foregroundStyle(model.macFresh ? Palette.delivered : Palette.waiting)
-                    Text(model.macText).font(.subheadline)
-                    if !model.macFresh && connection.pause == nil { Text("· files wait in iCloud").font(.subheadline).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(model.macText).font(.subheadline)
+                        // Not while this device itself is held up: then the line below says what is wrong here.
+                        if !model.macFresh && connection.pause == nil {
+                            Text(Heartbeat.away(name: model.target)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("mac.line")

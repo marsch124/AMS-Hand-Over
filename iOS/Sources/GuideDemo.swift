@@ -63,6 +63,7 @@ extension PhoneModel {
     func loadDemo() {
         let now = Date()
         macText = "Mac last seen just now"; macFresh = true
+        if GuideDemo.args.contains("-hoDemoAway") { macText = "Mac last seen 14 min ago"; macFresh = false }
         shots = [UIColor.systemBlue, .systemOrange, .systemPurple, .systemGreen].enumerated().map { i, c in
             ShotThumb(asset: PHAsset(), image: GuideDemo.page(title: ["Invented Shop", "Sample Notes", "Example Mail", "Demo Map"][i], tint: c), demoID: "demo\(i)")
         }

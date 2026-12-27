@@ -182,12 +182,28 @@ final class PhoneModel: ObservableObject {
             await importFromOther()
             // After taking files, so receipts written just now already show as Delivered.
             records = await Task.detached { store.refresh() }.value
+            await measureICloud()
             copies = Set(records.compactMap { copyURL($0) != nil ? $0.id : nil })
             await refreshTargetLine()
             await refreshShots()
         } while refreshAgain
     }
     private var refreshAgain = false
+
+    /// 0.50: has iCloud taken what this device sent? The oldest file it has not taken yet decides.
+    private func measureICloud() async {
+        ConnectionWatch.shared.check()
+        guard let transport, transport.isICloud else { return }
+        let toOther = toOther, mine = DeviceKind.current
+        let waiting = records.filter { $0.status == .waiting && $0.fromShown == mine }
+        let since = await Task.detached { () -> Date? in
+            waiting.filter { r in
+                let u = (r.to == nil ? transport : toOther ?? transport).inbox.appendingPathComponent(r.inboxName)
+                return FileManager.default.fileExists(atPath: u.path) && !CoordinatedFiles.isUploaded(u)
+            }.map(\.sentAt).min()
+        }.value
+        ConnectionWatch.shared.setStuck(ICloudPause.phoneStuck(waitingSince: since, now: Date()))
+    }
 
     /// The line under Send: when the chosen device was last seen (the Mac's heartbeat; the iPhone or iPad while Hand Over is open there).
     func refreshTargetLine() async {

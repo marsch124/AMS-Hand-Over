@@ -29,7 +29,7 @@ enum GuideData {
             GuideLine(2, "Send to iPhone picks files; dropping files on the menu bar symbol does the same."),
             GuideLine(3, "Send clipboard to iPhone sends what you copied last; it is grey when the clipboard is empty."),
             GuideLine("The files wait in iCloud until the iPhone or iPad opens Hand Over."),
-            GuideLine("\u{201C}iCloud is paused\u{201D} at the top of the menu: Low Data Mode or no internet holds the files; click it for the network settings."),
+            GuideLine("An orange Wi-Fi mark at the top of the menu: this Mac has no internet, or iCloud is not taking its files just now."),
         ]),
         GuidePart(title: "The menu", symbol: "menubar.rectangle", colour: Palette.guide, picture: "guide-menu",
                   marks: [GuideMark(1, 0.026, 0.475), GuideMark(2, 0.794, 0.476), GuideMark(3, 0.026, 0.763), GuideMark(4, 0.26, 0.945)], lines: [
@@ -49,7 +49,7 @@ enum GuideData {
         GuideSign(sample: .symbol("doc.on.clipboard", Palette.news), meaning: "Clipboard in the menu: this text is on your clipboard; click to copy it again."),
         GuideSign(sample: .symbol("iphone.and.arrow.forward", Palette.waiting), meaning: "Send to iPhone: choose files, or drop them on the menu bar icon."),
         GuideSign(sample: .symbol("checkmark.circle.fill", Palette.delivered), meaning: "Green tick in Settings: the folder is ready to receive."),
-        GuideSign(sample: .symbol("wifi.exclamationmark", Palette.waiting), meaning: "Orange Wi-Fi mark at the top of the menu: iCloud is paused on this Mac, because Low Data Mode is on or there is no internet; files move on their own afterwards."),
+        GuideSign(sample: .symbol("wifi.exclamationmark", Palette.waiting), meaning: "Orange Wi-Fi mark at the top of the menu: files wait on this Mac, because there is no internet (click it for the network settings) or iCloud is not taking them just now."),
         GuideSign(sample: .symbol("exclamationmark.triangle.fill", Palette.problem), meaning: "Red triangle: the inbox, the outbox or the folder cannot be reached; nothing is lost, it tries again."),
         GuideSign(sample: .symbol("ipad.and.iphone", Palette.waiting), meaning: "iPhone and iPad symbol on the Start page: you do this step on the iPhone or iPad."),
         GuideSign(sample: .symbol("desktopcomputer", Palette.guide), meaning: "Mac symbol on the Start page: you do this step on the Mac."),
@@ -61,6 +61,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.50", date: "27 December 2026", sections: [
+            ("Fixed", [
+                "The menu line \u{201C}iCloud is paused: Low Data Mode is on\u{201D} from 0.49 was wrong and is gone: iCloud does move files in that mode.",
+                "\u{201C}iCloud is not taking this Mac\u{2019}s files just now\u{201D} appears only when that is measured: Hand Over\u{2019}s small file, sent every minute, was not taken three times in a row.",
+                "Wi-Fi that is connected but has no working internet behind it now shows \u{201C}No internet: files wait\u{201D}. Before, only a missing connection did. To know this, Hand Over asks an Apple page for an answer every 5 minutes or so.",
+            ]),
+            ("Also on the iPhone and iPad (their 0.50)", [
+                "The iPhone says when iCloud has not taken a file yet, and what it can mean when the Mac has not been seen for a while.",
+            ]),
+        ]),
         Release(version: "0.49", date: "27 December 2026", sections: [
             ("New", [
                 "Hand Over now says why nothing arrives or leaves. At the top of the menu: \u{201C}iCloud is paused: Low Data Mode is on\u{201D} or \u{201C}iCloud is paused: no internet\u{201D}. Click it to open the Mac\u{2019}s network settings. The line is gone when the connection is fine. Before: the menu said nothing.",

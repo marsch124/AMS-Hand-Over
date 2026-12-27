@@ -145,16 +145,16 @@ final class ShareViewController: UIViewController {
     private func report(total: Int) {
         if !usedTargets.isEmpty { state.target = usedTargets.joined(separator: " and ") }
         if !sendErrors.isEmpty {
-            let head = sentCount > 0 ? ShareRule.doneNote(sent: sentCount, of: total, target: state.target) + ".\n" : ""
+            let head = sentCount > 0 ? "\(sentCount) of \(total) on the way to \(state.target).\n" : ""   // not yet known to be in iCloud
             state.message = head + sendErrors.joined(separator: "\n")
             state.phase = .failed
             return
         }
         Task {
             await waitForUpload()
-            state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target, paused: state.paused)
+            state.doneText = ShareRule.doneNote(sent: sentCount, of: total, target: state.target, waiting: state.waiting)
             state.phase = .done
-            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(paused: state.paused) * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(waiting: state.waiting) * 1_000_000_000))
             finish()
         }
     }
@@ -206,15 +206,14 @@ final class ShareViewController: UIViewController {
         state.uploading = true
         let began = Date()
         var done = false
-        // Low Data Mode or no internet (0.49): iCloud will not move, so the wait is short and the note says why.
+        // No internet: nothing will move, so the wait is short and the note says why.
         while !done && Date().timeIntervalSince(began) < UploadNote.wait(ConnectionWatch.shared.pause) {
             done = await Task.detached { urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) || CoordinatedFiles.isUploaded($0) } }.value
             if !done { try? await Task.sleep(nanoseconds: 500_000_000) }
         }
         state.uploading = false
-        let pause = done ? nil : ConnectionWatch.shared.pause
-        state.paused = pause != nil
-        state.doneSub = UploadNote.line(uploaded: done, target: state.target, pause: pause)
+        state.waiting = !done
+        state.doneSub = UploadNote.line(uploaded: done, target: state.target, pause: ConnectionWatch.shared.pause)
     }
 
     private func send(_ files: [Staged]) async {
@@ -228,9 +227,9 @@ final class ShareViewController: UIViewController {
         }
         if errors.isEmpty {
             await waitForUpload()
-            state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target, paused: state.paused)
+            state.doneText = ShareRule.doneNote(sent: sent, of: files.count, target: state.target, waiting: state.waiting)
             state.phase = .done
-            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(paused: state.paused) * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(UploadNote.showSeconds(waiting: state.waiting) * 1_000_000_000))
             finish()
         } else { state.staged = failed; state.message = errors.joined(separator: "\n"); state.phase = .failed }
     }
@@ -314,8 +313,8 @@ final class ShareState: ObservableObject {
     @Published var doneSub = ""
     /// The files are written; waiting for iCloud to take them.
     @Published var uploading = false
-    /// The last note says why iCloud waits (0.49); it stays a little longer.
-    var paused = false
+    /// iCloud has not taken it yet: an orange clock instead of the tick, and the note stays a little longer.
+    var waiting = false
     /// Where it goes: "Mac" or the other device ("iPad" on the iPhone, "iPhone" on the iPad).
     @Published var target = "Mac"
     /// Which picture the marking round is on (0-based).
@@ -397,8 +396,8 @@ struct ShareView: View {
                 .controlSize(.large).frame(maxWidth: 320)
                 Button("Cancel", action: close).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("share.cancel")
             case .done:
-                Image(systemName: state.paused ? "clock" : "checkmark.circle.fill").font(.system(size: 40))
-                    .foregroundStyle(state.paused ? Palette.waiting : Palette.delivered)
+                Image(systemName: state.waiting ? "clock" : "checkmark.circle.fill").font(.system(size: 40))
+                    .foregroundStyle(state.waiting ? Palette.waiting : Palette.delivered)
                 Text(state.doneText).font(.headline)
                 Text(state.doneSub.isEmpty ? UploadNote.line(uploaded: true, target: state.target) : state.doneSub).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             case .failed:
