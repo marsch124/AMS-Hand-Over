@@ -23,3 +23,23 @@ final class GuideUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
     }
 }
+
+/// 0.51: a text is typed in a box above the keyboard, Return makes a new line, and Done puts it on the picture.
+final class MarkTextUITests: XCTestCase {
+    func testTextBoxTakesTwoLines() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hoDemo", "-hoDemoMark", "-hoTool", "text"]
+        app.launch()
+        XCTAssertTrue(app.buttons["mark.tool.text"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["mark.undo"].isEnabled)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.42)).tap()
+        let field = app.descendants(matching: .any)["mark.text.field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("One\nTwo")
+        XCTAssertEqual(field.value as? String, "One\nTwo")
+        app.buttons["mark.text.done"].tap()
+        XCTAssertTrue(app.buttons["mark.tool.text"].waitForExistence(timeout: 5))
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(app.buttons["mark.undo"].isEnabled)
+    }
+}

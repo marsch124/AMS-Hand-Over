@@ -309,4 +309,43 @@ final class Release021Tests: XCTestCase {
         XCTAssertTrue(UploadNote.line(uploaded: true, target: "Mac", pause: .offline).contains("in iCloud now"))
         XCTAssertTrue(Heartbeat.away(name: "Mac").contains("unable to reach iCloud"))
     }
+
+    /// 0.51: each tool keeps its own colour and thickness; the crop frame stays inside the picture; text scales smoothly.
+    func testMarkToolsRememberAndCropFrameStaysInside() {
+        let d = UserDefaults(suiteName: "handover.test.\(UUID().uuidString)")!
+        XCTAssertEqual(MarkMemory.value(MarkMemory.colourKey("pen"), fallback: 5, range: 0...6, in: d), 5)
+        d.set(2, forKey: MarkMemory.colourKey("pen"))
+        d.set(9, forKey: MarkMemory.sizeKey("pen"))
+        XCTAssertEqual(MarkMemory.value(MarkMemory.colourKey("pen"), fallback: 5, range: 0...6, in: d), 2)
+        XCTAssertEqual(MarkMemory.value(MarkMemory.colourKey("line"), fallback: 4, range: 0...6, in: d), 4)
+        XCTAssertEqual(MarkMemory.value(MarkMemory.sizeKey("pen"), fallback: 1, range: 0...2, in: d), 1)
+
+        let frame = CGRect(x: 100, y: 100, width: 200, height: 300)
+        XCTAssertEqual(CropRule.grip(at: CGPoint(x: 105, y: 95), frame: frame, reach: 30), CropRule.Grip(left: true, top: true))
+        XCTAssertEqual(CropRule.grip(at: CGPoint(x: 295, y: 250), frame: frame, reach: 30), CropRule.Grip(right: true))
+        XCTAssertEqual(CropRule.grip(at: CGPoint(x: 200, y: 250), frame: frame, reach: 30)?.isMove, true)
+        XCTAssertNil(CropRule.grip(at: CGPoint(x: 400, y: 250), frame: frame, reach: 30))
+        // A small frame keeps a middle to move it by; a frame smaller than the least size is not made bigger.
+        let small = CGRect(x: 100, y: 100, width: 48, height: 48)
+        XCTAssertEqual(CropRule.grip(at: CGPoint(x: 124, y: 124), frame: small, reach: 28)?.isMove, true)
+        XCTAssertEqual(CropRule.grip(at: CGPoint(x: 104, y: 124), frame: small, reach: 28), CropRule.Grip(left: true))
+        let tiny = CGRect(x: 0.4, y: 0.4, width: 0.05, height: 0.05)
+        XCTAssertEqual(CropRule.resized(tiny, grip: CropRule.Grip(right: true), by: CGPoint(x: -1, y: 0), minSize: CGSize(width: 0.2, height: 0.2)).width, 0.05, accuracy: 0.0001)
+
+        let m = CGSize(width: 0.1, height: 0.1)
+        let pulled = CropRule.resized(CropRule.whole, grip: CropRule.Grip(left: true, top: true), by: CGPoint(x: 0.2, y: 0.3), minSize: m)
+        XCTAssertEqual(pulled.minX, 0.2, accuracy: 0.0001); XCTAssertEqual(pulled.minY, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(pulled.maxX, 1, accuracy: 0.0001); XCTAssertEqual(pulled.maxY, 1, accuracy: 0.0001)
+        let tooFar = CropRule.resized(pulled, grip: CropRule.Grip(right: true), by: CGPoint(x: -5, y: 0), minSize: m)
+        XCTAssertEqual(tooFar.width, 0.1, accuracy: 0.0001)
+        let outside = CropRule.resized(pulled, grip: CropRule.Grip(left: true, bottom: true), by: CGPoint(x: -5, y: 5), minSize: m)
+        XCTAssertEqual(outside.minX, 0, accuracy: 0.0001); XCTAssertEqual(outside.maxY, 1, accuracy: 0.0001)
+        let moved = CropRule.moved(CGRect(x: 0.2, y: 0.2, width: 0.5, height: 0.5), by: CGPoint(x: 2, y: -2))
+        XCTAssertEqual(moved.minX, 0.5, accuracy: 0.0001); XCTAssertEqual(moved.minY, 0, accuracy: 0.0001)
+        XCTAssertTrue(CropRule.isWhole(CropRule.whole)); XCTAssertFalse(CropRule.isWhole(pulled))
+
+        XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 150), 0.072, accuracy: 0.0001)
+        XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 1), TextScaleRule.smallest)
+        XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 100_000), TextScaleRule.largest)
+    }
 }

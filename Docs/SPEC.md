@@ -773,3 +773,33 @@ Cause of the ask: the Mac sat on an iPhone hotspot with Low Data Mode on; iCloud
 - Mac not seen: `Heartbeat.away` under the last-seen line. The Mac cannot tell the phone more, its news travels through iCloud too.
 - Share sheet: tick only when iCloud has the files; else orange clock, "Waiting to go to ...", 5 s. Longest wait 20 s, offline 3 s. A partly failed round says "2 of 3 on the way to ...".
 - Test: `testICloudPauseIsMeasured`.
+
+## 0.51 (70) - Mark screen round (29 Dec 2026), iPhone + iPad only. The Mac stays 0.50 (69).
+
+Files: `iOS/Sources/MarkView.swift`, `MarkModel.swift`, `MarkExtras.swift` (all three also in the Share extension), rules in `Core/Sources/HandOverCore/MarkRules.swift`, data test `testMarkToolsRememberAndCropFrameStaysInside`, screen test `MarkTextUITests.testTextBoxTakesTwoLines`.
+
+**What each tool remembers.** `MarkPrefs` (MarkExtras) reads and writes UserDefaults `mark.colour.<tool>` (0...6) and `mark.size.<tool>` (0...2) through `MarkMemory.value` (Core): never saved or out of range = the tool's start colour / Medium. `MarkView.colours` and `MarkView.sizes` start from them; `setColour` / `setThickness` save at once, for the selected mark's tool or else the current tool. The Share sheet is its own program and keeps its own copy. Still remembered as before (`@AppStorage mark.*`): filled, rounded, dashed, cap, textBox, bold, textSize. Not remembered: Number's start and letters, zoom. Style sets gained `sizes` (tool name: 0, 1, 2); a set from before 0.51 has only `thickness`, which is then given to every tool.
+
+**Tool choices** (`optionsRow`, one row that scrolls sideways): selected mark first, symbols only, 40 x 32 pt, symbol 20 pt: Duplicate (`plus.square.on.square`, blue), Remove (`trash`, red), for a text Change the words (`character.cursor.ibeam`), for an arrow Straighten (with its word). A thin divider, then the tool's choices: Box = segmented Outline | Filled and Square | Rounded; Line = segmented Solid | Dashed and Plain | Dot | Bar; Text = `MarkIconToggle` Box (`rectangle` off, `rectangle.fill` on) and Bold, then XXS XS S M L; Number = `counterOptions`. An on toggle is filled with the tool's colour, an off one has a grey outline.
+
+**Number.** Two round signs in one grey pill: `1.circle` / `a.circle`; the one in use is the `.fill` symbol in the tool's colour with a tinted, outlined cell. Beside it the menu "Starts at" with the first label in a small full circle (1...20, or A...T). The hint reads "Tap to place A, then B, then C." with letters.
+
+**Typing a text** (`textPanel`, replaces the tools while `askText`): Cancel (Esc) | "New text" or "Change text" | Done (Command-Return) in the text's colour; a field that grows from 1 to 5 lines (`TextField(axis: .vertical)`, Return = new line); one grey line of help; Box, Bold, sizes; the seven colours. The words are drawn live (`shownItems`). Before the first letter a short bar in the text's colour marks the place (`typingCaret`). A touch or drag on the picture moves a NEW text; it does nothing to a text being changed. Done: new text = one undo step; changed words = one undo step; words unchanged = none; a changed text left empty is removed (one undo step); a new text left empty adds nothing. Cancel leaves everything as it was. Words are trimmed of spaces and empty lines at both ends. Undo, Redo, Send and the tool keys of a hardware keyboard are off while typing.
+Changing an existing text: with Select, a tap (finger moved under 8 pt) on a text that was already selected, or the I-beam button.
+
+**Free text size.** `MarkItem.textScale` (share of the picture's width, nil = the picked size) wins over `textSize`; `MarkDrawing.textFactor`. A text's four handles sit on a frame 6 pt outside the words. Dragging one: `TextScaleRule.scaled(factor, from: start distance, to: distance now)` measured from the opposite corner, which stays in place; limits 0.012...0.30. Saved in `MarkItemRecord.textScale` (optional; marks saved before 0.51 open as before). The size switch shows nothing picked for a dragged size; picking one clears `textScale`.
+
+**Box handles.** Four corners (17 pt) as before and, when the box is at least 64 pt wide / high on screen, one smaller handle (12 pt) in the middle of each side (`DragMode.edge`): that side follows the finger, the other three stay. Handles: white, thin blue edge, soft shadow. The frame of a selected mark is a solid 1.5 pt blue line on a white line; arrows and lines have no frame, only their end handles.
+
+**Crop** (`cropLayer`, `CropRule` in Core). With the Crop tool the picture is drawn 14 pt smaller on every side so the corners show. The frame = `state.crop` or the whole picture. Outside is dimmed (62 %; 50 % with other tools). Corners 22 pt long, 4 pt thick, just outside the frame; a bar in the middle of a side when it is longer than 110 pt; a grid of thirds while a finger moves it. A touch within 28 pt of a side or corner holds it (`CropRule.grip`); inside, away from the sides, it moves the frame; `CropRule.resized` / `moved` keep the frame inside the picture and at least 44 pt on screen. A touch inside a frame that holds the whole picture, or further than 28 pt outside the frame, draws a new frame from the finger's path (min 24 pt), as before 0.51. A frame pulled back to the whole picture is no crop. Each drag is one undo step. "Whole picture" (was "Reset crop") removes the crop.
+
+**Header.** Cancel | Undo, Redo, More as 36 pt circles with a 20 pt symbol (`MarkRoundIcon`: indigo on 15 % indigo; grey when there is nothing to undo) | Send. `MarkSendStyle`: capsule 36 pt high, gradient (0.11, 0.44, 0.30) to (0.05, 0.31, 0.20), white 22 % edge, soft shadow, white marks; the same by day and night; used for "Send to Mac" and the Share sheet's place buttons. More > Beautify has the second line "Background, round corners, shadow".
+
+**Hints.** Pen: none. Select with a mark selected: one line for that kind of mark. Crop: "Drag a corner or an edge of the frame. Drag inside it to move it."
+
+**Tool row.** Every symbol sits in a 22 pt high box, Select's arrow 1.5 pt up, so the words stand on one line.
+
+DEBUG launch arguments (pictures, screen tests): `-hoTool <tool>`, `-hoSelect <tool>`, `-hoDemoType`, `-hoDemoCrop`, `-hoDemoTargets`; the demo picture has a text mark.
+
+Not done on purpose: How it works and "Signs in this app" (paused until 31 Dec 2026); to bring up to date then: Mark part (line "Duplicate copies it, Delete removes it"), new signs (round 1 / A, full-colour toggle, crop corners, I-beam), guide-mark picture. The Mac's What's new needs a 0.51 line at its next release.
+

@@ -28,14 +28,14 @@ enum MarkTool: String, CaseIterable, Identifiable {
     }
     var hint: String {
         switch self {
-        case .select: "Tap a mark to select it. Drag to move; drag the handles to change it."
+        case .select: "Tap a mark to select it. Drag to move it; drag a round handle to change it."
         case .arrow: "Drag from the tail to the point. Tap an arrow to bend or move it."
         case .rectangle: "Drag from one corner to the opposite corner."
         case .line: "Drag to draw a straight line."
-        case .pen: "Draw freely; the line is smoothed."
-        case .text: "Tap where the text goes, then type."
+        case .pen: ""
+        case .text: "Tap where the words go, then type."
         case .counter: "Tap to place 1, then 2, then 3."
-        case .crop: "Drag over the part of the picture to keep."
+        case .crop: "Drag a corner or an edge of the frame. Drag inside it to move it."
         case .hide: "Drag over what should not be readable."
         }
     }
@@ -95,6 +95,8 @@ struct MarkItem: Identifiable, Equatable {
     var box: Bool = false
     var bold: Bool = true
     var textSize: Int = 1
+    /// Text, 0.51: a free size set by dragging a corner (share of the picture's width); nil = the picked size S, M, L.
+    var textScale: CGFloat? = nil
 
     /// The same mark moved by `d` (0...1 picture units).
     func translated(by d: CGPoint) -> MarkItem {
@@ -174,10 +176,12 @@ enum MarkDrawing {
         return p
     }
 
+    /// The text's size as a share of the picture's width: the dragged size, else the picked one.
+    static func textFactor(_ it: MarkItem) -> CGFloat { it.textScale ?? MarkPalette.textFactor(it.textSize) }
     static func textFont(_ it: MarkItem, width: CGFloat) -> UIFont {
-        .systemFont(ofSize: MarkPalette.textFactor(it.textSize) * width, weight: it.bold ? .bold : .regular)
+        .systemFont(ofSize: textFactor(it) * width, weight: it.bold ? .bold : .regular)
     }
-    static func textPad(_ it: MarkItem, width: CGFloat) -> CGFloat { it.box ? MarkPalette.textFactor(it.textSize) * width * 0.3 : 0 }
+    static func textPad(_ it: MarkItem, width: CGFloat) -> CGFloat { it.box ? textFactor(it) * width * 0.3 : 0 }
 
     /// The mark's outline in picture-size coordinates (`size` is the picture as drawn).
     static func frame(of it: MarkItem, size: CGSize) -> CGRect {
@@ -284,7 +288,7 @@ enum MarkDrawing {
                 ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
             case .text:
                 guard !it.text.isEmpty else { break }
-                let fs = MarkPalette.textFactor(it.textSize) * size.width
+                let fs = textFactor(it) * size.width
                 let ink = it.box ? MarkPalette.ink(on: it.colour) : col
                 let t = ctx.resolve(Text(it.text).font(.system(size: fs, weight: it.bold ? .bold : .regular)).foregroundColor(ink))
                 let m = t.measure(in: CGSize(width: size.width * 0.9, height: size.height))

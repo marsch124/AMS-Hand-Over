@@ -127,6 +127,31 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.51", date: "29 December 2026", sections: [
+            ("New", [
+                "Every tool now remembers its own colour and its own thickness for the next picture. Before: each new picture began with the standard colours and Medium; only Fill, Rounded, Dashed, the line ends and the text choices were kept.",
+                "Text is typed in a box above the keyboard, and the words show on the picture while you type. Return makes a new line, so a text can have several lines. Touch the picture to put the words somewhere else. Before: a small pop-up with one line.",
+                "The words of a text can be changed afterwards: with Select, tap a selected text again, or tap the symbol with the letter A and a cursor. A text left empty is removed.",
+                "With Select, a text has four round corners: drag one and the text gets smoothly bigger or smaller. Before: one handle that jumped between five sizes. Tapping XXS to L puts it back on a fixed size.",
+                "With Select, a box (and a hidden area) has four more handles, one in the middle of each side, to move one side only.",
+                "Crop works like in Photos: a frame lies over the picture, with thick corners and a short bar on each side. Drag a corner or a side to make it smaller, drag inside to move it; a grid of thirds shows while you drag. \u{201C}Whole picture\u{201D} takes the crop away. Dragging over the picture when nothing is cut yet still draws a new frame.",
+            ]),
+            ("Changed", [
+                "Box: two switches with words, Outline or Filled and Square or Rounded, so the choice in use is plain to see. Before: two buttons that barely changed when on.",
+                "Line: Solid or Dashed is a switch of the same kind as Plain, Dot, Bar. Before: a button with three stripes.",
+                "Text: Box and Bold are symbols only, full colour when on and a grey outline when off.",
+                "Number: numbers or letters is now two round signs, 1 and A; the one in use is a full circle in the tool\u{2019}s colour. \u{201C}Starts at\u{201D} sits beside it. Before: a row of its own with a switch \u{201C}Letters A B C\u{201D}.",
+                "Duplicate and Remove of a selected mark are symbols only (two squares, a bin).",
+                "Undo, Redo and More at the top are round buttons with a symbol only.",
+                "The Send buttons (Send to Mac, and the iPad and Mac buttons in the Share sheet) are a calm deep green with a thin light edge, the same by day and by night. Before: a brighter flat green.",
+                "More: Beautify now says what it does: background, round corners, shadow.",
+                "Pen shows no line of explanation any more.",
+                "The selected mark has a thin solid blue frame; before, a dashed one.",
+            ]),
+            ("Fixed", [
+                "The words under the tool symbols stand on one line; the Select arrow no longer sits lower than the others.",
+            ]),
+        ]),
         Release(version: "0.50", date: "27 December 2026", sections: [
             ("Fixed", [
                 "The message \u{201C}iCloud is paused: Low Data Mode is on\u{201D} from 0.49 was wrong and is gone: iCloud does move files in that mode. Hand Over now looks at your files themselves instead of guessing.",

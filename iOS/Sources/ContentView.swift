@@ -9,6 +9,13 @@ struct ContentView: View {
     @ObservedObject var model: PhoneModel
     @ObservedObject private var connection = ConnectionWatch.shared
     @State private var choosing = false
+    /// Pictures only (DEBUG, -hoDemoTargets): the Mark screen with the Share sheet's two place buttons.
+    private static var demoTargets: [String] {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-hoDemoTargets") { return ["iPad", "Mac"] }
+        #endif
+        return []
+    }
     @State private var pickingFiles = false
     @State private var pickingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -56,7 +63,7 @@ struct ContentView: View {
             Task { await model.sendPicked(picked) }
         }
         .fullScreenCover(item: $model.markSource) { src in
-            MarkView(source: src, sendTitle: "Send to \(model.target)", initialState: src.initial, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
+            MarkView(source: src, sendTitle: "Send to \(model.target)", sendTargets: Self.demoTargets, initialState: src.initial, done: { model.finishMark(src, $0) }, cancel: { model.cancelMark(src) })
         }
         .quickLookPreview($previewURL)
         .alert("This is a big file", isPresented: Binding(get: { model.bigPending != nil }, set: { if !$0 { model.cancelBig() } })) {
@@ -89,7 +96,9 @@ struct ContentView: View {
                 let box = MarkItem(tool: .rectangle, colour: 1, thickness: 1, a: CGPoint(x: 0.03, y: 0.36), b: CGPoint(x: 0.97, y: 0.44))
                 let hide = MarkItem(tool: .hide, colour: 0, thickness: 1, a: CGPoint(x: 0.04, y: 0.205), b: CGPoint(x: 0.66, y: 0.30))
                 let num = MarkItem(tool: .counter, colour: 3, thickness: 1, a: CGPoint(x: 0.9, y: 0.78), text: "1")
-                model.markSource = MarkSource(url: u, name: "Invented order.png", kind: .screenshot, initial: MarkState(items: [hide, box, arrow, num]))
+                var words = MarkItem(tool: .text, colour: 4, thickness: 1, a: CGPoint(x: 0.08, y: 0.86), text: "Check the price\nbefore paying")
+                words.box = true
+                model.markSource = MarkSource(url: u, name: "Invented order.png", kind: .screenshot, initial: MarkState(items: [hide, box, arrow, num, words]))
             }
         }
         #endif

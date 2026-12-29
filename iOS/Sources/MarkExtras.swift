@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import MessageUI
+import HandOverCore
 
 // iPhone: history (reopen with marks still editable), style sets, beautify and quick send — the same as on the Mac.
 
@@ -17,6 +18,8 @@ struct MarkItemRecord: Codable {
     var cap: Int
     var box: Bool, bold: Bool
     var textSize: Int
+    /// 0.51: a text's free size; older saved marks have none.
+    var textScale: Double?
 
     init(_ m: MarkItem) {
         tool = m.tool.rawValue; colour = m.colour; thickness = m.thickness
@@ -25,6 +28,7 @@ struct MarkItemRecord: Codable {
         text = m.text; bend = Double(m.bend)
         filled = m.filled; rounded = m.rounded; dashed = m.dashed; cap = m.cap
         box = m.box; bold = m.bold; textSize = m.textSize
+        textScale = m.textScale.map { Double($0) }
     }
 
     var item: MarkItem? {
@@ -39,6 +43,7 @@ struct MarkItemRecord: Codable {
         m.text = text; m.bend = CGFloat(bend)
         m.filled = filled; m.rounded = rounded; m.dashed = dashed; m.cap = cap
         m.box = box; m.bold = bold; m.textSize = textSize
+        if let t = textScale, t > 0 { m.textScale = min(TextScaleRule.largest, max(TextScaleRule.smallest, CGFloat(t))) }
         return m
     }
 }
@@ -120,6 +125,8 @@ struct MarkStyleSet: Codable, Identifiable {
     var cap: Int
     var box: Bool, bold: Bool
     var textSize: Int
+    /// 0.51: each tool's own thickness (tool name: 0, 1, 2); older sets have only the one `thickness`.
+    var sizes: [String: Int]? = nil
 
     static let key = "markStyleSets"
     static func all() -> [MarkStyleSet] {
@@ -134,6 +141,24 @@ struct MarkStyleSet: Codable, Identifiable {
     static func remove(_ name: String) {
         UserDefaults.standard.set(try? JSONEncoder().encode(all().filter { $0.name != name }), forKey: key)
     }
+}
+
+// MARK: What each tool remembers
+
+/// 0.51: every tool keeps its own colour and its own thickness between pictures (the Share sheet keeps its own copy).
+enum MarkPrefs {
+    static func colours() -> [MarkTool: Int] {
+        Dictionary(uniqueKeysWithValues: MarkTool.allCases.map {
+            ($0, MarkMemory.value(MarkMemory.colourKey($0.rawValue), fallback: $0.defaultColour, range: 0...(MarkPalette.colours.count - 1), in: .standard))
+        })
+    }
+    static func sizes() -> [MarkTool: Int] {
+        Dictionary(uniqueKeysWithValues: MarkTool.allCases.map {
+            ($0, MarkMemory.value(MarkMemory.sizeKey($0.rawValue), fallback: 1, range: 0...2, in: .standard))
+        })
+    }
+    static func keep(colour: Int, for t: MarkTool) { UserDefaults.standard.set(colour, forKey: MarkMemory.colourKey(t.rawValue)) }
+    static func keep(size: Int, for t: MarkTool) { UserDefaults.standard.set(size, forKey: MarkMemory.sizeKey(t.rawValue)) }
 }
 
 // MARK: Beautify
