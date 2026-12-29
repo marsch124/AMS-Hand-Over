@@ -111,7 +111,9 @@ struct MarkState: Equatable {
     var items: [MarkItem] = []
     /// The part of the picture to keep, 0...1; nil keeps all.
     var crop: CGRect?
-    var isEmpty: Bool { items.isEmpty && crop == nil }
+    /// 0.52: words that travel with the picture in a band under it, not on it; empty = none.
+    var note: String = ""
+    var isEmpty: Bool { items.isEmpty && crop == nil && note.isEmpty }
 }
 
 /// Curved arrows, the same rules as the Mac (all in picture pixels).

@@ -59,6 +59,8 @@ enum MarkHistory {
         var letters: Bool
         var name: String
         var date: Date
+        /// 0.52: the note under the picture; pictures marked before have none.
+        var note: String? = nil
     }
     struct Entry: Identifiable { let folder: URL; let saved: Saved; var id: String { folder.lastPathComponent }
         var thumb: URL { folder.appendingPathComponent("thumb.jpg") } }
@@ -93,7 +95,7 @@ enum MarkHistory {
         try? small.jpegData(compressionQuality: 0.8)?.write(to: d.appendingPathComponent("thumb.jpg"))
         let s = Saved(items: state.items.map(MarkItemRecord.init),
                       crop: state.crop.map { [$0.minX, $0.minY, $0.width, $0.height].map(Double.init) },
-                      start: start, letters: letters, name: name, date: Date())
+                      start: start, letters: letters, name: name, date: Date(), note: state.note.isEmpty ? nil : state.note)
         if let data = try? JSONEncoder().encode(s) { try? data.write(to: d.appendingPathComponent("marks.json")) }
         for old in list().dropFirst(keep) { try? FileManager.default.removeItem(at: old.folder) }
     }
@@ -110,6 +112,7 @@ enum MarkHistory {
         var st = MarkState()
         st.items = e.saved.items.compactMap(\.item)
         if let c = e.saved.crop, c.count == 4 { st.crop = CGRect(x: c[0], y: c[1], width: c[2], height: c[3]) }
+        st.note = NoteBandRule.clean(e.saved.note ?? "")
         return (url, st)
     }
 }
@@ -196,6 +199,52 @@ enum MarkBeauty: String, CaseIterable, Identifiable {
             c.cgContext.restoreGState()
             path.addClip()
             img.draw(in: r)
+        }
+    }
+}
+
+// MARK: Note under the picture
+
+/// 0.52: the note printed in a band under the finished picture: warm paper, dark words, a thin line between.
+/// The picture itself is untouched. A picture narrower than 480 pixels sits in the middle of a 480 wide page.
+enum NoteBand {
+    static let paper = UIColor(red: 0.97, green: 0.96, blue: 0.93, alpha: 1)
+    static let ink = UIColor(white: 0.10, alpha: 1)
+
+    static func apply(_ img: UIImage, note: String) -> UIImage {
+        let text = NoteBandRule.clean(note)
+        guard !text.isEmpty else { return img }
+        let w = img.size.width * img.scale, h = img.size.height * img.scale
+        let page = NoteBandRule.canvasWidth(pictureWidth: w)
+        var fs = NoteBandRule.fontSize(width: page), pad = NoteBandRule.pad(fontSize: fs)
+        var attrs: [NSAttributedString.Key: Any] = [:]
+        var textH: CGFloat = 0
+        // A very long note gets smaller words, so the band stays at most three quarters as tall as the page is wide
+        // (a short note is never touched; below 20 the words stay 20 and the band may be taller).
+        while true {
+            let para = NSMutableParagraphStyle()
+            para.lineBreakMode = .byWordWrapping; para.lineSpacing = (fs * 0.18).rounded()
+            attrs = [.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: ink, .paragraphStyle: para]
+            let room = CGSize(width: page - pad * 2, height: .greatestFiniteMagnitude)
+            textH = ceil((text as NSString).boundingRect(with: room, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil).height)
+            if textH + pad * 2 <= page * 0.75 || fs <= 20 { break }
+            fs = max(20, (fs * 0.85).rounded(.down)); pad = NoteBandRule.pad(fontSize: fs)
+        }
+        let bandH = textH + pad * 2
+        // Not opaque, so a picture with see-through parts keeps them; ordinary colours only, which halves the memory
+        // on wide-colour screens (the Share sheet has little).
+        let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = false; fmt.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: CGSize(width: page, height: h + bandH), format: fmt).image { c in
+            let x = ((page - w) / 2).rounded()
+            paper.setFill()
+            if x > 0 {      // a narrow picture: paper on both sides of it
+                c.fill(CGRect(x: 0, y: 0, width: x, height: h)); c.fill(CGRect(x: x + w, y: 0, width: page - x - w, height: h))
+            }
+            img.draw(in: CGRect(x: x, y: 0, width: w, height: h))
+            c.fill(CGRect(x: 0, y: h, width: page, height: bandH))
+            UIColor(white: 0, alpha: 0.22).setFill(); c.fill(CGRect(x: 0, y: h, width: page, height: max(1, (fs * 0.06).rounded())))
+            (text as NSString).draw(with: CGRect(x: pad, y: h + pad, width: page - pad * 2, height: textH),
+                                    options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil)
         }
     }
 }

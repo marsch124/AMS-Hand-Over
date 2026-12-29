@@ -348,4 +348,25 @@ final class Release021Tests: XCTestCase {
         XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 1), TextScaleRule.smallest)
         XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 100_000), TextScaleRule.largest)
     }
+
+    /// 0.52: the note's band under the picture: words sized by the width, a least width, a clean and bounded note.
+    func testNoteBandSizesAndCleanNote() {
+        XCTAssertEqual(NoteBandRule.fontSize(width: 1179), 42)
+        XCTAssertEqual(NoteBandRule.fontSize(width: 300), 20)
+        XCTAssertEqual(NoteBandRule.fontSize(width: 4000), 96)
+        XCTAssertEqual(NoteBandRule.pad(fontSize: 42), 34)
+        XCTAssertEqual(NoteBandRule.canvasWidth(pictureWidth: 200), 480)
+        XCTAssertEqual(NoteBandRule.canvasWidth(pictureWidth: 1179), 1179)
+        XCTAssertEqual(NoteBandRule.clean("  Why 161.30?\n\n "), "Why 161.30?")
+        XCTAssertEqual(NoteBandRule.clean(" \n "), "")
+        XCTAssertEqual(NoteBandRule.clean(String(repeating: "a", count: 5000)).count, 2000)
+        XCTAssertEqual(NoteBandRule.clean("one\n\n\n\n  \ntwo"), "one\n\ntwo")
+        let many = NoteBandRule.clean((1...100).map { "l\($0)" }.joined(separator: "\n"))
+        XCTAssertEqual(many.components(separatedBy: "\n").count, 60)
+        XCTAssertTrue(many.hasSuffix("l99 l100"))
+        XCTAssertEqual(NoteBandRule.clean("one\r\ntwo\rthree"), "one\ntwo\nthree")
+        let full = NoteBandRule.clean(String(repeating: "ab\r\n", count: 900))
+        XCTAssertLessThanOrEqual(full.count, 2000)
+        XCTAssertEqual(NoteBandRule.clean(full), full)
+    }
 }

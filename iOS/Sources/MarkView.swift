@@ -67,6 +67,10 @@ struct MarkView: View {
     @State private var draftCrop: CGRect?
     @State private var dragStart: CGPoint?
     @State private var askText = false
+    /// 0.52: the note under the picture is being typed.
+    @State private var askNote = false
+    @State private var noteTyped = ""
+    @FocusState private var noteFocus: Bool
     @State private var typed = ""
     @State private var textAt: CGPoint = .zero
     @State private var failed = false
@@ -106,7 +110,9 @@ struct MarkView: View {
     @State private var hasKeyboard = GCKeyboard.coalesced != nil
 
     /// A text mark or a name is being typed: the letter keys belong to the text.
-    private var typingNow: Bool { askText || askStyleName || quickPNG != nil }
+    private var typingNow: Bool { askText || askNote || askStyleName || quickPNG != nil }
+    /// A typing box (a text on the picture, or the note under it) is open in place of the tools.
+    private var panelOpen: Bool { askText || askNote }
 
     private enum DragMode: Equatable { case draw, endA, endB, bend, move, corner(Int), edge(Int), size, scale(Int) }
     /// One round handle of the selected mark: where it sits on the screen and what dragging it does.
@@ -126,7 +132,7 @@ struct MarkView: View {
             VStack(spacing: 0) {
                 header
                 canvasArea
-                if askText { textPanel } else { controls }
+                if askText { textPanel } else if askNote { notePanel } else { controls }
             }
             .background(Color(.systemGroupedBackground))
             .toolbar(.hidden, for: .navigationBar)
@@ -195,7 +201,7 @@ struct MarkView: View {
             Button("Send to \(QuickSend.name)", systemImage: "message") { quickSend() }
                 .disabled(image == nil)
         } label: { MarkRoundIcon(symbol: "ellipsis") }
-        .disabled(askText)
+        .disabled(panelOpen)
         .accessibilityLabel("More")
         .accessibilityIdentifier("mark.more")
     }
@@ -238,7 +244,7 @@ struct MarkView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Button("Cancel", action: cancel).lineLimit(1).fixedSize().buttonStyle(.bordered).tint(.secondary)
-                .disabled(askText)      // while words are typed, the typing box has its own Cancel; this one would close the picture
+                .disabled(panelOpen)    // while words are typed, the typing box has its own Cancel; this one would close the picture
                 .accessibilityIdentifier("mark.cancel")
             Spacer(minLength: 2)
             Button { undo() } label: { MarkRoundIcon(symbol: "arrow.uturn.backward") }
@@ -259,7 +265,7 @@ struct MarkView: View {
                 }
                 .buttonStyle(MarkSendStyle())
                 .disabled(image == nil || typingNow)
-                .keyboardShortcut(askText ? nil : KeyboardShortcut(.return, modifiers: .command))
+                .keyboardShortcut(panelOpen ? nil : KeyboardShortcut(.return, modifiers: .command))
                 .accessibilityIdentifier("mark.done")
             } else {
                 HStack(spacing: 6) {
@@ -296,7 +302,7 @@ struct MarkView: View {
                         .scaleEffect(zoom)
                         .offset(pan)
                     cropLayer(geo)
-                    if !askText { handles(geo) }
+                    if !panelOpen { handles(geo) }
                     typingCaret(geo)
                     MarkTouchLayer(
                         onBegan: { began($0, geo) }, onMoved: { moved($0, geo) }, onEnded: { ended($0, geo) },
@@ -607,6 +613,7 @@ struct MarkView: View {
         dragStartPoint = clamp(dragStartRaw)
         dragStartLoc = loc
         textAtBase = nil
+        if askNote { return }
         // While words are typed, a finger on the picture puts a new text there (a second finger puts it back).
         if askText { if editingID == nil { textAtBase = textAt; textAt = dragStartPoint }; return }
         if tool == .crop {
@@ -637,6 +644,7 @@ struct MarkView: View {
     private func moved(_ loc: CGPoint, _ geo: Geo) {
         let p = clamp(toNorm(loc, geo))
         let s = dragStartPoint
+        if askNote { return }
         if askText { if editingID == nil { textAt = p }; return }
         if mode != .draw, let i = selectedIndex {
             switch mode {
@@ -714,7 +722,7 @@ struct MarkView: View {
 
     private func ended(_ loc: CGPoint, _ geo: Geo) {
         defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil; moveBase = nil; cropGrip = nil; tapAgain = false; textAtBase = nil }
-        if askText { return }
+        if panelOpen { return }
         let p = clamp(toNorm(loc, geo))
         let s = dragStartPoint
         // How far the finger travelled, in screen points.
@@ -902,6 +910,104 @@ struct MarkView: View {
         .onAppear { DispatchQueue.main.async { textFocus = true } }
     }
 
+    // MARK: The note under the picture
+
+    private func beginNote() {
+        selected = nil
+        noteTyped = state.note; askNote = true
+    }
+
+    /// Done: the note is kept with the picture (one undo step); an empty box takes the note away.
+    private func commitNote() {
+        let t = NoteBandRule.clean(noteTyped)
+        if t != state.note { push(); state.note = t }
+        endNote()
+    }
+
+    private func endNote() { noteTyped = ""; askNote = false; noteFocus = false }
+
+    /// Shown in place of the tools while the note is typed.
+    private var notePanel: some View {
+        let low = heightClass == .compact
+        return VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Button { endNote() } label: { Label("Cancel", systemImage: "xmark") }
+                    .buttonStyle(.bordered).tint(.secondary).controlSize(.small)
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .accessibilityIdentifier("mark.note.cancel")
+                Spacer(minLength: 4)
+                Label("Note under the picture", systemImage: "text.below.photo").font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.note).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                Button { commitNote() } label: { Label("Done", systemImage: "checkmark").fontWeight(.semibold) }
+                    .buttonStyle(.borderedProminent).tint(Palette.note).controlSize(.small)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(noteTyped.count > NoteBandRule.maxLength)     // too long: nothing is cut off, the box says so
+                    .accessibilityIdentifier("mark.note.done")
+            }
+            TextField("What should the reader know or do?", text: $noteTyped, axis: .vertical)
+                .lineLimit(low ? 1...2 : 2...6)
+                .focused($noteFocus)
+                .font(.body)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color(.secondarySystemGroupedBackground)))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.note.opacity(0.7), lineWidth: 1.5))
+                .accessibilityIdentifier("mark.note.field")
+            if noteTyped.count > NoteBandRule.maxLength - 200 {
+                // Near the limit the box says so; nothing is cut off unseen.
+                Text(noteTyped.count > NoteBandRule.maxLength
+                     ? "\(noteTyped.count - NoteBandRule.maxLength) letters too many. Shorten the note, then Done."
+                     : "\(noteTyped.count) of \(NoteBandRule.maxLength) letters.")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Palette.waiting).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("mark.note.count")
+            }
+            if !low {
+                Text(state.note.isEmpty ? "Printed in a band under the picture, not on it. Return = new line."
+                                        : "Printed in a band under the picture. Leave the box empty to take the note away.")
+                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(.bar)
+        .onAppear { DispatchQueue.main.async { noteFocus = true } }
+    }
+
+    /// The small Note button beside the hint: full colour once the picture has a note.
+    private var noteChip: some View {
+        let has = !state.note.isEmpty
+        return Button { beginNote() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "text.below.photo").font(.system(size: 16, weight: .semibold))
+                Text("Note").font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(has ? Color.white : Palette.note)
+            .padding(.horizontal, 9).frame(height: 28)
+            .background(Capsule().fill(has ? Palette.note : Palette.note.opacity(0.15)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(has ? "Change the note under the picture" : "Add a note under the picture")
+        .accessibilityIdentifier("mark.note")
+    }
+
+    /// The note as it will be printed (paper and dark words, by day and by night); a tap changes it.
+    @ViewBuilder private var notePreview: some View {
+        if !state.note.isEmpty, heightClass != .compact {
+            Button { beginNote() } label: {
+                Text(state.note).font(.footnote).foregroundStyle(Color(uiColor: NoteBand.ink))
+                    .lineLimit(2).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color(uiColor: NoteBand.paper)))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.note.opacity(0.6), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Note under the picture: \(state.note)")
+            .accessibilityIdentifier("mark.note.preview")
+        }
+    }
+
     // MARK: Controls
 
     /// The one line that says what a finger does now. Pen needs none.
@@ -921,10 +1027,12 @@ struct MarkView: View {
 
     private var controls: some View {
         VStack(spacing: 6) {
-            if !hintText.isEmpty {
+            HStack(alignment: .center, spacing: 8) {
                 Text(hintText).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                noteChip
             }
+            notePreview
             optionsRow
             if tool == .crop {
                 HStack(spacing: 6) {
@@ -1131,6 +1239,18 @@ struct MarkView: View {
                 tool = .select
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { selected = a.id }
             }
+            if args.contains("-hoDemoNote") { state.note = "Why is the total 161.30?\nThe three rows add up to 141.40, so where do the other 19.90 come from?" }
+            if args.contains("-hoDemoNoteType") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { beginNote(); noteTyped = "Why is the total 161.30?" }
+            }
+            if args.contains("-hoDemoRender") {
+                // Pictures only: the finished picture is written into the app's own Documents, to look at the band.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    if let out = rendered(), let d = out.pngData() {
+                        try? d.write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("render.png"))
+                    }
+                }
+            }
             if args.contains("-hoDemoType") {
                 tool = .text
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { textAt = CGPoint(x: 0.1, y: 0.5); typed = "Check this price\nbefore paying"; askText = true }
@@ -1153,6 +1273,8 @@ struct MarkView: View {
             let rect = CGRect(x: c.minX * size.width, y: c.minY * size.height, width: c.width * size.width, height: c.height * size.height).integral
             if let cropped = cg.cropping(to: rect) { out = UIImage(cgImage: cropped) }
         }
+        // The note is a band under the finished picture (after the crop), inside the Beautify card.
+        if !state.note.isEmpty { out = NoteBand.apply(out, note: state.note) }
         return beautify ? MarkBeauty.apply(out) : out
     }
 

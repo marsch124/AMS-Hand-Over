@@ -31,5 +31,6 @@ enum Palette {
     static let guide = dynamic((0.35, 0.34, 0.84), (0.49, 0.48, 1.0))       // indigo: How it works
     static let news = dynamic((0.84, 0.23, 0.45), (1.0, 0.55, 0.71))         // pink: What's new
     static let mark = dynamic((0.0, 0.42, 0.90), (0.35, 0.62, 1.0))         // blue: Mark in the Share sheet
+    static let note = dynamic((0.60, 0.20, 0.50), (0.92, 0.58, 0.84))         // plum: the note under a picture
     static let brown = dynamic((0.59, 0.39, 0.24), (0.78, 0.59, 0.41))
 }

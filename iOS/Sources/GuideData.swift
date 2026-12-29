@@ -127,6 +127,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.52", date: "29 December 2026", sections: [
+            ("New", [
+                "A note that travels with the picture but is not on it. On the Mark screen, tap Note (right of the grey line above the tools), type or dictate what the reader should know or do, then Done. Return makes a new line.",
+                "When you send, the note is printed in a band under the picture: light paper, dark words, a thin line between. The picture itself is untouched. One paste on the Mac carries the picture and the words, for example into Claude.",
+                "Once a picture has a note, the Note button is full colour and the note shows above the tools as it will be printed. Tap either to change it; an empty box takes the note away. Undo and Redo cover the note too.",
+                "The words are sized by the picture\u{2019}s width (3.6 %, between 20 and 96 pixels), so they read like the screen\u{2019}s own text. A picture narrower than 480 pixels sits in the middle of a 480 wide page. A note holds up to 2,000 letters and 60 lines; from 1,800 letters on the typing box counts them, and a note that is too long says by how many letters and waits for you to shorten it, so nothing is cut off unseen. A very long note is printed in smaller words, so the band never grows taller than three quarters of the picture\u{2019}s width. Several empty lines in a row become one.",
+                "The band comes after Crop and sits inside the Beautify card. A picture with only a note and no marks is sent with its band too. Recent marks keeps the note with the picture.",
+                "The note belongs to one picture; the next picture starts without one.",
+            ]),
+        ]),
         Release(version: "0.51", date: "29 December 2026", sections: [
             ("New", [
                 "Every tool now remembers its own colour and its own thickness for the next picture. Before: each new picture began with the standard colours and Medium; only Fill, Rounded, Dashed, the line ends and the text choices were kept.",

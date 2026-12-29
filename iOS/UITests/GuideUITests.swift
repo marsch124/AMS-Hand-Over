@@ -43,3 +43,24 @@ final class MarkTextUITests: XCTestCase {
         XCTAssertTrue(app.buttons["mark.undo"].isEnabled)
     }
 }
+
+/// 0.52: a note is typed from the Note button and then shows above the tools, as it will be printed under the picture.
+final class MarkNoteUITests: XCTestCase {
+    func testNoteIsTypedAndShown() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hoDemo", "-hoDemoMark"]
+        app.launch()
+        let chip = app.buttons["mark.note"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["mark.note.preview"].exists)
+        chip.tap()
+        let field = app.descendants(matching: .any)["mark.note.field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("Why 161.30?\nRows add up to 141.40")
+        app.buttons["mark.note.done"].tap()
+        let preview = app.buttons["mark.note.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertTrue(preview.label.contains("Why 161.30?"))
+        XCTAssertTrue(app.buttons["mark.undo"].isEnabled)
+    }
+}

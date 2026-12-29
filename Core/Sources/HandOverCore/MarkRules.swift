@@ -67,6 +67,37 @@ public enum CropRule {
     }
 }
 
+/// Rule (0.52): a note travels with the picture as a band of words under it, never on it. The words are sized
+/// by the picture's width so they read like the screen's own text; a narrow picture gets a band at least 480 wide.
+public enum NoteBandRule {
+    public static let maxLength = 2000
+    public static let leastWidth: CGFloat = 480
+    public static func canvasWidth(pictureWidth w: CGFloat) -> CGFloat { max(w, leastWidth) }
+    public static func fontSize(width: CGFloat) -> CGFloat { min(96, max(20, (width * 0.036).rounded())) }
+    public static func pad(fontSize: CGFloat) -> CGFloat { (fontSize * 0.8).rounded() }
+    public static let maxLines = 60
+    /// The note as it is kept: no spaces or empty lines at either end, at most `maxLength` letters, never more than
+    /// one empty line in a row, and at most `maxLines` lines (what comes after is joined onto the last line, so no
+    /// word is lost and the band cannot grow without end).
+    public static func clean(_ s: String) -> String {
+        // Every kind of line end becomes one plain line end first, so pasted text keeps its lines as they were.
+        let plain = s.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let cut = String(plain.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxLength))
+        var lines: [String] = []
+        for raw in cut.components(separatedBy: "\n") {
+            if raw.trimmingCharacters(in: .whitespaces).isEmpty {
+                if let last = lines.last, !last.isEmpty { lines.append("") }
+            } else { lines.append(raw) }
+        }
+        while lines.last == "" { lines.removeLast() }
+        if lines.count > maxLines {
+            let rest = lines[(maxLines - 1)...].filter { !$0.isEmpty }.joined(separator: " ")
+            lines = Array(lines[..<(maxLines - 1)]) + [rest]
+        }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
 /// Rule: dragging a corner of a text makes it smoothly bigger or smaller, by how far the finger is from the
 /// opposite corner compared with where it began. The size is a share of the picture's width.
 public enum TextScaleRule {
