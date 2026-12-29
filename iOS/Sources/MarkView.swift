@@ -65,6 +65,10 @@ struct MarkView: View {
     @State private var letters = false
     @State private var draft: MarkItem?
     @State private var draftCrop: CGRect?
+    /// 0.53: the finger rested at the end of the arrow being drawn, so it is straight.
+    @State private var straight = false
+    @State private var restAt = CGPoint.zero
+    @State private var restWork: DispatchWorkItem?
     @State private var dragStart: CGPoint?
     @State private var askText = false
     /// 0.52: the note under the picture is being typed.
@@ -597,6 +601,29 @@ struct MarkView: View {
         if let base = editBase { state = base }
         if let t = textAtBase { textAt = t }
         editBase = nil; draft = nil; draftCrop = nil; mode = .draw; cropGrip = nil; tapAgain = false; textAtBase = nil
+        endRest()
+    }
+
+    private func endRest() { straight = false; restWork?.cancel(); restWork = nil }
+
+    /// While an arrow is drawn: when the finger stays where it is for half a second, the arrow becomes straight
+    /// (a short tick is felt). A finger that then moves on 20 points draws a curve again, so only a rest at the
+    /// end counts, not a pause while aiming.
+    private func watchRest(_ loc: CGPoint) {
+        if straight {
+            guard HoldRule.movedOn(from: restAt, to: loc) else { return }
+            straight = false; restWork = nil
+        }
+        guard restWork == nil || HoldRule.moved(from: restAt, to: loc) else { return }
+        restAt = loc
+        restWork?.cancel()
+        let work = DispatchWorkItem {
+            guard tool == .arrow, mode == .draw, !straight, var it = draft, HoldRule.longEnough(dragStartLoc, restAt) else { return }
+            straight = true; it.bend = 0; draft = it
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        }
+        restWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + HoldRule.seconds, execute: work)
     }
 
     private func make(_ t: MarkTool) -> MarkItem {
@@ -609,6 +636,7 @@ struct MarkView: View {
     private func began(_ loc: CGPoint, _ geo: Geo) {
         mode = .draw
         editBase = nil; moveBase = nil; tapAgain = false
+        endRest(); restAt = loc
         dragStartRaw = toNorm(loc, geo)
         dragStartPoint = clamp(dragStartRaw)
         dragStartLoc = loc
@@ -699,6 +727,7 @@ struct MarkView: View {
         case .select: break
         case .arrow, .rectangle, .line, .hide:
             var it = make(tool); it.a = s; it.b = p
+            if tool == .arrow { watchRest(loc); if straight { it.bend = 0 } }
             draft = it
         case .pen:
             if draft == nil { var it = make(.pen); it.points = [s]; draft = it }
@@ -721,7 +750,7 @@ struct MarkView: View {
     }
 
     private func ended(_ loc: CGPoint, _ geo: Geo) {
-        defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil; moveBase = nil; cropGrip = nil; tapAgain = false; textAtBase = nil }
+        defer { draft = nil; draftCrop = nil; mode = .draw; editBase = nil; moveBase = nil; cropGrip = nil; tapAgain = false; textAtBase = nil; endRest() }
         if panelOpen { return }
         let p = clamp(toNorm(loc, geo))
         let s = dragStartPoint
@@ -742,6 +771,7 @@ struct MarkView: View {
         case .arrow, .rectangle, .line, .hide:
             if travelled > 6 {
                 var it = make(tool); it.a = s; it.b = p
+                if tool == .arrow, straight { it.bend = 0 }
                 add(it)
                 selected = tool == .arrow ? it.id : nil
             } else if tool == .arrow {
@@ -898,9 +928,6 @@ struct MarkView: View {
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.7), lineWidth: 1.5))
                 .accessibilityIdentifier("mark.text.field")
             if heightClass != .compact {
-                Text(hasKeyboard ? "Return = new line.  \u{2318}Return = Done.  Esc = Cancel." : "Return = new line. Touch the picture to move the words.")
-                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(1).minimumScaleFactor(0.85)
                 ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { textOptions } }
                 colourRow(thickness: false)
             }
@@ -936,7 +963,7 @@ struct MarkView: View {
                     .keyboardShortcut(.escape, modifiers: [])
                     .accessibilityIdentifier("mark.note.cancel")
                 Spacer(minLength: 4)
-                Label("Note under the picture", systemImage: "text.below.photo").font(.subheadline.weight(.semibold))
+                Label("Note under the picture", systemImage: "doc.text").font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.note).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 Button { commitNote() } label: { Label("Done", systemImage: "checkmark").fontWeight(.semibold) }
@@ -961,34 +988,10 @@ struct MarkView: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Palette.waiting).frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("mark.note.count")
             }
-            if !low {
-                Text(state.note.isEmpty ? "Printed in a band under the picture, not on it. Return = new line."
-                                        : "Printed in a band under the picture. Leave the box empty to take the note away.")
-                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .background(.bar)
         .onAppear { DispatchQueue.main.async { noteFocus = true } }
-    }
-
-    /// The small Note button beside the hint: full colour once the picture has a note.
-    private var noteChip: some View {
-        let has = !state.note.isEmpty
-        return Button { beginNote() } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "text.below.photo").font(.system(size: 16, weight: .semibold))
-                Text("Note").font(.subheadline.weight(.semibold))
-            }
-            .foregroundStyle(has ? Color.white : Palette.note)
-            .padding(.horizontal, 9).frame(height: 28)
-            .background(Capsule().fill(has ? Palette.note : Palette.note.opacity(0.15)))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(has ? "Change the note under the picture" : "Add a note under the picture")
-        .accessibilityIdentifier("mark.note")
     }
 
     /// The note as it will be printed (paper and dark words, by day and by night); a tap changes it.
@@ -1010,28 +1013,8 @@ struct MarkView: View {
 
     // MARK: Controls
 
-    /// The one line that says what a finger does now. Pen needs none.
-    private var hintText: String {
-        if let i = selectedIndex {
-            switch state.items[i].tool {
-            case .text: return "Drag a corner to make it bigger or smaller. Tap it again to change the words."
-            case .rectangle, .hide: return "Drag a corner or a side to change it; drag the middle to move it."
-            case .arrow: return "Drag an end to point it; drag the orange dot to bend it."
-            case .pen: return "Drag it to move it."
-            default: return "Drag it to move it; drag the round handle to change it."
-            }
-        }
-        if tool == .counter && letters { return "Tap to place A, then B, then C." }
-        return tool.hint
-    }
-
     private var controls: some View {
         VStack(spacing: 6) {
-            HStack(alignment: .center, spacing: 8) {
-                Text(hintText).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                noteChip
-            }
             notePreview
             optionsRow
             if tool == .crop {
@@ -1079,7 +1062,7 @@ struct MarkView: View {
 
     /// The tools. Every symbol sits in a box of the same height, so the words under them stand on one line.
     private var toolsRow: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(MarkTool.allCases) { t in
                 Button { tool = t } label: {
                     VStack(spacing: 1) {
@@ -1102,7 +1085,26 @@ struct MarkView: View {
                 .buttonStyle(.plain).accessibilityIdentifier("mark.tool.\(t.rawValue)")
                 .accessibilityAddTraits(t == tool ? .isSelected : [])
             }
+            Divider().frame(height: 30).padding(.trailing, 2)
+            noteButton
         }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The note under the picture: a sheet of paper at the far right of the tools, apart from them by a thin line.
+    /// It is not a tool, so it is never "the one in use"; with a note the paper is full and has a soft plum ground.
+    private var noteButton: some View {
+        let has = !state.note.isEmpty
+        return Button { beginNote() } label: {
+            Image(systemName: has ? "doc.text.fill" : "doc.text").font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Palette.note)
+                .frame(width: 32).frame(maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Palette.note.opacity(has ? 0.18 : 0)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(has ? "Change the note under the picture" : "Add a note under the picture")
+        .accessibilityIdentifier("mark.note")
     }
 
     /// What can be done with the selected mark (symbols only), then the choices of the current tool or selected mark.
@@ -1136,23 +1138,9 @@ struct MarkView: View {
                     if hasOpts {
                         switch ot {
                         case .rectangle:
-                            Picker("Fill", selection: optBinding(\.filled, $optFilled)) {
-                                Text("Outline").tag(false); Text("Filled").tag(true)
-                            }
-                            .pickerStyle(.segmented).fixedSize().accessibilityIdentifier("mark.opt.fill")
-                            Picker("Corners", selection: optBinding(\.rounded, $optRounded)) {
-                                Text("Square").tag(false); Text("Rounded").tag(true)
-                            }
-                            .pickerStyle(.segmented).fixedSize().accessibilityIdentifier("mark.opt.rounded")
+                            boxOptions
                         case .line:
-                            Picker("Line", selection: optBinding(\.dashed, $optDashed)) {
-                                Text("Solid").tag(false); Text("Dashed").tag(true)
-                            }
-                            .pickerStyle(.segmented).fixedSize().accessibilityIdentifier("mark.opt.dashed")
-                            Picker("Ends", selection: optBinding(\.cap, $optCap)) {
-                                Text("Plain").tag(0); Text("Dot").tag(1); Text("Bar").tag(2)
-                            }
-                            .pickerStyle(.segmented).fixedSize().accessibilityIdentifier("mark.opt.cap")
+                            lineOptions
                         case .counter:
                             counterOptions
                         default:
@@ -1161,6 +1149,35 @@ struct MarkView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Box: outline or filled, square or rounded, each as two small drawn boxes. Each pair shows the other pair's
+    /// choice too, so the cell in use always looks like the box that will be drawn.
+    @ViewBuilder private var boxOptions: some View {
+        let tint = MarkPalette.chrome(colour)
+        let fill = optBinding(\.filled, $optFilled), round = optBinding(\.rounded, $optRounded)
+        MarkSegments(count: 2, selected: fill.wrappedValue ? 1 : 0, tint: tint, names: ["Outline", "Filled"], id: "mark.opt.fill",
+                     pick: { fill.wrappedValue = $0 == 1 }) { i, on in
+            MarkBoxSample(filled: i == 1, rounded: round.wrappedValue, colour: on ? tint : Color.secondary)
+        }
+        MarkSegments(count: 2, selected: round.wrappedValue ? 1 : 0, tint: tint, names: ["Square corners", "Rounded corners"], id: "mark.opt.rounded",
+                     pick: { round.wrappedValue = $0 == 1 }) { i, on in
+            MarkBoxSample(filled: fill.wrappedValue, rounded: i == 1, colour: on ? tint : Color.secondary)
+        }
+    }
+
+    /// Line: solid or dashed, and plain, dot or bar ends, each as a small drawn line.
+    @ViewBuilder private var lineOptions: some View {
+        let tint = MarkPalette.chrome(colour)
+        let dash = optBinding(\.dashed, $optDashed), cap = optBinding(\.cap, $optCap)
+        MarkSegments(count: 2, selected: dash.wrappedValue ? 1 : 0, tint: tint, names: ["Solid line", "Dashed line"], id: "mark.opt.dashed",
+                     pick: { dash.wrappedValue = $0 == 1 }) { i, on in
+            MarkLineSample(dashed: i == 1, cap: 0, colour: on ? tint : Color.secondary)
+        }
+        MarkSegments(count: 3, selected: min(2, max(0, cap.wrappedValue)), tint: tint, names: ["Plain ends", "Dot ends", "Bar ends"], id: "mark.opt.cap",
+                     pick: { cap.wrappedValue = $0 }) { i, on in
+            MarkLineSample(dashed: dash.wrappedValue, cap: i, colour: on ? tint : Color.secondary)
         }
     }
 
@@ -1211,9 +1228,8 @@ struct MarkView: View {
                     .foregroundStyle(MarkPalette.onChrome(colour))
                     .frame(minWidth: 24, minHeight: 24)
                     .background(Circle().fill(MarkPalette.chrome(colour)))
-                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
             }
-            .padding(.leading, 9).padding(.trailing, 7).frame(height: 32)
+            .padding(.leading, 9).padding(.trailing, 5).frame(height: 32)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(.tertiarySystemFill)))
         }
         .accessibilityIdentifier("mark.start")
@@ -1323,6 +1339,78 @@ enum MarkImage {
 }
 
 /// A round header button that is only a symbol (Undo, Redo, More): soft indigo circle, grey when there is nothing to do.
+/// A row of small drawn cells of which one is in use (in place of words): that one has the tool's colour around it
+/// and a soft ground of it. As high as a segmented control (32 points), each cell 42 wide.
+struct MarkSegments<Cell: View>: View {
+    let count: Int
+    let selected: Int
+    let tint: Color
+    let names: [String]
+    let id: String
+    let pick: (Int) -> Void
+    @ViewBuilder let cell: (Int, Bool) -> Cell
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<count, id: \.self) { i in
+                let on = i == selected
+                Button { pick(i) } label: {
+                    cell(i, on)
+                        .frame(width: 42, height: 28)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(on ? tint.opacity(0.18) : Color.clear))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(tint.opacity(on ? 0.9 : 0), lineWidth: 1.5))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(names[i])
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("\(id).\(i)")
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color(.tertiarySystemFill)))
+    }
+}
+
+/// A small drawn box: outline or filled, square or rounded.
+struct MarkBoxSample: View {
+    let filled: Bool
+    let rounded: Bool
+    let colour: Color
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: rounded ? 6.5 : 0.5, style: .continuous)
+        Group {
+            if filled { shape.fill(colour) } else { shape.strokeBorder(colour, lineWidth: 2.4) }
+        }
+        .frame(width: 27, height: 18)
+    }
+}
+
+/// A small drawn line: solid or dashed, with plain, dot or bar ends (as the Line tool draws them, at both ends).
+struct MarkLineSample: View {
+    let dashed: Bool
+    let cap: Int
+    let colour: Color
+    var body: some View {
+        Canvas { ctx, size in
+            let y = size.height / 2, w: CGFloat = 2.6
+            let a = CGPoint(x: 5, y: y), b = CGPoint(x: size.width - 5, y: y)
+            var p = Path(); p.move(to: a); p.addLine(to: b)
+            ctx.stroke(p, with: .color(colour), style: StrokeStyle(lineWidth: w, lineCap: dashed ? .butt : .round, dash: dashed ? [4.5, 3.5] : []))
+            guard cap != 0 else { return }
+            for e in [a, b] {
+                if cap == 1 {
+                    ctx.fill(Path(ellipseIn: CGRect(x: e.x - 4.5, y: e.y - 4.5, width: 9, height: 9)), with: .color(colour))
+                } else {
+                    var bar = Path(); bar.move(to: CGPoint(x: e.x, y: y - 6.5)); bar.addLine(to: CGPoint(x: e.x, y: y + 6.5))
+                    ctx.stroke(bar, with: .color(colour), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                }
+            }
+        }
+        .frame(width: 32, height: 18)
+    }
+}
+
 struct MarkRoundIcon: View {
     let symbol: String
     @Environment(\.isEnabled) private var enabled

@@ -64,3 +64,29 @@ final class MarkNoteUITests: XCTestCase {
         XCTAssertTrue(app.buttons["mark.undo"].isEnabled)
     }
 }
+
+/// 0.53: an arrow drawn and held at its end is straight (its Straighten button has nothing to do);
+/// an arrow drawn without resting is curved.
+final class MarkArrowHoldUITests: XCTestCase {
+    func testHoldingAtTheEndMakesTheArrowStraight() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hoDemo", "-hoDemoMark"]
+        app.launch()
+        let arrow = app.buttons["mark.tool.arrow"]
+        XCTAssertTrue(arrow.waitForExistence(timeout: 15))
+        arrow.tap()
+        let win = app.windows.firstMatch
+        let a = win.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.30))
+        let b = win.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.42))
+        a.press(forDuration: 0.1, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 1.2)
+        let straighten = app.buttons["mark.straighten"]
+        XCTAssertTrue(straighten.waitForExistence(timeout: 5))
+        XCTAssertFalse(straighten.isEnabled, "held at the end: the arrow is straight already")
+
+        let c = win.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.50))
+        let d = win.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.60))
+        c.press(forDuration: 0.1, thenDragTo: d, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(straighten.waitForExistence(timeout: 5))
+        XCTAssertTrue(straighten.isEnabled, "not held: the arrow is curved")
+    }
+}

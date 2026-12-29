@@ -67,6 +67,20 @@ public enum CropRule {
     }
 }
 
+/// Rule (0.53): a finger that rests at the end of a new arrow for half a second makes the arrow straight.
+public enum HoldRule {
+    public static let seconds: Double = 0.5
+    /// How far the finger may tremble while it rests, in points.
+    public static let slack: CGFloat = 6
+    /// Shorter than this is not an arrow yet.
+    public static let leastLength: CGFloat = 24
+    /// A finger that moves on this far after resting draws a curved arrow again (a pause while aiming is no wish).
+    public static let letGo: CGFloat = 20
+    public static func moved(from rest: CGPoint, to p: CGPoint) -> Bool { hypot(p.x - rest.x, p.y - rest.y) > slack }
+    public static func movedOn(from rest: CGPoint, to p: CGPoint) -> Bool { hypot(p.x - rest.x, p.y - rest.y) > letGo }
+    public static func longEnough(_ a: CGPoint, _ b: CGPoint) -> Bool { hypot(b.x - a.x, b.y - a.y) >= leastLength }
+}
+
 /// Rule (0.52): a note travels with the picture as a band of words under it, never on it. The words are sized
 /// by the picture's width so they read like the screen's own text; a narrow picture gets a band at least 480 wide.
 public enum NoteBandRule {

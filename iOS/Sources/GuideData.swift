@@ -127,6 +127,18 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.53", date: "29 December 2026", sections: [
+            ("New", [
+                "Arrow: keep the finger still at the end of a new arrow for half a second and it becomes straight. A short tick is felt. Lift without waiting and it is curved, as before. A pause on the way does not count: move on and the arrow curves again.",
+            ]),
+            ("Changed", [
+                "Note is now a sheet of paper with lines at the far right of the tools row, after a thin line, without a word. Before, it was a button with the word Note above the tools. With a note, the paper is full and has a soft plum ground.",
+                "All grey help lines on the Mark screen are gone: the line above the tools, the line under the box where words are typed, and the line under the note box.",
+                "Box: Outline and Filled, Square and Rounded are small drawn boxes in place of the words. The one in use has the tool\u{2019}s colour. The controls are 32 points high as before and narrower (90 points in place of about 130).",
+                "Line: Solid and Dashed, and Plain, Dot and Bar are small drawn lines in place of the words, the same height as before.",
+                "Number: \u{201C}Starts at\u{201D} has no up and down arrows any more.",
+            ]),
+        ]),
         Release(version: "0.52", date: "29 December 2026", sections: [
             ("New", [
                 "A note that travels with the picture but is not on it. On the Mark screen, tap Note (right of the grey line above the tools), type or dictate what the reader should know or do, then Done. Return makes a new line.",

@@ -349,6 +349,17 @@ final class Release021Tests: XCTestCase {
         XCTAssertEqual(TextScaleRule.scaled(0.048, from: 100, to: 100_000), TextScaleRule.largest)
     }
 
+    /// 0.53: resting at the end of a new arrow makes it straight: what counts as resting, and as an arrow.
+    func testHoldAtTheEndOfAnArrow() {
+        XCTAssertEqual(HoldRule.seconds, 0.5)
+        XCTAssertFalse(HoldRule.moved(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 104, y: 103)))
+        XCTAssertTrue(HoldRule.moved(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 107, y: 100)))
+        XCTAssertFalse(HoldRule.longEnough(CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 10)))
+        XCTAssertTrue(HoldRule.longEnough(CGPoint(x: 0, y: 0), CGPoint(x: 24, y: 0)))
+        XCTAssertFalse(HoldRule.movedOn(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 115, y: 100)))
+        XCTAssertTrue(HoldRule.movedOn(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 121, y: 100)))
+    }
+
     /// 0.52: the note's band under the picture: words sized by the width, a least width, a clean and bounded note.
     func testNoteBandSizesAndCleanNote() {
         XCTAssertEqual(NoteBandRule.fontSize(width: 1179), 42)

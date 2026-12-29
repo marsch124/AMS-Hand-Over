@@ -26,19 +26,6 @@ enum MarkTool: String, CaseIterable, Identifiable {
         case .text: "T"; case .counter: "N"; case .crop: "C"; case .hide: "B"
         }
     }
-    var hint: String {
-        switch self {
-        case .select: "Tap a mark to select it. Drag to move it; drag a round handle to change it."
-        case .arrow: "Drag from the tail to the point. Tap an arrow to bend or move it."
-        case .rectangle: "Drag from one corner to the opposite corner."
-        case .line: "Drag to draw a straight line."
-        case .pen: ""
-        case .text: "Tap where the words go, then type."
-        case .counter: "Tap to place 1, then 2, then 3."
-        case .crop: "Drag a corner or an edge of the frame. Drag inside it to move it."
-        case .hide: "Drag over what should not be readable."
-        }
-    }
     /// Each tool has its own colour to begin with.
     var defaultColour: Int {
         switch self {
