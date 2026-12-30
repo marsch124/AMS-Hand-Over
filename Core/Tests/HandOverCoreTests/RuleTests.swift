@@ -380,4 +380,13 @@ final class Release021Tests: XCTestCase {
         XCTAssertLessThanOrEqual(full.count, 2000)
         XCTAssertEqual(NoteBandRule.clean(full), full)
     }
+
+    /// 0.54: files landing together ring once; a later one rings again; a clock set back never silences it.
+    func testArrivalRingsOncePerBurst() {
+        let t = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertTrue(ArrivalRing.mayStart(last: nil, now: t))
+        XCTAssertFalse(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(1)))
+        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(3)))
+        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(-60)))
+    }
 }

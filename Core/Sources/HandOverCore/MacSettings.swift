@@ -1,12 +1,27 @@
 import Foundation
 
+/// 0.54: the arrival sound is heard across the room: a full sound at full volume, struck twice.
+public enum ArrivalRing {
+    public static let sound = "Hero"
+    public static let volume: Float = 1
+    public static let strikes = 2
+    /// Seconds from one strike to the next: the first (1.06 s) has just ended.
+    public static let gap = 1.1
+    /// Files that land while it still rings do not start it again on top of itself.
+    public static func mayStart(last: Date?, now: Date) -> Bool {
+        guard let last else { return true }
+        let passed = now.timeIntervalSince(last)
+        return passed < 0 || passed >= gap * Double(strikes)
+    }
+}
+
 public struct MacSettings: Codable, Equatable, Sendable {
     /// Where received files go. nil = ~/Downloads/Hand Over/
     public var destinationPath: String?
     /// Permission to reach a folder picked in the Settings panel (needed when the Mac app is sandboxed).
     public var destinationBookmark: Data?
     public var openAtLogin: Bool
-    /// A quiet sound when something arrives (on by default).
+    /// A clear sound when something arrives (on by default).
     public var soundOnArrival: Bool
     /// An arriving picture goes onto the clipboard at once (on by default, 0.21).
     public var pictureToClipboard: Bool

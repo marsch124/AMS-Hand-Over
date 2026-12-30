@@ -420,11 +420,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// A quiet sound on arrival (a setting, on by default).
+    private var lastRing: Date?
+
+    /// A clear sound on arrival, struck twice (a setting, on by default). It follows the Mac's own volume.
     private func playArrival() {
-        guard model.settings.soundOnArrival, let s = NSSound(named: "Tink") else { return }
-        s.volume = 0.35
-        s.play()
+        let now = Date()
+        guard model.settings.soundOnArrival, ArrivalRing.mayStart(last: lastRing, now: now) else { return }
+        lastRing = now
+        for i in 0..<ArrivalRing.strikes {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * ArrivalRing.gap) {
+                guard let s = NSSound(named: ArrivalRing.sound) else { return }
+                s.stop()   // a late first strike must not swallow the second
+                s.volume = ArrivalRing.volume
+                s.play()
+            }
+        }
     }
 
     /// 0.21: an arriving picture goes onto the clipboard (several together: the newest wins).

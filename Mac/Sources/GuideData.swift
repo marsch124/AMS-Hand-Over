@@ -5,7 +5,7 @@ enum GuideData {
         GuidePart(title: "Receiving", symbol: "tray.and.arrow.down", colour: Palette.send, picture: "guide-mac-settings",
                   marks: [GuideMark(1, 0.588, 0.19), GuideMark(2, 0.62, 0.305), GuideMark(3, 0.36, 0.927)], lines: [
             GuideLine("The app sits in the menu bar and takes each file from iCloud once it has fully arrived."),
-            GuideLine(1, "A quiet sound tells you something arrived; switch it off here in Settings, General."),
+            GuideLine(1, "A clear sound, played twice, tells you something arrived; switch it off here in Settings, General."),
             GuideLine(2, "An arriving picture goes on the clipboard at once, so you can paste it."),
             GuideLine(3, "A green tick and \u{201C}Watching the inbox\u{201D}: Hand Over is ready to receive."),
             GuideLine("A notice with Mark, Copy and Show in Finder appears; nothing ever opens by itself."),
@@ -61,6 +61,18 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.54", date: "30 December 2026", sections: [
+            ("Changed", [
+                "You now hear it when something arrives from the iPhone or iPad: a full, clear sound at full strength, played twice, about 2 seconds in all. Before: one faint tick of half a second at a third of its strength.",
+                "Files that arrive together ring once. One that arrives more than about 2 seconds later rings again.",
+                "The switch in Settings, General is now called \u{201C}Sound when something arrives\u{201D}. Before: \u{201C}Quiet sound when something arrives\u{201D}. If you had switched it off, it stays off.",
+                "The sound follows the Mac\u{2019}s own volume: with the Mac muted you hear nothing. The soft sound when you copy a picture stays.",
+            ]),
+            ("Also on the iPhone and iPad (their 0.51 to 0.53)", [
+                "A new Mark screen: each tool remembers its colour and thickness, drawings in place of words, and an arrow held still at its end becomes straight.",
+                "A note under the picture: it is printed in a band below it, so one paste on the Mac carries the picture and the words.",
+            ]),
+        ]),
         Release(version: "0.50", date: "27 December 2026", sections: [
             ("Fixed", [
                 "The menu line \u{201C}iCloud is paused: Low Data Mode is on\u{201D} from 0.49 was wrong and is gone: iCloud does move files in that mode.",

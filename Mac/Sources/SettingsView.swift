@@ -116,7 +116,7 @@ struct SettingsView: View {
             }
             Divider()
             Toggle("Open at login", isOn: $draft.openAtLogin).accessibilityIdentifier("settings.login")
-            Toggle("Quiet sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
+            Toggle("Sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
             Toggle("Put an arriving picture on the clipboard", isOn: $draft.pictureToClipboard).accessibilityIdentifier("settings.pictureClipboard")
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
