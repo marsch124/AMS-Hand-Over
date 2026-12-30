@@ -420,21 +420,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    private var lastRing: Date?
-
-    /// A clear sound on arrival, struck twice (a setting, on by default). It follows the Mac's own volume.
+    /// The chosen sound on arrival (a setting, on by default).
     private func playArrival() {
-        let now = Date()
-        guard model.settings.soundOnArrival, ArrivalRing.mayStart(last: lastRing, now: now) else { return }
-        lastRing = now
-        for i in 0..<ArrivalRing.strikes {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * ArrivalRing.gap) {
-                guard let s = NSSound(named: ArrivalRing.sound) else { return }
-                s.stop()   // a late first strike must not swallow the second
-                s.volume = ArrivalRing.volume
-                s.play()
-            }
-        }
+        let set = model.settings
+        guard set.soundOnArrival else { return }
+        ArrivalPlayer.arrived(set.arrivalSound, twice: set.arrivalTwice)
     }
 
     /// 0.21: an arriving picture goes onto the clipboard (several together: the newest wins).
@@ -886,3 +876,35 @@ extension DragFileRow {
     }
 }
 #endif
+
+/// Plays the arrival sound, for a real arrival and for a try-out in Settings. It follows the Mac's own volume.
+/// Main thread only.
+enum ArrivalPlayer {
+    private static var lastRing: Date?
+    private static var playing: NSSound?
+    private static var turn = 0
+
+    static func arrived(_ sound: ArrivalSound, twice: Bool) {
+        let now = Date()
+        guard ArrivalRing.mayStart(last: lastRing, now: now, length: ArrivalRing.length(twice: twice)) else { return }
+        lastRing = now
+        play(sound, twice: twice)
+    }
+
+    /// A new sound ends the one before it, also its second strike.
+    static func play(_ sound: ArrivalSound, twice: Bool) {
+        turn += 1
+        let mine = turn
+        strike(sound)
+        guard twice else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + ArrivalRing.gap) { if mine == turn { strike(sound) } }
+    }
+
+    private static func strike(_ sound: ArrivalSound) {
+        playing?.stop()
+        guard let s = NSSound(named: sound.rawValue)?.copy() as? NSSound else { NSSound.beep(); return }   // a copy: the shared one may play elsewhere in the app
+        s.volume = ArrivalRing.volume
+        playing = s
+        s.play()
+    }
+}

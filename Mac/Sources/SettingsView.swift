@@ -30,6 +30,17 @@ struct QuietStyle: ButtonStyle {
     }
 }
 
+/// One of several to pick from: full colour when chosen, quiet when not. One style, so the button keeps its keyboard focus.
+struct ChoiceStyle: ButtonStyle {
+    let tint: Color, on: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body).foregroundStyle(on ? Color.white : Color.primary)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 7).fill(on ? tint.opacity(configuration.isPressed ? 0.75 : 1) : Color.secondary.opacity(configuration.isPressed ? 0.30 : 0.18)))
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var model: MacModel
     let close: () -> Void
@@ -105,6 +116,30 @@ struct SettingsView: View {
         }
     }
 
+    /// 0.55: which sound, once or twice. Every click plays it, also on the one already chosen.
+    private var arrivalSounds: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(ArrivalSound.allCases, id: \.self) { s in
+                    soundButton(s.rawValue, on: draft.arrivalSound == s, id: "settings.sound.\(s.rawValue)") { draft.arrivalSound = s }
+                }
+            }
+            HStack(spacing: 6) {
+                soundButton("Once", on: !draft.arrivalTwice, id: "settings.sound.once") { draft.arrivalTwice = false }
+                soundButton("Twice", on: draft.arrivalTwice, id: "settings.sound.twice") { draft.arrivalTwice = true }
+                Text("Click to hear it.").font(.callout).foregroundStyle(.secondary).padding(.leading, 4)
+            }
+        }
+        .padding(.leading, 20)
+        .disabled(!draft.soundOnArrival).opacity(draft.soundOnArrival ? 1 : 0.4)
+    }
+
+    private func soundButton(_ title: String, on: Bool, id: String, pick: @escaping () -> Void) -> some View {
+        Button(title) { pick(); ArrivalPlayer.play(draft.arrivalSound, twice: draft.arrivalTwice) }
+            .accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
+            .buttonStyle(ChoiceStyle(tint: Palette.folder, on: on))
+    }
+
     private var general: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label { Text("Received files go to").font(.headline) } icon: { Image(systemName: "folder") }.foregroundStyle(Palette.folder)
@@ -117,6 +152,7 @@ struct SettingsView: View {
             Divider()
             Toggle("Open at login", isOn: $draft.openAtLogin).accessibilityIdentifier("settings.login")
             Toggle("Sound when something arrives", isOn: $draft.soundOnArrival).accessibilityIdentifier("settings.sound")
+            arrivalSounds
             Toggle("Put an arriving picture on the clipboard", isOn: $draft.pictureToClipboard).accessibilityIdentifier("settings.pictureClipboard")
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
@@ -132,7 +168,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Toggle("Move day folders older than 30 days to the Bin", isOn: $draft.binOldFolders).accessibilityIdentifier("settings.binOld")
                 Text("Only folders named like 2026-12-05 inside your Hand Over folder; they go to the Bin, nothing is deleted for good.")
-                    .font(.callout).foregroundStyle(.secondary).padding(.leading, 20)
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.leading, 20)
             }
             Divider()
             HStack(spacing: 6) {

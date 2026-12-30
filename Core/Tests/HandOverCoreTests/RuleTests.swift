@@ -384,9 +384,20 @@ final class Release021Tests: XCTestCase {
     /// 0.54: files landing together ring once; a later one rings again; a clock set back never silences it.
     func testArrivalRingsOncePerBurst() {
         let t = Date(timeIntervalSince1970: 1_000_000)
-        XCTAssertTrue(ArrivalRing.mayStart(last: nil, now: t))
-        XCTAssertFalse(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(1)))
-        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(3)))
-        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(-60)))
+        XCTAssertTrue(ArrivalRing.mayStart(last: nil, now: t, length: 2.2))
+        XCTAssertFalse(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(1), length: 2.2))
+        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(3), length: 2.2))
+        XCTAssertTrue(ArrivalRing.mayStart(last: t, now: t.addingTimeInterval(-60), length: 2.2))
+    }
+
+    /// 0.55: settings from before keep Hero twice; a choice survives saving; an unknown sound reads as Hero, the rest stays.
+    func testArrivalSoundChoiceIsKept() throws {
+        func read(_ j: String) throws -> MacSettings { try JSONDecoder().decode(MacSettings.self, from: Data(j.utf8)) }
+        let old = try read(#"{"openAtLogin":true,"soundOnArrival":false}"#)
+        XCTAssertEqual(old.arrivalSound, .hero); XCTAssertTrue(old.arrivalTwice); XCTAssertFalse(old.soundOnArrival)
+        let mine = MacSettings(arrivalSound: .funk, arrivalTwice: false)
+        XCTAssertEqual(try JSONDecoder().decode(MacSettings.self, from: JSONEncoder().encode(mine)), mine)
+        let odd = try read(#"{"arrivalSound":"Gong","arrivalTwice":false,"binOldFolders":true}"#)
+        XCTAssertEqual(odd.arrivalSound, .hero); XCTAssertFalse(odd.arrivalTwice); XCTAssertTrue(odd.binOldFolders)
     }
 }

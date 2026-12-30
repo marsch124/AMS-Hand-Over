@@ -1,17 +1,22 @@
 import Foundation
 
-/// 0.54: the arrival sound is heard across the room: a full sound at full volume, struck twice.
+/// 0.55: the four arrival sounds to choose from (0.54 had Hero only). The raw value is the Mac's own system sound.
+public enum ArrivalSound: String, Codable, CaseIterable, Sendable {
+    case hero = "Hero", glass = "Glass", submarine = "Submarine", funk = "Funk"
+}
+
+/// 0.54: the arrival sound is heard across the room: full volume, struck once or twice.
 public enum ArrivalRing {
-    public static let sound = "Hero"
     public static let volume: Float = 1
-    public static let strikes = 2
-    /// Seconds from one strike to the next: the first (1.06 s) has just ended.
+    /// Seconds from one strike to the next: all four have faded by 0.6 s.
     public static let gap = 1.1
+    /// Seconds one arrival rings.
+    public static func length(twice: Bool) -> Double { gap * (twice ? 2 : 1) }
     /// Files that land while it still rings do not start it again on top of itself.
-    public static func mayStart(last: Date?, now: Date) -> Bool {
+    public static func mayStart(last: Date?, now: Date, length: Double) -> Bool {
         guard let last else { return true }
         let passed = now.timeIntervalSince(last)
-        return passed < 0 || passed >= gap * Double(strikes)
+        return passed < 0 || passed >= length
     }
 }
 
@@ -23,6 +28,9 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var openAtLogin: Bool
     /// A clear sound when something arrives (on by default).
     public var soundOnArrival: Bool
+    /// Which sound, and whether it plays twice (0.55; Hero twice = what 0.54 played).
+    public var arrivalSound: ArrivalSound
+    public var arrivalTwice: Bool
     /// An arriving picture goes onto the clipboard at once (on by default, 0.21).
     public var pictureToClipboard: Bool
     /// Day folders older than 30 days go to the Bin (off by default, 0.21).
@@ -30,7 +38,9 @@ public struct MacSettings: Codable, Equatable, Sendable {
     /// Large pictures in the menu bar menu (48 pt; off = the small ones from before 0.38). On by default, 0.39.
     public var largeMenuPictures: Bool
     public init(destinationPath: String? = nil, destinationBookmark: Data? = nil, openAtLogin: Bool = true, soundOnArrival: Bool = true,
-                pictureToClipboard: Bool = true, binOldFolders: Bool = false, largeMenuPictures: Bool = true) {
+                pictureToClipboard: Bool = true, binOldFolders: Bool = false, largeMenuPictures: Bool = true,
+                arrivalSound: ArrivalSound = .hero, arrivalTwice: Bool = true) {
+        self.arrivalSound = arrivalSound; self.arrivalTwice = arrivalTwice
         self.largeMenuPictures = largeMenuPictures
         self.destinationPath = destinationPath; self.destinationBookmark = destinationBookmark; self.openAtLogin = openAtLogin
         self.soundOnArrival = soundOnArrival; self.pictureToClipboard = pictureToClipboard; self.binOldFolders = binOldFolders
@@ -42,6 +52,9 @@ public struct MacSettings: Codable, Equatable, Sendable {
         destinationBookmark = try c.decodeIfPresent(Data.self, forKey: .destinationBookmark)
         openAtLogin = try c.decodeIfPresent(Bool.self, forKey: .openAtLogin) ?? true
         soundOnArrival = try c.decodeIfPresent(Bool.self, forKey: .soundOnArrival) ?? true
+        // A sound this version does not know reads as Hero; the other settings stay.
+        arrivalSound = (try? c.decodeIfPresent(String.self, forKey: .arrivalSound)).flatMap { ArrivalSound(rawValue: $0) } ?? .hero
+        arrivalTwice = try c.decodeIfPresent(Bool.self, forKey: .arrivalTwice) ?? true
         pictureToClipboard = try c.decodeIfPresent(Bool.self, forKey: .pictureToClipboard) ?? true
         binOldFolders = try c.decodeIfPresent(Bool.self, forKey: .binOldFolders) ?? false
         largeMenuPictures = try c.decodeIfPresent(Bool.self, forKey: .largeMenuPictures) ?? true

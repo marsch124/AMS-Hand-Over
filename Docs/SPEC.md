@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.54, build 73, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.55, build 74, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -46,7 +46,7 @@ Since 0.21 the offer screen (one or 2 to 10 pictures) has the "To" switch and th
 
 ## Mac app
 Menu bar item (since 0.11 the whole sign is drawn in system green from an arrival until the menu is opened — before, a 7 pt green dot at the top right; drawn template image `TrayPen` (pen in a tray, made by `Tools/make-icon.py`; since 0.21.2 thinner line 1.8 units and a pen at 0.8 size); files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
-Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); clear sound ("Hero" at full volume, twice, since 0.54; setting "Sound when something arrives", on); never opened automatically.
+Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); clear sound (one of four at full volume, once or twice, since 0.55; setting "Sound when something arrives", on); never opened automatically.
 Mac to iPhone: drop on the menu bar icon (`DropView` over the status button), "Send to iPhone...", or open a file with the app (`application(_:open:)`; AMS Quick Mark uses this). Files are copied (retry 3 times) into `Outbox/` in the iCloud container; folders are refused with a plain message. Sandbox-safe: only user-chosen or dropped files are read.
 Destination default `~/Downloads/Hand Over/`, changeable (bookmark). Open at login (SMAppService). Settings: General (folder, login, sound; Cancel/Save, Escape = Cancel), How it works, What's new.
 Launch arguments for demos: `-handoverLocalRoot`, `-handoverDestination`.
@@ -338,7 +338,7 @@ Shown only for exactly one picture (other shares still send at once). Top: SF Sy
 - Test: `CaptureRules021Tests.testLinkFrameAndTakenKey`.
 
 #### Mac: the app
-- Arriving picture on the clipboard (H1): Settings > General switch "Put an arriving picture on the clipboard" (key `pictureToClipboard`, default on), under "Sound when something arrives". The clipboard item holds png, tiff and a file URL; the newest by creation date wins; a picture lands after text from the same scan.
+- Arriving picture on the clipboard (H1): Settings > General switch "Put an arriving picture on the clipboard" (key `pictureToClipboard`, default on), below the arrival sound. The clipboard item holds png, tiff and a file URL; the newest by creation date wins; a picture lands after text from the same scan.
 - Day folders to the Bin (H15): Settings > General switch "Move day folders older than 30 days to the Bin" (key `binOldFolders`, default off), grey line "Only folders named like 2026-12-05 inside your Hand Over folder; they go to the Bin, nothing is deleted for good." Runs at start, every 24 hours, and once right after Save when switched on. Exactly 30 days old stays; 31 is moved. If `trashItem` fails the folder is left alone.
 - Send clipboard to iPhone (H12): menu line "Send clipboard to iPhone" (symbol `arrow.up.doc.on.clipboard`) under "Send to iPhone…"; with nothing on the clipboard it is grey: "Send clipboard to iPhone (clipboard is empty)". Order: files first, else a picture named "Screenshot yyyy-MM-dd HH.mm.ss.png", else text named "Text yyyy-MM-dd HH.mm.ss.txt".
 - Last seen in the menu (H13): grey lines "iPhone last seen 2 min ago" and "iPad last seen just now" above "Send to iPhone…"; a green tick circle when seen within 150 seconds, else a clock in the normal colour; no line for a device never seen.
@@ -557,7 +557,7 @@ screen; on the iPhone it is a sheet. Parts without their own screen are lines on
 #### Receiving
 - The app sits in the menu bar and watches the iCloud Drive inbox.
 - A file is taken only when it has fully arrived; the inbox copy is removed at once.
-- A clear sound, played twice, and a notice tell you it arrived; nothing ever opens by itself.
+- A clear sound and a notice tell you it arrived; nothing ever opens by itself.
 - The notice for a picture has Mark, Copy and Show in Finder; other files have Copy and Show in Finder.
 
 #### Day folders
@@ -839,3 +839,15 @@ His ask: "Play more sound when a file is received so that I really get aware of 
 - Settings > General: the switch reads "Sound when something arrives" (key `soundOnArrival` unchanged, so an earlier choice stays).
 - Quick Mark's soft copy sound ("Tink") stays; the arrival no longer sets that same sound to 35 %.
 - To do: the guide picture `guide-mac-settings` still shows the old name of the switch.
+
+## 0.55 (74) - choose the arrival sound (30 Dec 2026), Mac only.
+
+His ask: "Build the choice of four sounds straight away". Replaces the fixed sound of 0.54.
+
+- Settings > General, under "Sound when something arrives": buttons Hero, Glass, Submarine, Funk; below them Once, Twice and "Click to hear it." The chosen ones are full colour (`Palette.folder`), the others quiet. With the switch off the block is pale and cannot be clicked. Identifiers `settings.sound.<Name>`, `.once`, `.twice`.
+- Every click plays the sound as chosen, also on the button already chosen; a new click ends the sound before it, also its second strike. Cancel / Save as everywhere.
+- Keys `arrivalSound` (system sound name) and `arrivalTwice` in `MacSettings`; missing = Hero, twice (as 0.54); an unknown name reads as Hero and the other settings stay.
+- `ArrivalRing.gap` = 1.1 s to the second strike (all four have faded by 0.6 s). `ArrivalRing.length` = gap x strikes; arrivals within it do not ring again.
+- `ArrivalPlayer` (AppDelegate.swift) plays arrivals and try-outs, always on its own copy of the sound at volume 1; if macOS lacks the sound, the alert sound plays.
+- Loudness over the loudest 0.3 s: Hero is the strongest; Funk, Submarine and Glass are about 75, 70 and 60 % of it.
+- To do: retake the guide picture `guide-mac-settings` with the new buttons and place its numbered circles again.

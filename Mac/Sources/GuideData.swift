@@ -5,7 +5,7 @@ enum GuideData {
         GuidePart(title: "Receiving", symbol: "tray.and.arrow.down", colour: Palette.send, picture: "guide-mac-settings",
                   marks: [GuideMark(1, 0.588, 0.19), GuideMark(2, 0.62, 0.305), GuideMark(3, 0.36, 0.927)], lines: [
             GuideLine("The app sits in the menu bar and takes each file from iCloud once it has fully arrived."),
-            GuideLine(1, "A clear sound, played twice, tells you something arrived; switch it off here in Settings, General."),
+            GuideLine(1, "A clear sound tells you something arrived; choose which one, once or twice, or switch it off in Settings, General."),
             GuideLine(2, "An arriving picture goes on the clipboard at once, so you can paste it."),
             GuideLine(3, "A green tick and \u{201C}Watching the inbox\u{201D}: Hand Over is ready to receive."),
             GuideLine("A notice with Mark, Copy and Show in Finder appears; nothing ever opens by itself."),
@@ -61,6 +61,14 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.55", date: "30 December 2026", sections: [
+            ("New", [
+                "Choose the sound you hear when something arrives: Hero, Glass, Submarine or Funk. The buttons are in Settings, General, under \u{201C}Sound when something arrives\u{201D}. Before: always Hero.",
+                "Choose Once or Twice. Before: always twice.",
+                "Every click plays the sound as it will be, so you can compare them. Save keeps your choice; Cancel leaves it as it was.",
+                "Until you choose, it stays Hero, twice, as in 0.54.",
+            ]),
+        ]),
         Release(version: "0.54", date: "30 December 2026", sections: [
             ("Changed", [
                 "You now hear it when something arrives from the iPhone or iPad: a full, clear sound at full strength, played twice, about 2 seconds in all. Before: one faint tick of half a second at a third of its strength.",
