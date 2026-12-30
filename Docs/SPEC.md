@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.56, build 75, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.57, build 76, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -46,7 +46,7 @@ Since 0.21 the offer screen (one or 2 to 10 pictures) has the "To" switch and th
 
 ## Mac app
 Menu bar item (since 0.11 the whole sign is drawn in system green from an arrival until the menu is opened — before, a 7 pt green dot at the top right; drawn template image `TrayPen` (pen in a tray, made by `Tools/make-icon.py`; since 0.21.2 thinner line 1.8 units and a pen at 0.8 size); files dropped on it go to the iPhone): Last received (5; files reveal in Finder, texts copy again), Send to iPhone... (file chooser), Open folder, Settings..., Quit AMS Hand Over (last). Watching: NSFilePresenter on the inbox, NSMetadataQuery in iCloud mode, 5 s timer as safety net.
-Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); clear sound (one of four at full volume, once or twice, since 0.55; setting "Sound when something arrives", on); never opened automatically.
+Arrival: file moved to the day folder (coordinated move, first free name); receipt written; meta removed; the inbox file is gone at once; notification banner (Show in Finder action); clear sound (one of four at full volume, or a spoken text since 0.57, once or twice; setting "Sound when something arrives", on); never opened automatically.
 Mac to iPhone: drop on the menu bar icon (`DropView` over the status button), "Send to iPhone...", or open a file with the app (`application(_:open:)`; AMS Quick Mark uses this). Files are copied (retry 3 times) into `Outbox/` in the iCloud container; folders are refused with a plain message. Sandbox-safe: only user-chosen or dropped files are read.
 Destination default `~/Downloads/Hand Over/`, changeable (bookmark). Open at login (SMAppService). Settings: General (folder, login, sound; Cancel/Save, Escape = Cancel), How it works, What's new.
 Launch arguments for demos: `-handoverLocalRoot`, `-handoverDestination`.
@@ -860,3 +860,16 @@ His question: how to see the complete file path; his yes to this design.
 - Hover: the full path as Finder knows it (`FolderWords.real`) and "Click to open it in Finder."
 - Click: opens the folder shown (also one just picked and not yet saved). The default folder is made if it does not exist; any other that is missing or in the Bin gives a message with its path. An offline disk is never mounted just to show its name.
 - Identifier `settings.folder`, as before. Saved settings unchanged.
+
+## 0.57 (76) - a spoken text on arrival (30 Dec 2026), Mac only.
+
+His ask: "an option to be able to enter a text that is read out loud instead" (of the sound).
+
+- Settings > General, under "Sound when something arrives": a fifth button "Spoken text" beside the four sounds. Chosen: a text field and "Listen" appear below it. One of the five is chosen at a time; the last chosen sound is remembered. Identifiers `settings.sound.words`, `.text`, `.listen`.
+- The field takes 100 letters (`ArrivalWords.limit`); line breaks and double spaces become one space. Empty: "Something has arrived" is said, and the page says so.
+- Clicking Spoken text, Listen, Once or Twice says it as chosen; a new click ends what was sounding, and closing Settings ends a try-out (not a real arrival). A file landing during a try-out is announced at once. Twice = said again after 0.6 s of quiet.
+- Voice (`ArrivalWords.language`): English, German or Swedish, recognised from the words; when the Mac's own language matches, or the words do not tell clearly (below 0.6), the Mac's own voice. A Mac without voices plays the chosen sound.
+- Files landing while the words are being said do not start them again (at most 30 s held back). It follows the Mac's volume and mute.
+- Keys `arrivalSpeaks` (missing = off) and `arrivalWords` in `MacSettings`; settings from before keep their sound.
+- The Settings window is 520 high (was 460), `SettingsView.height`.
+- To do: the guide picture `guide-mac-settings` (with the 0.55 and 0.56 changes).

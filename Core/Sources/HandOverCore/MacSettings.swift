@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// 0.55: the four arrival sounds to choose from (0.54 had Hero only). The raw value is the Mac's own system sound.
 public enum ArrivalSound: String, Codable, CaseIterable, Sendable {
@@ -20,6 +21,32 @@ public enum ArrivalRing {
     }
 }
 
+/// 0.57: words the Mac says when something arrives, in place of a sound.
+public enum ArrivalWords {
+    /// Said when the field is empty.
+    public static let standard = "Something has arrived"
+    public static let limit = 100
+    /// Seconds of quiet before the words are said the second time.
+    public static let pause = 0.6
+    /// Files that land while the words are still being said do not start them again (never held back longer than this).
+    public static let longest = 30.0
+
+    /// What is really said: one line, no longer than the limit, the standard words when nothing is written.
+    public static func said(_ text: String) -> String {
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return line.isEmpty ? standard : String(line.prefix(limit))
+    }
+
+    /// The voice's language, from the app's three. nil = the Mac's own voice: the words do not tell clearly enough.
+    public static func language(_ text: String) -> String? {
+        let r = NLLanguageRecognizer()
+        r.languageConstraints = [.english, .german, .swedish]
+        r.processString(said(text))
+        guard let best = r.languageHypotheses(withMaximum: 1).first, best.value >= 0.6 else { return nil }
+        return best.key.rawValue
+    }
+}
+
 public struct MacSettings: Codable, Equatable, Sendable {
     /// Where received files go. nil = ~/Downloads/Hand Over/
     public var destinationPath: String?
@@ -31,6 +58,9 @@ public struct MacSettings: Codable, Equatable, Sendable {
     /// Which sound, and whether it plays twice (0.55; Hero twice = what 0.54 played).
     public var arrivalSound: ArrivalSound
     public var arrivalTwice: Bool
+    /// 0.57: the Mac says `arrivalWords` in place of the sound. The chosen sound is kept.
+    public var arrivalSpeaks: Bool
+    public var arrivalWords: String
     /// An arriving picture goes onto the clipboard at once (on by default, 0.21).
     public var pictureToClipboard: Bool
     /// Day folders older than 30 days go to the Bin (off by default, 0.21).
@@ -39,7 +69,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var largeMenuPictures: Bool
     public init(destinationPath: String? = nil, destinationBookmark: Data? = nil, openAtLogin: Bool = true, soundOnArrival: Bool = true,
                 pictureToClipboard: Bool = true, binOldFolders: Bool = false, largeMenuPictures: Bool = true,
-                arrivalSound: ArrivalSound = .hero, arrivalTwice: Bool = true) {
+                arrivalSound: ArrivalSound = .hero, arrivalTwice: Bool = true, arrivalSpeaks: Bool = false, arrivalWords: String = "") {
+        self.arrivalSpeaks = arrivalSpeaks; self.arrivalWords = arrivalWords
         self.arrivalSound = arrivalSound; self.arrivalTwice = arrivalTwice
         self.largeMenuPictures = largeMenuPictures
         self.destinationPath = destinationPath; self.destinationBookmark = destinationBookmark; self.openAtLogin = openAtLogin
@@ -55,6 +86,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
         // A sound this version does not know reads as Hero; the other settings stay.
         arrivalSound = (try? c.decodeIfPresent(String.self, forKey: .arrivalSound)).flatMap { ArrivalSound(rawValue: $0) } ?? .hero
         arrivalTwice = try c.decodeIfPresent(Bool.self, forKey: .arrivalTwice) ?? true
+        arrivalSpeaks = try c.decodeIfPresent(Bool.self, forKey: .arrivalSpeaks) ?? false
+        arrivalWords = try c.decodeIfPresent(String.self, forKey: .arrivalWords) ?? ""
         pictureToClipboard = try c.decodeIfPresent(Bool.self, forKey: .pictureToClipboard) ?? true
         binOldFolders = try c.decodeIfPresent(Bool.self, forKey: .binOldFolders) ?? false
         largeMenuPictures = try c.decodeIfPresent(Bool.self, forKey: .largeMenuPictures) ?? true

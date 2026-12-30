@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 import UserNotifications
 import HandOverCore
@@ -36,10 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if let i = CommandLine.arguments.firstIndex(of: "-qmSettingsPicture"), i + 1 < CommandLine.arguments.count {
             // Looking only: the General page drawn into a PNG without showing a window (add -qmDark for night).
             let dark = CommandLine.arguments.contains("-qmDark")
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: SettingsView.height), styleMask: [.titled], backing: .buffered, defer: false)
             w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            let host = NSHostingView(rootView: SettingsView(model: model, close: {}, page: .general))
-            host.frame = NSRect(x: 0, y: 0, width: 620, height: 460); w.contentView = host
+            let host = NSHostingView(rootView: SettingsView(model: model, close: {}, page: .general).background(Color(nsColor: .windowBackgroundColor)))
+            host.frame = NSRect(x: 0, y: 0, width: 620, height: SettingsView.height); w.contentView = host
             let out = CommandLine.arguments[i + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
@@ -424,7 +425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func playArrival() {
         let set = model.settings
         guard set.soundOnArrival else { return }
-        ArrivalPlayer.arrived(set.arrivalSound, twice: set.arrivalTwice)
+        ArrivalPlayer.arrived(set)
     }
 
     /// 0.21: an arriving picture goes onto the clipboard (several together: the newest wins).
@@ -814,7 +815,7 @@ enum GuideShots {
     }
 
     static func settings(_ model: MacModel, to path: String) {
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: SettingsView.height), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = "AMS Hand Over Mac"
         model.settings.destinationPath = "/Users/you/Downloads/Hand Over"; model.settings.destinationBookmark = nil   // invented, never saved
         w.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
@@ -877,23 +878,61 @@ extension DragFileRow {
 }
 #endif
 
-/// Plays the arrival sound, for a real arrival and for a try-out in Settings. It follows the Mac's own volume.
+/// Plays the arrival sound or says the arrival words, for a real arrival and for a try-out in Settings. It follows the Mac's own volume.
 /// Main thread only.
 enum ArrivalPlayer {
     private static var lastRing: Date?
     private static var playing: NSSound?
     private static var turn = 0
+    private static var voice = AVSpeechSynthesizer()
+    private static var trying = false
 
-    static func arrived(_ sound: ArrivalSound, twice: Bool) {
+    static func arrived(_ set: MacSettings) {
         let now = Date()
-        guard ArrivalRing.mayStart(last: lastRing, now: now, length: ArrivalRing.length(twice: twice)) else { return }
+        // Words last as long as they last: while they are being said, nothing starts them again.
+        // A try-out in Settings is no announcement: the arrival takes over.
+        let length = voice.isSpeaking ? ArrivalWords.longest : ArrivalRing.length(twice: set.arrivalTwice)
+        guard trying || ArrivalRing.mayStart(last: lastRing, now: now, length: length) else { return }
         lastRing = now
-        play(sound, twice: twice)
+        trying = false
+        play(set)
+    }
+
+    /// A click in Settings.
+    static func tryOut(_ set: MacSettings) { trying = true; play(set) }
+
+    /// Settings closes: a try-out ends with it, a real arrival is heard to its end.
+    static func endTryOut() { if trying { stop(); trying = false } }
+
+    private static func play(_ set: MacSettings) {
+        if set.arrivalSpeaks { say(set.arrivalWords, twice: set.arrivalTwice, orElse: set.arrivalSound) } else { play(set.arrivalSound, twice: set.arrivalTwice) }
+    }
+
+    private static func stop() {
+        turn += 1
+        playing?.stop()
+        voice.stopSpeaking(at: .immediate)
+        voice = AVSpeechSynthesizer()   // a fresh one: words given right after a stop can get lost
+    }
+
+    /// 0.57: says the words in a voice of their language. A Mac without any voice plays the sound.
+    private static func say(_ words: String, twice: Bool, orElse sound: ArrivalSound) {
+        stop()
+        guard !AVSpeechSynthesisVoice.speechVoices().isEmpty else { play(sound, twice: twice); return }
+        for i in 0..<(twice ? 2 : 1) {
+            let u = AVSpeechUtterance(string: ArrivalWords.said(words))
+            if let l = ArrivalWords.language(words), !AVSpeechSynthesisVoice.currentLanguageCode().hasPrefix(l) {
+                u.voice = AVSpeechSynthesisVoice(language: ["en": "en-GB", "de": "de-DE", "sv": "sv-SE"][l] ?? l)
+            }
+            u.volume = ArrivalRing.volume
+            if i > 0 { u.preUtteranceDelay = ArrivalWords.pause }
+            voice.speak(u)
+        }
     }
 
     /// A new sound ends the one before it, also its second strike.
-    static func play(_ sound: ArrivalSound, twice: Bool) {
-        turn += 1
+    private static func play(_ sound: ArrivalSound, twice: Bool) {
+        stop()
         let mine = turn
         strike(sound)
         guard twice else { return }

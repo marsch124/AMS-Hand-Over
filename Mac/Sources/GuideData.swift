@@ -61,6 +61,16 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.57", date: "30 December 2026", sections: [
+            ("New", [
+                "Your Mac can say a text of your own when something arrives, in place of a sound. In Settings, General, under \u{201C}Sound when something arrives\u{201D}, click \u{201C}Spoken text\u{201D} and write what it should say, up to 100 letters.",
+                "Listen says it at once, so you can try it before you save. Once and Twice work for the text too.",
+                "Write in English, German or Swedish: the voice follows the language. One or two words alone may be read in your Mac\u{2019}s own voice. If the field is empty, it says \u{201C}Something has arrived\u{201D}.",
+            ]),
+            ("Changed", [
+                "The Settings window is a little taller, to make room for the text.",
+            ]),
+        ]),
         Release(version: "0.56", date: "30 December 2026", sections: [
             ("Changed", [
                 "Settings, General, \u{201C}Received files go to\u{201D} shows the folder in short words, such as \u{201C}Downloads \u{203A} Hand Over\u{201D}. Before: a long path with its middle left out, and no way to see the rest.",

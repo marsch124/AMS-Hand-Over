@@ -42,6 +42,7 @@ struct ChoiceStyle: ButtonStyle {
 }
 
 struct SettingsView: View {
+    static let height: CGFloat = 520
     @ObservedObject var model: MacModel
     let close: () -> Void
     @State var page: SettingsPage = .general
@@ -83,7 +84,7 @@ struct SettingsView: View {
                 footer
             }
         }
-        .frame(minWidth: 620, idealWidth: 620, minHeight: 460, idealHeight: 460)
+        .frame(minWidth: 620, idealWidth: 620, minHeight: Self.height, idealHeight: Self.height)
     }
 
     private var chosenFolder: URL {
@@ -131,18 +132,30 @@ struct SettingsView: View {
         }
     }
 
-    /// 0.55: which sound, once or twice. Every click plays it, also on the one already chosen.
+    /// 0.55: which sound, once or twice; 0.57: or words of his own, said aloud. Every click plays it, also on the one already chosen.
     private var arrivalSounds: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 ForEach(ArrivalSound.allCases, id: \.self) { s in
-                    soundButton(s.rawValue, on: draft.arrivalSound == s, id: "settings.sound.\(s.rawValue)") { draft.arrivalSound = s }
+                    soundButton(s.rawValue, on: !draft.arrivalSpeaks && draft.arrivalSound == s, id: "settings.sound.\(s.rawValue)") { draft.arrivalSound = s; draft.arrivalSpeaks = false }
+                }
+                soundButton("Spoken text", on: draft.arrivalSpeaks, id: "settings.sound.words") { draft.arrivalSpeaks = true }
+            }
+            if draft.arrivalSpeaks {
+                HStack(spacing: 6) {
+                    TextField(ArrivalWords.standard, text: $draft.arrivalWords).textFieldStyle(.roundedBorder).font(.body)
+                        .accessibilityLabel("Text to say").accessibilityIdentifier("settings.sound.text")
+                        .onChange(of: draft.arrivalWords) { _, new in
+                            if new.count > ArrivalWords.limit { draft.arrivalWords = String(new.prefix(ArrivalWords.limit)) }
+                        }
+                    Button { ArrivalPlayer.tryOut(draft) } label: { Label("Listen", systemImage: "speaker.wave.2.fill") }
+                        .buttonStyle(FullColourStyle(tint: Palette.folder)).accessibilityIdentifier("settings.sound.listen")
                 }
             }
             HStack(spacing: 6) {
                 soundButton("Once", on: !draft.arrivalTwice, id: "settings.sound.once") { draft.arrivalTwice = false }
                 soundButton("Twice", on: draft.arrivalTwice, id: "settings.sound.twice") { draft.arrivalTwice = true }
-                Text("Click to hear it.").font(.callout).foregroundStyle(.secondary).padding(.leading, 4)
+                Text(draft.arrivalSpeaks ? "Empty: it says \u{201C}\(ArrivalWords.standard)\u{201D}." : "Click to hear it.").font(.callout).foregroundStyle(.secondary).padding(.leading, 4)
             }
         }
         .padding(.leading, 20)
@@ -150,7 +163,7 @@ struct SettingsView: View {
     }
 
     private func soundButton(_ title: String, on: Bool, id: String, pick: @escaping () -> Void) -> some View {
-        Button(title) { pick(); ArrivalPlayer.play(draft.arrivalSound, twice: draft.arrivalTwice) }
+        Button(title) { pick(); ArrivalPlayer.tryOut(draft) }
             .accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
             .buttonStyle(ChoiceStyle(tint: Palette.folder, on: on))
     }
@@ -232,7 +245,7 @@ enum SettingsWindowController {
     /// `inFront`: above the floating marking window. `onClose` runs after the window has gone.
     static func show(model: MacModel, page: SettingsPage = .general, inFront: Bool = false, onClose: (() -> Void)? = nil) {
         if let old = window { window = nil; old.close() }   // cleared first: the old window's close handler then does nothing
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 460), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: SettingsView.height), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = "AMS Hand Over Mac"
         w.isReleasedWhenClosed = false
         if inFront { w.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) }
@@ -243,6 +256,7 @@ enum SettingsWindowController {
         var token: NSObjectProtocol?
         token = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
             if let token { NotificationCenter.default.removeObserver(token) }
+            ArrivalPlayer.endTryOut()
             guard window === w else { return }   // replaced by a newer Settings window: that one keeps the Dock icon
             window = nil
             NSApp.setActivationPolicy(.accessory)

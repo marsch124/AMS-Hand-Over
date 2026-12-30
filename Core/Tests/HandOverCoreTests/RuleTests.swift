@@ -401,6 +401,20 @@ final class Release021Tests: XCTestCase {
         XCTAssertEqual(odd.arrivalSound, .hero); XCTAssertFalse(odd.arrivalTwice); XCTAssertTrue(odd.binOldFolders)
     }
 
+    /// 0.57: older settings keep their sound; the words survive saving; an empty field still says something; the voice fits the words.
+    func testArrivalWords() throws {
+        let old = try JSONDecoder().decode(MacSettings.self, from: Data(#"{"arrivalSound":"Submarine","arrivalTwice":true}"#.utf8))
+        XCTAssertFalse(old.arrivalSpeaks); XCTAssertEqual(old.arrivalSound, .submarine)
+        let mine = MacSettings(arrivalSound: .glass, arrivalSpeaks: true, arrivalWords: "Picture is here")
+        XCTAssertEqual(try JSONDecoder().decode(MacSettings.self, from: JSONEncoder().encode(mine)), mine)
+        XCTAssertEqual(ArrivalWords.said(" \n "), ArrivalWords.standard)
+        XCTAssertEqual(ArrivalWords.said(" Picture\n is  here "), "Picture is here")
+        XCTAssertEqual(ArrivalWords.said(String(repeating: "a", count: 500)).count, ArrivalWords.limit)
+        XCTAssertEqual(ArrivalWords.language("Your screenshot is ready"), "en")
+        XCTAssertEqual(ArrivalWords.language("Das Bild ist angekommen"), "de")
+        XCTAssertEqual(ArrivalWords.language("Nu har bilden kommit fram"), "sv")
+    }
+
     /// 0.56: the folder line in Settings: short words, and the real path without the sandbox container.
     func testFolderWords() {
         let boxed = "/Users/anna/Library/Containers/com.example.App/Data/Downloads/Hand Over"
