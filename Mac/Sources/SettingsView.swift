@@ -86,11 +86,26 @@ struct SettingsView: View {
         .frame(minWidth: 620, idealWidth: 620, minHeight: 460, idealHeight: 460)
     }
 
-    private var shownFolder: String {
+    private var chosenFolder: URL {
         var stale = false
         if let b = draft.destinationBookmark,
-           let u = try? URL(resolvingBookmarkData: b, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) { return u.path }
-        return draft.destinationPath ?? MacModel.defaultDestination.path
+           let u = try? URL(resolvingBookmarkData: b, options: [.withSecurityScope, .withoutUI, .withoutMounting], relativeTo: nil, bookmarkDataIsStale: &stale) { return u }
+        return draft.destinationPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? MacModel.defaultDestination
+    }
+
+    /// 0.56: opens the folder in Finder. Hand Over's own folder is made if nothing has arrived yet; another one that is gone is said.
+    private func openFolder() {
+        let u = chosenFolder
+        let scoped = u.startAccessingSecurityScopedResource()
+        defer { if scoped { u.stopAccessingSecurityScopedResource() } }
+        if draft.destinationPath == nil, draft.destinationBookmark == nil {
+            try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        }
+        if !FolderWords.inBin(u.path), FileManager.default.fileExists(atPath: u.path), NSWorkspace.shared.open(URL(fileURLWithPath: FolderWords.real(u.path), isDirectory: true)) { return }
+        let a = NSAlert()
+        a.messageText = "This folder cannot be opened"
+        a.informativeText = FolderWords.real(u.path) + "\n\nIt may be in the Bin or moved, or its disk is not connected. Choose another folder or press Default."
+        a.runModal()
     }
 
     private var start: some View {
@@ -144,8 +159,14 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label { Text("Received files go to").font(.headline) } icon: { Image(systemName: "folder") }.foregroundStyle(Palette.folder)
             HStack(spacing: 8) {
-                Text(shownFolder).font(.body).lineLimit(1).truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("settings.folder")
+                let path = chosenFolder.path
+                Button { openFolder() } label: {
+                    Text(FolderWords.short(path)).font(.body).underline().lineLimit(1).truncationMode(.middle)
+                        .foregroundStyle(Palette.folder).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help(FolderWords.real(path) + "\nClick to open it in Finder.")
+                .accessibilityHint("Opens the folder in Finder").accessibilityIdentifier("settings.folder")
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Choose…") { choose() }.buttonStyle(FullColourStyle(tint: Palette.folder)).accessibilityIdentifier("settings.choose")
                 Button("Default") { draft.destinationPath = nil; draft.destinationBookmark = nil }.buttonStyle(QuietStyle())
             }

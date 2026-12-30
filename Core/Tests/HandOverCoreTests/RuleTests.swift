@@ -400,4 +400,20 @@ final class Release021Tests: XCTestCase {
         let odd = try read(#"{"arrivalSound":"Gong","arrivalTwice":false,"binOldFolders":true}"#)
         XCTAssertEqual(odd.arrivalSound, .hero); XCTAssertFalse(odd.arrivalTwice); XCTAssertTrue(odd.binOldFolders)
     }
+
+    /// 0.56: the folder line in Settings: short words, and the real path without the sandbox container.
+    func testFolderWords() {
+        let boxed = "/Users/anna/Library/Containers/com.example.App/Data/Downloads/Hand Over"
+        XCTAssertEqual(FolderWords.real(boxed), "/Users/anna/Downloads/Hand Over")
+        XCTAssertEqual(FolderWords.short(boxed), "Downloads \u{203A} Hand Over")
+        XCTAssertEqual(FolderWords.short("/Users/anna/Library/Mobile Documents/com~apple~CloudDocs/Inbox"), "iCloud Drive \u{203A} Inbox")
+        XCTAssertEqual(FolderWords.short("/Users/anna/Library/Mobile Documents/iCloud~md~obsidian/Documents/Notes"), "iCloud Drive \u{203A} Obsidian \u{203A} Notes")
+        XCTAssertEqual(FolderWords.short("/Users/anna/Library/CloudStorage/GoogleDrive-a@example.com/Files"), "GoogleDrive \u{203A} Files")
+        XCTAssertEqual(FolderWords.real("/Users/anna/Library/Containers/com.other/Data/Documents"), "/Users/anna/Library/Containers/com.other/Data/Documents")
+        XCTAssertTrue(FolderWords.inBin("/Users/anna/.Trash/Hand Over")); XCTAssertFalse(FolderWords.inBin(boxed))
+        XCTAssertEqual(FolderWords.short("/Volumes/Backup Disk/Files"), "Backup Disk \u{203A} Files")
+        XCTAssertEqual(FolderWords.short("/Users/Shared/Files"), "Shared \u{203A} Files")
+        XCTAssertEqual(FolderWords.short("/Users/anna"), "anna")
+        XCTAssertEqual(FolderWords.short("/"), "/")
+    }
 }

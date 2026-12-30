@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.55, build 74, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.56, build 75, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -851,3 +851,12 @@ His ask: "Build the choice of four sounds straight away". Replaces the fixed sou
 - `ArrivalPlayer` (AppDelegate.swift) plays arrivals and try-outs, always on its own copy of the sound at volume 1; if macOS lacks the sound, the alert sound plays.
 - Loudness over the loudest 0.3 s: Hero is the strongest; Funk, Submarine and Glass are about 75, 70 and 60 % of it.
 - To do: retake the guide picture `guide-mac-settings` with the new buttons and place its numbered circles again.
+
+## 0.56 (75) - the folder line (30 Dec 2026), Mac only.
+
+His question: how to see the complete file path; his yes to this design.
+
+- Settings > General, "Received files go to": the folder in short words (`FolderWords.short`, Core), underlined in `Palette.folder`. The home folder's path, "Volumes" and the sandbox container are left out; iCloud Drive is named so, also in front of an app's folder in it (Obsidian); Dropbox, Google Drive and the like by the service's name; parts are joined by " › ". A very long one is still shortened in the middle.
+- Hover: the full path as Finder knows it (`FolderWords.real`) and "Click to open it in Finder."
+- Click: opens the folder shown (also one just picked and not yet saved). The default folder is made if it does not exist; any other that is missing or in the Bin gives a message with its path. An offline disk is never mounted just to show its name.
+- Identifier `settings.folder`, as before. Saved settings unchanged.

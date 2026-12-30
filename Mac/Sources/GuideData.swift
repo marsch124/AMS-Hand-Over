@@ -61,6 +61,15 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.56", date: "30 December 2026", sections: [
+            ("Changed", [
+                "Settings, General, \u{201C}Received files go to\u{201D} shows the folder in short words, such as \u{201C}Downloads \u{203A} Hand Over\u{201D}. Before: a long path with its middle left out, and no way to see the rest.",
+            ]),
+            ("New", [
+                "Click the folder\u{2019}s name to open it in Finder. If it cannot be opened, a message says so and shows where it should be.",
+                "Rest the mouse on the name to see the full path.",
+            ]),
+        ]),
         Release(version: "0.55", date: "30 December 2026", sections: [
             ("New", [
                 "Choose the sound you hear when something arrives: Hero, Glass, Submarine or Funk. The buttons are in Settings, General, under \u{201C}Sound when something arrives\u{201D}. Before: always Hero.",
