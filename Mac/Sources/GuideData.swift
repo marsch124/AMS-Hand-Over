@@ -61,6 +61,19 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.58", date: "30 December 2026", sections: [
+            ("New", [
+                "A text of its own for each kind of arrival: a picture, a file, and a link or text. Each has its own Listen button. They are in Settings, General, under \u{201C}Spoken text\u{201D}.",
+                "Choose the voice, from the English, German and Swedish voices on your Mac. Automatic follows the language you write in, as before.",
+                "Choose the speed: Slow, Normal or Fast.",
+            ]),
+            ("Changed", [
+                "The text you had before is now the text for all three, until you change them.",
+                "An empty field now says \u{201C}A picture has arrived\u{201D}, \u{201C}A file has arrived\u{201D} or \u{201C}A link or text has arrived\u{201D}. Before: always \u{201C}Something has arrived\u{201D}.",
+                "If different things arrive together, you hear the text of each kind once: picture, file, then link or text. Several pictures at once are said once.",
+                "The Settings window is taller again, to make room.",
+            ]),
+        ]),
         Release(version: "0.57", date: "30 December 2026", sections: [
             ("New", [
                 "Your Mac can say a text of your own when something arrives, in place of a sound. In Settings, General, under \u{201C}Sound when something arrives\u{201D}, click \u{201C}Spoken text\u{201D} and write what it should say, up to 100 letters.",

@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.57, build 76, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.58, build 77, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -873,3 +873,18 @@ His ask: "an option to be able to enter a text that is read out loud instead" (o
 - Keys `arrivalSpeaks` (missing = off) and `arrivalWords` in `MacSettings`; settings from before keep their sound.
 - The Settings window is 520 high (was 460), `SettingsView.height`.
 - To do: the guide picture `guide-mac-settings` (with the 0.55 and 0.56 changes).
+
+## 0.58 (77) - a text per kind, voice and speed (30 Dec 2026), Mac only.
+
+His ask: "Build both ideas, voice choice and different texts".
+
+- Settings > General, with "Spoken text" chosen: three rows Picture, File, "Link, text", each a field (100 letters) and Listen; then Voice (menu) and Slow | Normal | Fast. Identifiers `settings.sound.text.<kind>`, `.listen.<kind>`, `.voice`, `.pace`. The single field of 0.57 is gone.
+- `ArrivalKind.of` (Core): a screenshot or a file with a picture's name = picture; text and links = link; the rest = file. Arrivals in one go: each kind is said once, picture, file, link; 0.6 s between them.
+- Empty field: the grey words are said (`ArrivalKind.standard`).
+- Keys: `arrivalWords` = the picture's text; `arrivalWordsFile`, `arrivalWordsLink` (missing = `arrivalWords`, so the one text of 0.57 stays for everything); `arrivalVoice` (identifier, missing = Automatic); `arrivalPace` (unknown = Normal). Rates 0.42 / 0.5 / 0.57.
+- Voice menu: installed English, German and Swedish voices without Apple's novelty voices, sorted by name, with the country in short (UK, US) where a language has several, and Enhanced or Premium; read each time Settings opens. A voice removed from the Mac shows and speaks as Automatic. A chosen voice reads all three texts, whatever their language.
+- Picking a voice or a speed, Spoken text, Once and Twice say the picture's text.
+- A different kind landing while words are being said is said after them. The same kind is not said again while words are going on, nor within `ArrivalRing.length` of its last start. Words that hang are ended by an arrival after 30 s.
+- With a German or Swedish voice chosen, an empty field's English words are read by that voice.
+- `SettingsView.height` 610 (was 520).
+- To do: the guide picture `guide-mac-settings`.

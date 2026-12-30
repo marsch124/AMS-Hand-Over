@@ -42,15 +42,18 @@ struct ChoiceStyle: ButtonStyle {
 }
 
 struct SettingsView: View {
-    static let height: CGFloat = 520
+    static let height: CGFloat = 610
     @ObservedObject var model: MacModel
     let close: () -> Void
     @State var page: SettingsPage = .general
     @State private var draft: MacSettings
+    /// Read each time Settings opens, before the menu is drawn: filled later, the menu showed Automatic for a chosen voice.
+    @State private var voices: [String: [(id: String, name: String)]]
 
     init(model: MacModel, close: @escaping () -> Void, page: SettingsPage = .general) {
         self.model = model; self.close = close; _page = State(initialValue: page)
         _draft = State(initialValue: model.settings)
+        _voices = State(initialValue: Self.readVoices())
     }
 
     var body: some View {
@@ -142,24 +145,74 @@ struct SettingsView: View {
                 soundButton("Spoken text", on: draft.arrivalSpeaks, id: "settings.sound.words") { draft.arrivalSpeaks = true }
             }
             if draft.arrivalSpeaks {
+                textRow("Picture", "photo", .picture, $draft.arrivalWords)
+                textRow("File", "doc", .file, $draft.arrivalWordsFile)
+                textRow("Link, text", "link", .link, $draft.arrivalWordsLink)
                 HStack(spacing: 6) {
-                    TextField(ArrivalWords.standard, text: $draft.arrivalWords).textFieldStyle(.roundedBorder).font(.body)
-                        .accessibilityLabel("Text to say").accessibilityIdentifier("settings.sound.text")
-                        .onChange(of: draft.arrivalWords) { _, new in
-                            if new.count > ArrivalWords.limit { draft.arrivalWords = String(new.prefix(ArrivalWords.limit)) }
+                    rowLabel("Voice", "person.wave.2")
+                    Picker("Voice", selection: voicePick) {
+                        Text("Automatic").tag("")
+                        ForEach(["English", "German", "Swedish"], id: \.self) { l in
+                            Section(l) { ForEach(voices[l] ?? [], id: \.id) { v in Text(v.name).tag(v.id) } }
                         }
-                    Button { ArrivalPlayer.tryOut(draft) } label: { Label("Listen", systemImage: "speaker.wave.2.fill") }
-                        .buttonStyle(FullColourStyle(tint: Palette.folder)).accessibilityIdentifier("settings.sound.listen")
+                    }
+                    .labelsHidden().accessibilityIdentifier("settings.sound.voice")
+                    Picker("Speed", selection: Binding(get: { draft.arrivalPace }, set: { draft.arrivalPace = $0; ArrivalPlayer.tryOut(draft) })) {
+                        ForEach(ArrivalPace.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize().accessibilityIdentifier("settings.sound.pace")
                 }
             }
             HStack(spacing: 6) {
                 soundButton("Once", on: !draft.arrivalTwice, id: "settings.sound.once") { draft.arrivalTwice = false }
                 soundButton("Twice", on: draft.arrivalTwice, id: "settings.sound.twice") { draft.arrivalTwice = true }
-                Text(draft.arrivalSpeaks ? "Empty: it says \u{201C}\(ArrivalWords.standard)\u{201D}." : "Click to hear it.").font(.callout).foregroundStyle(.secondary).padding(.leading, 4)
+                Text(draft.arrivalSpeaks ? "Empty: it says the grey words." : "Click to hear it.").font(.callout).foregroundStyle(.secondary).padding(.leading, 4)
             }
         }
         .padding(.leading, 20)
         .disabled(!draft.soundOnArrival).opacity(draft.soundOnArrival ? 1 : 0.4)
+    }
+
+    private func rowLabel(_ title: String, _ symbol: String) -> some View {
+        Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(Palette.folder).frame(width: 20) }.frame(width: 84, alignment: .leading)
+    }
+
+    /// 0.58: one kind of arrival, its text and its own try-out.
+    private func textRow(_ title: String, _ symbol: String, _ kind: ArrivalKind, _ text: Binding<String>) -> some View {
+        HStack(spacing: 6) {
+            rowLabel(title, symbol)
+            TextField(kind.standard, text: text).textFieldStyle(.roundedBorder).font(.body)
+                .accessibilityLabel("Text to say for: \(title)").accessibilityIdentifier("settings.sound.text.\(kind.rawValue)")
+                .onChange(of: text.wrappedValue) { _, new in
+                    if new.count > ArrivalWords.limit { text.wrappedValue = String(new.prefix(ArrivalWords.limit)) }
+                }
+            Button { ArrivalPlayer.tryOut(draft, kind) } label: { Label("Listen", systemImage: "speaker.wave.2.fill") }
+                .buttonStyle(FullColourStyle(tint: Palette.folder)).accessibilityIdentifier("settings.sound.listen.\(kind.rawValue)")
+        }
+    }
+
+    /// The voices by language, each name with its country where a language has several ("Daniel, UK").
+    private static func readVoices() -> [String: [(id: String, name: String)]] {
+        var all: [String: [(id: String, name: String)]] = [:]
+        for (title, code) in [("English", "en"), ("German", "de"), ("Swedish", "sv")] {
+            let found = ArrivalPlayer.voices(code)
+            let several = Set(found.map { $0.language }).count > 1
+            all[title] = found.map { v in
+                let land = v.language.split(separator: "-").last.map { $0 == "GB" ? "UK" : String($0) }
+                let mark = v.quality == .premium ? " (Premium)" : v.quality == .enhanced ? " (Enhanced)" : ""
+                let name = v.name.contains("(") ? v.name : v.name + mark   // Apple may already write the quality in the name
+                return (id: v.identifier, name: several && land != nil ? "\(name), \(land!)" : name)
+            }
+        }
+        return all
+    }
+
+    /// A choice is heard at once. A voice that is no longer on this Mac shows as Automatic, as it is spoken.
+    private var voicePick: Binding<String> {
+        Binding(get: {
+            guard let v = draft.arrivalVoice, voices.values.contains(where: { $0.contains { $0.id == v } }) else { return "" }
+            return v
+        }, set: { draft.arrivalVoice = $0.isEmpty ? nil : $0; ArrivalPlayer.tryOut(draft) })
     }
 
     private func soundButton(_ title: String, on: Bool, id: String, pick: @escaping () -> Void) -> some View {

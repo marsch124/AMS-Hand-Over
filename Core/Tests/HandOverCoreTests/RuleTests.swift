@@ -407,12 +407,26 @@ final class Release021Tests: XCTestCase {
         XCTAssertFalse(old.arrivalSpeaks); XCTAssertEqual(old.arrivalSound, .submarine)
         let mine = MacSettings(arrivalSound: .glass, arrivalSpeaks: true, arrivalWords: "Picture is here")
         XCTAssertEqual(try JSONDecoder().decode(MacSettings.self, from: JSONEncoder().encode(mine)), mine)
-        XCTAssertEqual(ArrivalWords.said(" \n "), ArrivalWords.standard)
-        XCTAssertEqual(ArrivalWords.said(" Picture\n is  here "), "Picture is here")
-        XCTAssertEqual(ArrivalWords.said(String(repeating: "a", count: 500)).count, ArrivalWords.limit)
+        XCTAssertEqual(ArrivalWords.said(" \n ", .file), ArrivalKind.file.standard)
+        XCTAssertEqual(ArrivalWords.said(" Picture\n is  here ", .picture), "Picture is here")
+        XCTAssertEqual(ArrivalWords.said(String(repeating: "a", count: 500), .link).count, ArrivalWords.limit)
         XCTAssertEqual(ArrivalWords.language("Your screenshot is ready"), "en")
         XCTAssertEqual(ArrivalWords.language("Das Bild ist angekommen"), "de")
         XCTAssertEqual(ArrivalWords.language("Nu har bilden kommit fram"), "sv")
+    }
+
+    /// 0.58: the one text of 0.57 stays the text for all; each kind keeps its own; a mixed arrival names each kind once, in order.
+    func testArrivalTextPerKind() throws {
+        let old = try JSONDecoder().decode(MacSettings.self, from: Data(#"{"arrivalSpeaks":true,"arrivalWords":"Look here","arrivalPace":"Wild"}"#.utf8))
+        for k in ArrivalKind.allCases { XCTAssertEqual(old.words(k), "Look here") }
+        XCTAssertNil(old.arrivalVoice); XCTAssertEqual(old.arrivalPace, .normal)
+        let mine = MacSettings(arrivalSpeaks: true, arrivalWords: "Picture", arrivalWordsFile: "", arrivalWordsLink: "Link", arrivalVoice: "some.voice", arrivalPace: .slow)
+        XCTAssertEqual(try JSONDecoder().decode(MacSettings.self, from: JSONEncoder().encode(mine)), mine)
+        let pdf = Received(name: "Report.pdf"), photo = Received(name: "Photo.HEIC"), shot = Received(name: "x", kind: .screenshot)
+        let link = Received(name: "l", kind: .link), text = Received(name: "t", kind: .text)
+        XCTAssertEqual(ArrivalKind.of([pdf]), [.file]); XCTAssertEqual(ArrivalKind.of([photo, shot]), [.picture]); XCTAssertEqual(ArrivalKind.of([shot]), [.picture])
+        XCTAssertEqual(ArrivalKind.of([link]), [.link]); XCTAssertEqual(ArrivalKind.of([text]), [.link])
+        XCTAssertEqual(ArrivalKind.of([link, pdf]), [.file, .link]); XCTAssertEqual(ArrivalKind.of([link, pdf, photo]), [.picture, .file, .link])
     }
 
     /// 0.56: the folder line in Settings: short words, and the real path without the sandbox container.

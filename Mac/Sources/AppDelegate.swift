@@ -412,7 +412,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                     if !result.received.isEmpty {
                         self.model.addRecent(result.received)
                         self.clipboardPictureIfWanted(result.received)
-                        self.notify(result.received); self.playArrival(); self.setBarImage(arrived: true)
+                        self.notify(result.received); self.playArrival(ArrivalKind.of(result.received)); self.setBarImage(arrived: true)
                     }
                     self.model.problem = result.errors.first
                     if self.again { self.again = false; self.scan() }
@@ -422,10 +422,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     /// The chosen sound on arrival (a setting, on by default).
-    private func playArrival() {
+    private func playArrival(_ kinds: [ArrivalKind]) {
         let set = model.settings
         guard set.soundOnArrival else { return }
-        ArrivalPlayer.arrived(set)
+        ArrivalPlayer.arrived(set, kinds)
     }
 
     /// 0.21: an arriving picture goes onto the clipboard (several together: the newest wins).
@@ -886,46 +886,78 @@ enum ArrivalPlayer {
     private static var turn = 0
     private static var voice = AVSpeechSynthesizer()
     private static var trying = false
+    /// The kinds given to the voice since it last stopped, and when each was last announced.
+    private static var saying: Set<ArrivalKind> = []
+    private static var said: [ArrivalKind: Date] = [:]
 
-    static func arrived(_ set: MacSettings) {
-        let now = Date()
-        // Words last as long as they last: while they are being said, nothing starts them again.
-        // A try-out in Settings is no announcement: the arrival takes over.
-        let length = voice.isSpeaking ? ArrivalWords.longest : ArrivalRing.length(twice: set.arrivalTwice)
-        guard trying || ArrivalRing.mayStart(last: lastRing, now: now, length: length) else { return }
-        lastRing = now
+    /// Each kind that arrived is said once, one after the other, also when it lands while another is being said.
+    static func arrived(_ set: MacSettings, _ kinds: [ArrivalKind]) {
+        let now = Date(), short = ArrivalRing.length(twice: set.arrivalTwice)
+        guard set.arrivalSpeaks, !AVSpeechSynthesisVoice.speechVoices().isEmpty else {
+            guard trying || ArrivalRing.mayStart(last: lastRing, now: now, length: short) else { return }
+            lastRing = now
+            trying = false
+            play(set.arrivalSound, twice: set.arrivalTwice)
+            return
+        }
+        // A try-out in Settings is no announcement: the arrival takes over. Words that hang longer than `longest` are ended too.
+        // Just after the start the voice does not yet report that it speaks, so a recent start counts as speaking.
+        let last = said.values.max()
+        let busy = voice.isSpeaking || !ArrivalRing.mayStart(last: last, now: now, length: 1.5)
+        let goesOn = !trying && busy && !ArrivalRing.mayStart(last: last, now: now, length: ArrivalWords.longest)
+        #if DEBUG
+        NSLog("arrival %@ speaking %d goesOn %d", kinds.map(\.rawValue).joined(separator: "+"), voice.isSpeaking ? 1 : 0, goesOn ? 1 : 0)
+        #endif
+        // The same kind is not said again while it is being said, nor right after.
+        let new = trying ? kinds : kinds.filter { k in
+            !(goesOn && saying.contains(k)) && ArrivalRing.mayStart(last: said[k], now: now, length: short)
+        }
+        guard !new.isEmpty else { return }
+        if !goesOn { stop() }
         trying = false
-        play(set)
+        for k in new { said[k] = now; say(set, k) }
     }
 
     /// A click in Settings.
-    static func tryOut(_ set: MacSettings) { trying = true; play(set) }
+    static func tryOut(_ set: MacSettings, _ kind: ArrivalKind = .picture) { trying = true; play(set, kind) }
 
     /// Settings closes: a try-out ends with it, a real arrival is heard to its end.
     static func endTryOut() { if trying { stop(); trying = false } }
 
-    private static func play(_ set: MacSettings) {
-        if set.arrivalSpeaks { say(set.arrivalWords, twice: set.arrivalTwice, orElse: set.arrivalSound) } else { play(set.arrivalSound, twice: set.arrivalTwice) }
+    private static func play(_ set: MacSettings, _ kind: ArrivalKind) {
+        if set.arrivalSpeaks, !AVSpeechSynthesisVoice.speechVoices().isEmpty { stop(); say(set, kind) } else { play(set.arrivalSound, twice: set.arrivalTwice) }
     }
 
     private static func stop() {
         turn += 1
         playing?.stop()
         voice.stopSpeaking(at: .immediate)
+        saying = []
         voice = AVSpeechSynthesizer()   // a fresh one: words given right after a stop can get lost
     }
 
-    /// 0.57: says the words in a voice of their language. A Mac without any voice plays the sound.
-    private static func say(_ words: String, twice: Bool, orElse sound: ArrivalSound) {
-        stop()
-        guard !AVSpeechSynthesisVoice.speechVoices().isEmpty else { play(sound, twice: twice); return }
-        for i in 0..<(twice ? 2 : 1) {
-            let u = AVSpeechUtterance(string: ArrivalWords.said(words))
-            if let l = ArrivalWords.language(words), !AVSpeechSynthesisVoice.currentLanguageCode().hasPrefix(l) {
+    /// 0.58: the voices to choose from, without Apple's joke voices.
+    static func voices(_ language: String) -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(language) && !$0.voiceTraits.contains(.isNoveltyVoice) }
+            .sorted { ($0.name, $0.language) < ($1.name, $1.language) }
+    }
+
+    /// 0.57: says the words: in the chosen voice, else (or when that one is gone) in one of their language.
+    /// After the words already waiting; the caller stops first if they should end.
+    private static func say(_ set: MacSettings, _ kind: ArrivalKind) {
+        let waits = !saying.isEmpty
+        saying.insert(kind)
+        let words = ArrivalWords.said(set.words(kind), kind)
+        for i in 0..<(set.arrivalTwice ? 2 : 1) {
+            let u = AVSpeechUtterance(string: words)
+            if let v = set.arrivalVoice.flatMap({ AVSpeechSynthesisVoice(identifier: $0) }) {
+                u.voice = v
+            } else if let l = ArrivalWords.language(words), !AVSpeechSynthesisVoice.currentLanguageCode().hasPrefix(l) {
                 u.voice = AVSpeechSynthesisVoice(language: ["en": "en-GB", "de": "de-DE", "sv": "sv-SE"][l] ?? l)
             }
+            u.rate = set.arrivalPace.rate
             u.volume = ArrivalRing.volume
-            if i > 0 { u.preUtteranceDelay = ArrivalWords.pause }
+            if i > 0 || waits { u.preUtteranceDelay = ArrivalWords.pause }
             voice.speak(u)
         }
     }
