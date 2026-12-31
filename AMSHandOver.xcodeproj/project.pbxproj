@@ -64,6 +64,7 @@
 		ACBE3B295E5826A7002136DF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 07E59F076DEF04CCCDFB2763 /* Assets.xcassets */; };
 		B9AE2B8FEF790AE2669CDFD5 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F610E6A079F77FD13231805 /* Palette.swift */; };
 		BDAAAA6F01B1510E842D3FF6 /* guide-capture-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 62EBA2BDC3D0C75CDE6FFB37 /* guide-capture-night.png */; };
+		BE0C063875B92D2996171F01 /* SeenBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD8544C8392A24997F2C2D2 /* SeenBox.swift */; };
 		BEFB788B49D979D0B7C35048 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 959AEBB7A28CE85B673DCB62 /* Assets.xcassets */; };
 		C5AC71DC59B17CB0ED0E3E27 /* MarkExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83034B8D9A7EC47C6553A18D /* MarkExtras.swift */; };
 		C61B908F0449E3DF0B69711F /* guide-mark-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 8038D3840E02C8AF9B24B9CA /* guide-mark-night.png */; };
@@ -187,6 +188,7 @@
 		E00412520BF273CCEBF3CC77 /* guide-after-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-after-day.png"; sourceTree = "<group>"; };
 		E3DBC2F488AA73C562BC5BB0 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		E892739F5768E66D8530DA18 /* GuideUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideUITests.swift; sourceTree = "<group>"; };
+		EAD8544C8392A24997F2C2D2 /* SeenBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeenBox.swift; sourceTree = "<group>"; };
 		EB41DD9B7EDF43B5620F3A53 /* guide-keys-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-keys-day.png"; sourceTree = "<group>"; };
 		F26D2AEFBA001D5AA03726AA /* ScreenshotGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotGuess.swift; sourceTree = "<group>"; };
 		F5839B0F64D5B72FD2C87872 /* HistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryWindow.swift; sourceTree = "<group>"; };
@@ -324,6 +326,7 @@
 				62115872E1F519B93F1ABD96 /* AppDelegate.swift */,
 				8285BA7F7E607FE421AD2741 /* GuideData.swift */,
 				8AB882A9879D19240AB2D15B /* MacModel.swift */,
+				EAD8544C8392A24997F2C2D2 /* SeenBox.swift */,
 				CDC023890E41BD3111A98AD3 /* SettingsView.swift */,
 				DCFC8CA03AA06BF5AB3898D2 /* Watcher.swift */,
 				5FFF5FE3834EA7717153A217 /* QuickMark */,
@@ -684,6 +687,7 @@
 				7D7D16BD8EBB270131FDF417 /* QMToolDefaultsPage.swift in Sources */,
 				60DAC0805C94B773161FC6AF /* QuickMarkController.swift in Sources */,
 				3B241DD4F59E4003A606546C /* ScreenshotGuess.swift in Sources */,
+				BE0C063875B92D2996171F01 /* SeenBox.swift in Sources */,
 				0A2120EC2CD5D1CBA1EDE263 /* SettingsView.swift in Sources */,
 				71B7665BA3616CFC098CED97 /* TextCapture.swift in Sources */,
 				2638E728F732963C71AADF10 /* Watcher.swift in Sources */,
@@ -746,7 +750,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 77;
+				CURRENT_PROJECT_VERSION = 78;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -767,7 +771,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.58;
+				MARKETING_VERSION = 0.58.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -905,7 +909,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 77;
+				CURRENT_PROJECT_VERSION = 78;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -920,7 +924,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.58;
+				MARKETING_VERSION = 0.58.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1109,7 +1113,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 77;
+				CURRENT_PROJECT_VERSION = 78;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1124,7 +1128,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.58;
+				MARKETING_VERSION = 0.58.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

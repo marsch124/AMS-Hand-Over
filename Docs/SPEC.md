@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.58, build 77, 30 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.58.1, build 78, 31 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.
@@ -888,3 +888,6 @@ His ask: "Build both ideas, voice choice and different texts".
 - With a German or Swedish voice chosen, an empty field's English words are read by that voice.
 - `SettingsView.height` 610 (was 520).
 - To do: the guide picture `guide-mac-settings`.
+
+## 0.58.1 (78) - boxes to type in (31 Dec 2026), Mac only.
+Every typed field in Settings stands in one box, `SeenBox` (`Mac/Sources/SeenBox.swift`, `.textFieldStyle(.seen)`), clear by day and by night: Quick send's two fields (name left of the box, example inside while empty) and the three spoken texts. The History search field keeps its own framed capsule; the style-name question keeps the system dialog. Nothing else changed.

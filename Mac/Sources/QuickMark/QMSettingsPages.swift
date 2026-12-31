@@ -68,8 +68,8 @@ struct QMGeneralPage: View {
                 Text("Beautify (the sparkles in the marking bar) puts the picture on this colour, with rounded corners and a soft shadow.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("Beautify").foregroundStyle(QMPalette.pen) }
             Section {
-                TextField("Name on the button", text: $qsName).accessibilityIdentifier("set-qs-name")
-                TextField("Phone number or email in Messages", text: $qsAddress).accessibilityIdentifier("set-qs-address")
+                quickSendBox("Name on the button", $qsName, example: "For example Anna", id: "set-qs-name")
+                quickSendBox("Phone number or email in Messages", $qsAddress, example: "For example +46 70 123 45 67", id: "set-qs-address")
                 Text("\u{201C}Send to \(qsName.isEmpty ? "Anna" : qsName)\u{201D} opens Messages with the marked picture and this person filled in; you press Send there.").font(.caption).foregroundStyle(.secondary)
             } header: { Text("Quick send").foregroundStyle(QMPalette.text) }
             Section {
@@ -109,6 +109,14 @@ struct QMGeneralPage: View {
             } header: { Text("Screen Recording permission").foregroundStyle(QMPalette.box) }
         }
         .formStyle(.grouped)
+    }
+
+    /// The name on the left, the box beside it; typing starts at the box's left edge.
+    private func quickSendBox(_ name: String, _ text: Binding<String>, example: String, id: String) -> some View {
+        LabeledContent(name) {
+            TextField(name, text: text, prompt: Text(example)).labelsHidden().textFieldStyle(.seen)
+                .multilineTextAlignment(.leading).frame(width: 240).accessibilityIdentifier(id)
+        }
     }
 
     private func chooseSaveFolder() {

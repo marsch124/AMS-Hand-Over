@@ -181,7 +181,7 @@ struct SettingsView: View {
     private func textRow(_ title: String, _ symbol: String, _ kind: ArrivalKind, _ text: Binding<String>) -> some View {
         HStack(spacing: 6) {
             rowLabel(title, symbol)
-            TextField(kind.standard, text: text).textFieldStyle(.roundedBorder).font(.body)
+            TextField(kind.standard, text: text).textFieldStyle(.seen).font(.body)
                 .accessibilityLabel("Text to say for: \(title)").accessibilityIdentifier("settings.sound.text.\(kind.rawValue)")
                 .onChange(of: text.wrappedValue) { _, new in
                     if new.count > ArrivalWords.limit { text.wrappedValue = String(new.prefix(ArrivalWords.limit)) }

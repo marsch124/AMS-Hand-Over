@@ -61,6 +61,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.58.1", date: "31 December 2026", sections: [
+            ("Fixed", [
+                "Boxes to type in. Before: under Quick Mark, Quick send, the name and the number had no box at all, and at night the boxes for the spoken texts almost disappeared. Now: each stands in a clear box, with its name on the left and an example inside while it is empty.",
+            ]),
+        ]),
         Release(version: "0.58", date: "30 December 2026", sections: [
             ("New", [
                 "A text of its own for each kind of arrival: a picture, a file, and a link or text. Each has its own Listen button. They are in Settings, General, under \u{201C}Spoken text\u{201D}.",
