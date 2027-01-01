@@ -1,0 +1,3 @@
+0.58.3: a search in the list of voices
+
+Settings, General, "Spoken text": the voice now opens a list with a search field on top. Type a few letters of a name, or English, German or Swedish. Automatic stays on top. Pick one and it is said at once.

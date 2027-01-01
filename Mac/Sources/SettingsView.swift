@@ -49,6 +49,8 @@ struct SettingsView: View {
     @State private var draft: MacSettings
     /// Read each time Settings opens, before the menu is drawn: filled later, the menu showed Automatic for a chosen voice.
     @State private var voices: [String: [(id: String, name: String)]]
+    /// The list of voices is open: Escape and Return belong to it then.
+    @State private var voiceList = false
 
     init(model: MacModel, close: @escaping () -> Void, page: SettingsPage = .general) {
         self.model = model; self.close = close; _page = State(initialValue: page)
@@ -150,13 +152,9 @@ struct SettingsView: View {
                 textRow("Link, text", "link", .link, $draft.arrivalWordsLink)
                 HStack(spacing: 6) {
                     rowLabel("Voice", "person.wave.2")
-                    Picker("Voice", selection: voicePick) {
-                        Text("Automatic").tag("")
-                        ForEach(["English", "German", "Swedish"], id: \.self) { l in
-                            Section(l) { ForEach(voices[l] ?? [], id: \.id) { v in Text(v.name).tag(v.id) } }
-                        }
-                    }
-                    .labelsHidden().accessibilityIdentifier("settings.sound.voice")
+                    SearchPickButton(items: VoicePick.items(voices), chosen: [voicePick.wrappedValue], tint: Palette.folder,
+                                     key: "settings.sound.voice", isOpen: $voiceList) { voicePick.wrappedValue = $0 }
+                    Spacer(minLength: 0)
                     Picker("Speed", selection: Binding(get: { draft.arrivalPace }, set: { draft.arrivalPace = $0; ArrivalPlayer.tryOut(draft) })) {
                         ForEach(ArrivalPace.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
@@ -272,8 +270,8 @@ struct SettingsView: View {
         HStack {
             Spacer()
             if page == .general {
-                Button("Cancel") { close() }.keyboardShortcut(.cancelAction).buttonStyle(QuietStyle()).accessibilityIdentifier("settings.cancel")
-                Button("Save") { model.save(draft); close() }.keyboardShortcut(.defaultAction).buttonStyle(FullColourStyle(tint: Palette.send)).accessibilityIdentifier("settings.save")
+                Button("Cancel") { close() }.keyboardShortcut(voiceList ? nil : .cancelAction).buttonStyle(QuietStyle()).accessibilityIdentifier("settings.cancel")
+                Button("Save") { model.save(draft); close() }.keyboardShortcut(voiceList ? nil : .defaultAction).buttonStyle(FullColourStyle(tint: Palette.send)).accessibilityIdentifier("settings.save")
             } else {
                 Button("Done") { close() }.keyboardShortcut(.cancelAction).buttonStyle(FullColourStyle(tint: Palette.send))
             }

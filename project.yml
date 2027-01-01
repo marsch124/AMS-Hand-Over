@@ -18,8 +18,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: D24ENP83QQ
-    MARKETING_VERSION: "0.58.2"
-    CURRENT_PROJECT_VERSION: "79"
+    MARKETING_VERSION: "0.58.3"
+    CURRENT_PROJECT_VERSION: "80"
     CODE_SIGN_STYLE: Automatic
   # Debug and Local: no iCloud entitlement, local-folder transport. Release: the real iCloud container.
   configs:
@@ -179,6 +179,15 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: AMSHandOver
+  # Runs without the app and without a window: the list files are compiled into it.
+  AMSHandOverMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Mac/Tests, Mac/Sources/SearchPick.swift, Mac/Sources/VoicePick.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSHandOverMac.Tests
+        GENERATE_INFOPLIST_FILE: YES
   AMSHandOverMacUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -205,9 +214,10 @@ schemes:
     build:
       targets:
         AMSHandOverMac: all
+        AMSHandOverMacTests: [test]
     test:
       config: Debug
-      targets: [AMSHandOverMacUITests]
+      targets: [AMSHandOverMacTests, AMSHandOverMacUITests]
     run:
       config: Debug
     archive:

@@ -1,4 +1,4 @@
-# AMS Hand Over - Specification (Mac 0.58.1, build 78, 31 December 2026; iPhone/iPad 0.58.2, build 79, 1 January 2027)
+# AMS Hand Over - Specification (Mac 0.58.3, build 80, 1 January 2027; iPhone/iPad 0.58.2, build 79, 1 January 2027)
 
 **0.58.2 (79), iPhone/iPad:** the two Quick send fields in Settings > Marking (`settings.qs.name`, `settings.qs.address`) use the seen box, named Name and Send to (`.textFieldStyle(.seen)`, `iOS/Sources/SeenBox.swift`, also in the Share extension).
 
@@ -884,7 +884,7 @@ His ask: "Build both ideas, voice choice and different texts".
 - `ArrivalKind.of` (Core): a screenshot or a file with a picture's name = picture; text and links = link; the rest = file. Arrivals in one go: each kind is said once, picture, file, link; 0.6 s between them.
 - Empty field: the grey words are said (`ArrivalKind.standard`).
 - Keys: `arrivalWords` = the picture's text; `arrivalWordsFile`, `arrivalWordsLink` (missing = `arrivalWords`, so the one text of 0.57 stays for everything); `arrivalVoice` (identifier, missing = Automatic); `arrivalPace` (unknown = Normal). Rates 0.42 / 0.5 / 0.57.
-- Voice menu: installed English, German and Swedish voices without Apple's novelty voices, sorted by name, with the country in short (UK, US) where a language has several, and Enhanced or Premium; read each time Settings opens. A voice removed from the Mac shows and speaks as Automatic. A chosen voice reads all three texts, whatever their language.
+- Voice list (0.58.3): installed English, German and Swedish voices without Apple's novelty voices, sorted by name, with the country in short (UK, US) where a language has several, and Enhanced or Premium; read each time Settings opens. A voice removed from the Mac shows and speaks as Automatic. A chosen voice reads all three texts, whatever their language.
 - Picking a voice or a speed, Spoken text, Once and Twice say the picture's text.
 - A different kind landing while words are being said is said after them. The same kind is not said again while words are going on, nor within `ArrivalRing.length` of its last start. Words that hang are ended by an arrival after 30 s.
 - With a German or Swedish voice chosen, an empty field's English words are read by that voice.
@@ -893,3 +893,11 @@ His ask: "Build both ideas, voice choice and different texts".
 
 ## 0.58.1 (78) - boxes to type in (31 Dec 2026), Mac only.
 Every typed field in Settings stands in one box, `SeenBox` (`Mac/Sources/SeenBox.swift`, `.textFieldStyle(.seen)`), clear by day and by night: Quick send's two fields (name left of the box, example inside while empty) and the three spoken texts. The History search field keeps its own framed capsule; the style-name question keeps the system dialog. Nothing else changed.
+
+## 0.58.3 (80) - a search in the list of voices (1 Jan 2027), Mac only.
+- Settings, General, Spoken text: the Voice menu is now the shared list `SearchPick` (`Mac/Sources/SearchPick.swift`, copied unchanged from AMS-Claude-Rules), opened by a button that shows the chosen voice. Search field on top, ready to type in; arrows and Enter pick, Escape closes.
+- Same choices and order: "Automatic" on top, then the voices under English, German, Swedish (`VoicePick`, `Mac/Sources/VoicePick.swift`). Typing a language finds its voices.
+- A pick is saved in the draft and said at once, as before; a voice no longer on the Mac shows as Automatic.
+- While the list is open, the page's Escape (Cancel) and Return (Save) wait. Identifier of the button: `settings.sound.voice`.
+- The "Recent pictures" menu stays as it is: pictures with dates, nothing to type.
+- Test: `Mac/Tests/SearchPickTests.swift` (no app, no window).

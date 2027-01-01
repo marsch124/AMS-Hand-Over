@@ -61,6 +61,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.58.3", date: "1 January 2027", sections: [
+            ("Changed", [
+                "A search in the list of voices (Settings, General, \u{201C}Spoken text\u{201D}). Before: a plain menu with all the voices on your Mac, which can grow longer than the screen. Now: a list with a search field on top, ready to type in; type a few letters of a name, or English, German or Swedish. Automatic stays on top.",
+            ]),
+        ]),
         Release(version: "0.58.1", date: "31 December 2026", sections: [
             ("Fixed", [
                 "Boxes to type in. Before: under Quick Mark, Quick send, the name and the number had no box at all, and at night the boxes for the spoken texts almost disappeared. Now: each stands in a clear box, with its name on the left and an example inside while it is empty.",
