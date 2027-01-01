@@ -1,4 +1,6 @@
-# AMS Hand Over - Specification (Mac 0.58.1, build 78, 31 December 2026; iPhone/iPad 0.53, build 72, 29 December 2026)
+# AMS Hand Over - Specification (Mac 0.58.1, build 78, 31 December 2026; iPhone/iPad 0.58.2, build 79, 1 January 2027)
+
+**0.58.2 (79), iPhone/iPad:** the two Quick send fields in Settings > Marking (`settings.qs.name`, `settings.qs.address`) use the seen box, named Name and Send to (`.textFieldStyle(.seen)`, `iOS/Sources/SeenBox.swift`, also in the Share extension).
 
 ## Purpose
 Send files, pictures, text and links from the iPhone to the Mac (and files from the Mac to the iPhone) reliably through iCloud Drive. No file is lost: it is copied into the shared folder and checked before the sender deletes anything. One Mac, one iPhone, one person.

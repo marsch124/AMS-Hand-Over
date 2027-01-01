@@ -127,6 +127,11 @@ enum GuideData {
     ]
 
     static let releases: [Release] = [
+        Release(version: "0.58.2", date: "1 January 2027", sections: [
+            ("Fixed", [
+                "Settings \u{203A} Marking \u{203A} Quick send: the two boxes, the name on the button and the phone number or email, now stand in a clear box, by day and by night, each with its name beside it (Name, Send to). Before, they had no box, and this was missed when the Mac got its boxes in 0.58.1.",
+            ]),
+        ]),
         Release(version: "0.53", date: "29 December 2026", sections: [
             ("New", [
                 "Arrow: keep the finger still at the end of a new arrow for half a second and it becomes straight. A short tick is felt. Lift without waiting and it is curved, as before. A pause on the way does not count: move on and the arrow curves again.",

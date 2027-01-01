@@ -337,9 +337,13 @@ struct MarkSettingsPage: View {
                 Text("With Beautify on (Mark screen, More), the picture sits on this colour with rounded corners and a soft shadow.")
             }
             Section {
-                TextField("Name on the button", text: $qsName).accessibilityIdentifier("settings.qs.name")
-                TextField("Phone number or email", text: $qsAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-                    .autocorrectionDisabled().accessibilityIdentifier("settings.qs.address")
+                LabeledContent("Name") {
+                    TextField("Name on the button", text: $qsName).textFieldStyle(.seen).multilineTextAlignment(.leading).accessibilityIdentifier("settings.qs.name")
+                }
+                LabeledContent("Send to") {
+                    TextField("Phone number or email", text: $qsAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        .autocorrectionDisabled().textFieldStyle(.seen).multilineTextAlignment(.leading).accessibilityIdentifier("settings.qs.address")
+                }
             } header: { Text("Quick send").foregroundStyle(Palette.news) } footer: {
                 Text("\u{201C}Send to \(qsName.isEmpty ? "Anna" : qsName)\u{201D} on the Mark screen (More) opens Messages with the picture and this person filled in; you press Send there.")
             }
